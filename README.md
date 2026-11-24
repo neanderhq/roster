@@ -12,6 +12,9 @@ pnpm install --frozen-lockfile
 cp .env.example .env.local
 # Set DATABASE_URL and POSTGRES_PASSWORD in .env.local.
 docker compose --env-file .env.local -f .neander/compose.yaml --profile local up -d postgres
+# Create the DML-only application role once (use the password from DATABASE_URL):
+psql "$MIGRATION_DATABASE_URL" -v app_password='<local app password>' -f scripts/db-create-app-role.sql
+pnpm db:migrate
 pnpm dev
 ```
 
@@ -30,6 +33,8 @@ application liveness check and does not require PostgreSQL. For deployment, prov
 
 ```sh
 pnpm verify
+pnpm db:check
+pnpm test:db   # needs TEST_DATABASE_URL (owner connection)
 pnpm audit --prod --audit-level high
 pnpm exec playwright install chromium
 docker build -f .neander/Dockerfile -t neander-app-starter:ci .

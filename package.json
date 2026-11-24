@@ -12,17 +12,24 @@
     "start": "node .next/standalone/server.js",
     "check": "tsc --noEmit",
     "lint": "eslint .",
-    "test": "node --test tests/*.test.mjs",
+    "test": "node --test tests/*.test.mjs && vitest run --project unit",
     "test:policy": "python3 -m unittest discover -s tests -p \"test_*.py\"",
+    "test:db": "vitest run --project db",
+    "db:generate": "drizzle-kit generate",
+    "db:check": "drizzle-kit check",
+    "db:migrate": "tsx --env-file-if-exists=.env.local scripts/migrate.ts",
     "verify": "pnpm check && pnpm lint && pnpm test && pnpm test:policy && pnpm build",
-    "test:production": "node scripts/verify-production.mjs"
+    "test:production": "node scripts/verify-production.mjs",
+    "test:unit": "vitest run --project unit"
   },
   "dependencies": {
+    "drizzle-orm": "0.45.3",
     "next": "16.4.6",
     "pg": "8.23.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "server-only": "0.0.1"
+    "server-only": "0.0.1",
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "@playwright/test": "1.65.1",
@@ -30,9 +37,12 @@
     "@types/pg": "8.23.1",
     "@types/react": "19.2.18",
     "@types/react-dom": "19.2.7",
+    "drizzle-kit": "0.31.11",
     "eslint": "10.15.0",
     "eslint-config-next": "16.4.6",
-    "typescript": "6.0.3"
+    "tsx": "4.23.15",
+    "typescript": "6.0.3",
+    "vitest": "5.1.1"
   },
   "type": "module"
 }
