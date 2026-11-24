@@ -9,12 +9,22 @@ Use Node **24.22.3** and pnpm **11.18.0** (`mise.toml`).
 
 ```sh
 pnpm install --frozen-lockfile
+cp .env.example .env.local
+# Set DATABASE_URL and POSTGRES_PASSWORD in .env.local.
+docker compose --env-file .env.local -f .neander/compose.yaml --profile local up -d postgres
 pnpm dev
 ```
 
 Open http://localhost:3000. Application source is in `app/`; the display name is in
-`project.json`. No credentials or external services are needed for the shell.
-Put real local environment values in ignored `.env.local`.
+`project.json`. Set a private local password and a `DATABASE_URL` for the local
+`roster` database before starting PostgreSQL. URL-encode any special characters
+in the password when putting it in `DATABASE_URL`. Use PostgreSQL's
+`postgresql://` connection-string format with user `roster`, host `127.0.0.1`,
+port `5432`, and database `roster`. `.env.local` is ignored by Git.
+The `/api/db` route runs a parameterized connection check; it returns `503` when
+the database is not configured or unavailable. `/api/health` remains an
+application liveness check and does not require PostgreSQL. For deployment, provide
+`DATABASE_URL` through the existing Neander environment secret.
 
 ## Checks
 
@@ -44,7 +54,7 @@ acceptance; see [release procedure](docs/acceptance.md).
 
 ## Layout
 
-- `app/`: framework shell and `/api/health`.
+- `app/`: framework shell, `/api/health`, and PostgreSQL-backed `/api/db`.
 - `.github/`: CI, CODEOWNERS and PR checklist.
 - `.neander/`: deployment recipe, Dockerfile and entrypoint.
 - `scripts/`, `tests/`: verification and repository setup tools.

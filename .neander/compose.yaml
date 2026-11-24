@@ -7,6 +7,23 @@ services:
     secrets: [neander_environment]
     x-google-cloudrun:
       ingress-container: true
+  postgres:
+    image: postgres:17-alpine
+    profiles: [local]
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: roster
+      POSTGRES_USER: roster
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-}
+    ports: ["5432:5432"]
+    volumes: ["postgres_data:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U roster -d roster"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+volumes:
+  postgres_data:
 secrets:
   neander_environment:
     file: /run/neander/secrets/neander_environment
