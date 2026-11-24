@@ -1,0 +1,1160 @@
+{
+  "seed": 20270201,
+  "settings": {
+    "companyName": "Roster Test Co",
+    "timezone": "Africa/Addis_Ababa",
+    "defaultAnnualAllowance": 20
+  },
+  "departments": [
+    "Engineering",
+    "Operations",
+    "Sales",
+    "Finance",
+    "People",
+    "Customer Support"
+  ],
+  "holidays": [
+    {
+      "date": "2026-01-07",
+      "name": "Winter Day"
+    },
+    {
+      "date": "2026-03-02",
+      "name": "Founders Day"
+    },
+    {
+      "date": "2026-05-01",
+      "name": "Labour Day"
+    },
+    {
+      "date": "2026-05-05",
+      "name": "Spring Day"
+    },
+    {
+      "date": "2026-09-28",
+      "name": "Harvest Day"
+    },
+    {
+      "date": "2027-01-07",
+      "name": "Winter Day"
+    },
+    {
+      "date": "2027-03-02",
+      "name": "Founders Day"
+    },
+    {
+      "date": "2027-04-30",
+      "name": "Labour Day"
+    },
+    {
+      "date": "2027-05-05",
+      "name": "Spring Day"
+    },
+    {
+      "date": "2027-09-27",
+      "name": "Harvest Day"
+    }
+  ],
+  "people": [
+    {
+      "key": "hana",
+      "name": "Hana Tesfaye",
+      "email": "hana@roster.test",
+      "role": "hr_admin",
+      "department": "People",
+      "managerKey": null,
+      "status": "active",
+      "annualAllowance": 20,
+      "openingBalance": 0
+    },
+    {
+      "key": "hugo",
+      "name": "Hugo Lindgren",
+      "email": "hugo@roster.test",
+      "role": "hr_admin",
+      "department": "People",
+      "managerKey": "hana",
+      "status": "active",
+      "annualAllowance": 20,
+      "openingBalance": 0
+    },
+    {
+      "key": "mia",
+      "name": "Mia Okafor",
+      "email": "mia@roster.test",
+      "role": "manager",
+      "department": "Engineering",
+      "managerKey": "hana",
+      "status": "active",
+      "annualAllowance": 20,
+      "openingBalance": 0
+    },
+    {
+      "key": "chen",
+      "name": "Chen Wei",
+      "email": "chen@roster.test",
+      "role": "manager",
+      "department": "Operations",
+      "managerKey": "hugo",
+      "status": "active",
+      "annualAllowance": 20,
+      "openingBalance": 0
+    },
+    {
+      "key": "oscar",
+      "name": "Oscar Larsen",
+      "email": "oscar@roster.test",
+      "role": "manager",
+      "department": "Sales",
+      "managerKey": "hana",
+      "status": "active",
+      "annualAllowance": 20,
+      "openingBalance": 0
+    },
+    {
+      "key": "max",
+      "name": "Max Rivera",
+      "email": "max@roster.test",
+      "role": "manager",
+      "department": "Finance",
+      "managerKey": "hugo",
+      "status": "deactivated",
+      "annualAllowance": 20,
+      "openingBalance": 0
+    },
+    {
+      "key": "u001",
+      "name": "Pavel Fischer",
+      "email": "pavel.fischer@roster.test",
+      "role": "manager",
+      "department": "People",
+      "managerKey": "hana",
+      "status": "active",
+      "annualAllowance": 20,
+      "openingBalance": 2
+    },
+    {
+      "key": "u002",
+      "name": "Greta Gebre",
+      "email": "greta.gebre@roster.test",
+      "role": "manager",
+      "department": "Customer Support",
+      "managerKey": "hugo",
+      "status": "active",
+      "annualAllowance": 20,
+      "openingBalance": 3
+    },
+    {
+      "key": "u003",
+      "name": "Greta Brandt",
+      "email": "greta.brandt@roster.test",
+      "role": "manager",
+      "department": "Engineering",
+      "managerKey": "hana",
+      "status": "active",
+      "annualAllowance": 20,
+      "openingBalance": -1
+    },
+    {
+      "key": "u004",
+      "name": "Chloe Adler",
+      "email": "chloe.adler@roster.test",
+      "role": "manager",
+      "department": "Operations",
+      "managerKey": "hugo",
+      "status": "active",
+      "annualAllowance": 20,
+      "openingBalance": 4
+    },
+    {
+      "key": "u005",
+      "name": "Chloe Sato",
+      "email": "chloe.sato@roster.test",
+      "role": "manager",
+      "department": "Sales",
+      "managerKey": "hana",
+      "status": "active",
+      "annualAllowance": 20,
+      "openingBalance": 4
+    },
+    {
+      "key": "u006",
+      "name": "Bekele Khan",
+      "email": "bekele.khan@roster.test",
+      "role": "manager",
+      "department": "Finance",
+      "managerKey": "hugo",
+      "status": "active",
+      "annualAllowance": 20,
+      "openingBalance": 3
+    },
+    {
+      "key": "u007",
+      "name": "Quinn Vargas",
+      "email": "quinn.vargas@roster.test",
+      "role": "manager",
+      "department": "People",
+      "managerKey": "hana",
+      "status": "active",
+      "annualAllowance": 20,
+      "openingBalance": 4
+    },
+    {
+      "key": "u008",
+      "name": "Nadia Chaudhry",
+      "email": "nadia.chaudhry@roster.test",
+      "role": "manager",
+      "department": "Customer Support",
+      "managerKey": "hugo",
+      "status": "active",
+      "annualAllowance": 20,
+      "openingBalance": 2
+    },
+    {
+      "key": "ana",
+      "name": "Ana Silva",
+      "email": "ana@roster.test",
+      "role": "employee",
+      "department": "Engineering",
+      "managerKey": "mia",
+      "status": "active",
+      "annualAllowance": 20,
+      "openingBalance": 2
+    },
+    {
+      "key": "ben",
+      "name": "Ben Carter",
+      "email": "ben@roster.test",
+      "role": "employee",
+      "department": "Engineering",
+      "managerKey": "mia",
+      "status": "active",
+      "annualAllowance": 20,
+      "openingBalance": 0
+    },
+    {
+      "key": "dana",
+      "name": "Dana Haile",
+      "email": "dana@roster.test",
+      "role": "employee",
+      "department": "Engineering",
+      "managerKey": "mia",
+      "status": "active",
+      "annualAllowance": 20,
+      "openingBalance": 0
+    },
+    {
+      "key": "eli",
+      "name": "Eli Cohen",
+      "email": "eli@roster.test",
+      "role": "employee",
+      "department": "Finance",
+      "managerKey": "max",
+      "status": "active",
+      "annualAllowance": 20,
+      "openingBalance": 0
+    },
+    {
+      "key": "u009",
+      "name": "Elena Jensen",
+      "email": "elena.jensen@roster.test",
+      "role": "employee",
+      "department": "Finance",
+      "managerKey": "max",
+      "status": "active",
+      "annualAllowance": 20,
+      "openingBalance": -2
+    },
+    {
+      "key": "u010",
+      "name": "Henok Rossi",
+      "email": "henok.rossi@roster.test",
+      "role": "employee",
+      "department": "Finance",
+      "managerKey": "max",
+      "status": "active",
+      "annualAllowance": 20,
+      "openingBalance": -1
+    },
+    {
+      "key": "u011",
+      "name": "Kira Haddad",
+      "email": "kira.haddad@roster.test",
+      "role": "employee",
+      "department": "Finance",
+      "managerKey": "max",
+      "status": "active",
+      "annualAllowance": 20,
+      "openingBalance": 2
+    },
+    {
+      "key": "u012",
+      "name": "Mina Lindqvist",
+      "email": "mina.lindqvist@roster.test",
+      "role": "employee",
+      "department": "Finance",
+      "managerKey": "max",
+      "status": "active",
+      "annualAllowance": 20,
+      "openingBalance": 2
+    },
+    {
+      "key": "u013",
+      "name": "Nadia Mekonnen",
+      "email": "nadia.mekonnen@roster.test",
+      "role": "employee",
+      "department": "Finance",
+      "managerKey": "max",
+      "status": "active",
+      "annualAllowance": 20,
+      "openingBalance": -2
+    },
+    {
+      "key": "omar",
+      "name": "Omar Farouk",
+      "email": "omar@roster.test",
+      "role": "employee",
+      "department": "Sales",
+      "managerKey": "oscar",
+      "status": "active",
+      "annualAllowance": 20,
+      "openingBalance": 0
+    },
+    {
+      "key": "u014",
+      "name": "Lena Zielinski",
+      "email": "lena.zielinski@roster.test",
+      "role": "employee",
+      "department": "Operations",
+      "managerKey": "chen",
+      "status": "deactivated",
+      "annualAllowance": 20,
+      "openingBalance": -2
+    },
+    {
+      "key": "u015",
+      "name": "Viktor Ito",
+      "email": "viktor.ito@roster.test",
+      "role": "employee",
+      "department": "Sales",
+      "managerKey": "oscar",
+      "status": "active",
+      "annualAllowance": 20,
+      "openingBalance": -1
+    },
+    {
+      "key": "u016",
+      "name": "Mateo Sato",
+      "email": "mateo.sato@roster.test",
+      "role": "employee",
+      "department": "People",
+      "managerKey": "u001",
+      "status": "active",
+      "annualAllowance": 20,
+      "openingBalance": 0
+    },
+    {
+      "key": "u017",
+      "name": "Dario Gebre",
+      "email": "dario.gebre@roster.test",
+      "role": "employee",
+      "department": "Customer Support",
+      "managerKey": "u002",
+      "status": "active",
+      "annualAllowance": 20,
+      "openingBalance": 0
+    },
+    {
+      "key": "u018",
+      "name": "Olga Kamau",
+      "email": "olga.kamau@roster.test",
+      "role": "employee",
+      "department": "Engineering",
+      "managerKey": "u003",
+      "status": "active",
+      "annualAllowance": 20,
+      "openingBalance": 2
+    },
+    {
+      "key": "u019",
+      "name": "Henok Bianchi",
+      "email": "henok.bianchi@roster.test",
+      "role": "employee",
+      "department": "Operations",
+      "managerKey": "u004",
+      "status": "active",
+      "annualAllowance": 20,
+      "openingBalance": 5
+    },
+    {
+      "key": "u020",
+      "name": "Chloe Bianchi",
+      "email": "chloe.bianchi@roster.test",
+      "role": "employee",
+      "department": "Sales",
+      "managerKey": "u005",
+      "status": "active",
+      "annualAllowance": 20,
+      "openingBalance": 2
+    },
+    {
+      "key": "u021",
+      "name": "Bekele Eriksen",
+      "email": "bekele.eriksen@roster.test",
+      "role": "employee",
+      "department": "Finance",
+      "managerKey": "u006",
+      "status": "active",
+      "annualAllowance": 25,
+      "openingBalance": 2
+    },
+    {
+      "key": "u022",
+      "name": "Rosa Ito",
+      "email": "rosa.ito@roster.test",
+      "role": "employee",
+      "department": "People",
+      "managerKey": "u007",
+      "status": "active",
+      "annualAllowance": 20,
+      "openingBalance": 3
+    },
+    {
+      "key": "u023",
+      "name": "Kofi Ivanov",
+      "email": "kofi.ivanov@roster.test",
+      "role": "employee",
+      "department": "Customer Support",
+      "managerKey": "u008",
+      "status": "active",
+      "annualAllowance": 20,
+      "openingBalance": 3
+    },
+    {
+      "key": "u024",
+      "name": "Elena Ueda",
+      "email": "elena.ueda@roster.test",
+      "role": "employee",
+      "department": "Operations",
+      "managerKey": "chen",
+      "status": "active",
+      "annualAllowance": 20,
+      "openingBalance": 5
+    },
+    {
+      "key": "u025",
+      "name": "Sami Abate",
+      "email": "sami.abate@roster.test",
+      "role": "employee",
+      "department": "Sales",
+      "managerKey": "oscar",
+      "status": "active",
+      "annualAllowance": 25,
+      "openingBalance": 1
+    },
+    {
+      "key": "u026",
+      "name": "Sami Brandt",
+      "email": "sami.brandt@roster.test",
+      "role": "employee",
+      "department": "People",
+      "managerKey": "u001",
+      "status": "active",
+      "annualAllowance": 20,
+      "openingBalance": 1
+    },
+    {
+      "key": "u027",
+      "name": "Esther Vargas",
+      "email": "esther.vargas@roster.test",
+      "role": "employee",
+      "department": "Customer Support",
+      "managerKey": "u002",
+      "status": "active",
+      "annualAllowance": 20,
+      "openingBalance": -2
+    },
+    {
+      "key": "u028",
+      "name": "Hiro Tadesse",
+      "email": "hiro.tadesse@roster.test",
+      "role": "employee",
+      "department": "Engineering",
+      "managerKey": "u003",
+      "status": "active",
+      "annualAllowance": 20,
+      "openingBalance": -1
+    },
+    {
+      "key": "u029",
+      "name": "Chloe Eze",
+      "email": "chloe.eze@roster.test",
+      "role": "employee",
+      "department": "Operations",
+      "managerKey": "u004",
+      "status": "active",
+      "annualAllowance": 20,
+      "openingBalance": 0
+    },
+    {
+      "key": "u030",
+      "name": "Uma Khan",
+      "email": "uma.khan@roster.test",
+      "role": "employee",
+      "department": "Sales",
+      "managerKey": "u005",
+      "status": "active",
+      "annualAllowance": 20,
+      "openingBalance": 3
+    },
+    {
+      "key": "u031",
+      "name": "Tara Ivanov",
+      "email": "tara.ivanov@roster.test",
+      "role": "employee",
+      "department": "Finance",
+      "managerKey": "u006",
+      "status": "active",
+      "annualAllowance": 20,
+      "openingBalance": 5
+    },
+    {
+      "key": "u032",
+      "name": "Chloe Demissie",
+      "email": "chloe.demissie@roster.test",
+      "role": "employee",
+      "department": "People",
+      "managerKey": "u007",
+      "status": "active",
+      "annualAllowance": 20,
+      "openingBalance": -2
+    },
+    {
+      "key": "u033",
+      "name": "Sami Mekonnen",
+      "email": "sami.mekonnen@roster.test",
+      "role": "employee",
+      "department": "Customer Support",
+      "managerKey": "u008",
+      "status": "active",
+      "annualAllowance": 20,
+      "openingBalance": 1
+    },
+    {
+      "key": "u034",
+      "name": "Jabari Ivanov",
+      "email": "jabari.ivanov@roster.test",
+      "role": "employee",
+      "department": "Operations",
+      "managerKey": "chen",
+      "status": "active",
+      "annualAllowance": 20,
+      "openingBalance": 4
+    },
+    {
+      "key": "u035",
+      "name": "Jonas Khan",
+      "email": "jonas.khan@roster.test",
+      "role": "employee",
+      "department": "Sales",
+      "managerKey": "oscar",
+      "status": "active",
+      "annualAllowance": 15,
+      "openingBalance": 5
+    },
+    {
+      "key": "u036",
+      "name": "Bruno Adler",
+      "email": "bruno.adler@roster.test",
+      "role": "employee",
+      "department": "People",
+      "managerKey": "u001",
+      "status": "active",
+      "annualAllowance": 20,
+      "openingBalance": 2
+    },
+    {
+      "key": "u037",
+      "name": "Elena Haddad",
+      "email": "elena.haddad@roster.test",
+      "role": "employee",
+      "department": "Customer Support",
+      "managerKey": "u002",
+      "status": "active",
+      "annualAllowance": 20,
+      "openingBalance": 2
+    },
+    {
+      "key": "u038",
+      "name": "Bruno Brandt",
+      "email": "bruno.brandt@roster.test",
+      "role": "employee",
+      "department": "Engineering",
+      "managerKey": "u003",
+      "status": "active",
+      "annualAllowance": 20,
+      "openingBalance": 2
+    },
+    {
+      "key": "u039",
+      "name": "Isla Eze",
+      "email": "isla.eze@roster.test",
+      "role": "employee",
+      "department": "Operations",
+      "managerKey": "u004",
+      "status": "active",
+      "annualAllowance": 20,
+      "openingBalance": 1
+    },
+    {
+      "key": "u040",
+      "name": "Jabari Dube",
+      "email": "jabari.dube@roster.test",
+      "role": "employee",
+      "department": "Sales",
+      "managerKey": "u005",
+      "status": "active",
+      "annualAllowance": 20,
+      "openingBalance": -1
+    },
+    {
+      "key": "u041",
+      "name": "Viktor Chaudhry",
+      "email": "viktor.chaudhry@roster.test",
+      "role": "employee",
+      "department": "Finance",
+      "managerKey": "u006",
+      "status": "active",
+      "annualAllowance": 20,
+      "openingBalance": 4
+    },
+    {
+      "key": "u042",
+      "name": "Felix Eze",
+      "email": "felix.eze@roster.test",
+      "role": "employee",
+      "department": "People",
+      "managerKey": "u007",
+      "status": "active",
+      "annualAllowance": 25,
+      "openingBalance": 3
+    },
+    {
+      "key": "u043",
+      "name": "Chloe Khan",
+      "email": "chloe.khan@roster.test",
+      "role": "employee",
+      "department": "Customer Support",
+      "managerKey": "u008",
+      "status": "active",
+      "annualAllowance": 20,
+      "openingBalance": 2
+    },
+    {
+      "key": "u044",
+      "name": "Viktor Jensen",
+      "email": "viktor.jensen@roster.test",
+      "role": "employee",
+      "department": "Operations",
+      "managerKey": "chen",
+      "status": "active",
+      "annualAllowance": 20,
+      "openingBalance": 1
+    },
+    {
+      "key": "u045",
+      "name": "Zane Ueda",
+      "email": "zane.ueda@roster.test",
+      "role": "employee",
+      "department": "Sales",
+      "managerKey": "oscar",
+      "status": "active",
+      "annualAllowance": 20,
+      "openingBalance": 5
+    },
+    {
+      "key": "u046",
+      "name": "Rosa Jensen",
+      "email": "rosa.jensen@roster.test",
+      "role": "employee",
+      "department": "People",
+      "managerKey": "u001",
+      "status": "active",
+      "annualAllowance": 20,
+      "openingBalance": 1
+    },
+    {
+      "key": "u047",
+      "name": "Lena Bianchi",
+      "email": "lena.bianchi@roster.test",
+      "role": "employee",
+      "department": "Customer Support",
+      "managerKey": "u002",
+      "status": "active",
+      "annualAllowance": 20,
+      "openingBalance": 5
+    },
+    {
+      "key": "u048",
+      "name": "Pavel Sato",
+      "email": "pavel.sato@roster.test",
+      "role": "employee",
+      "department": "Engineering",
+      "managerKey": "u003",
+      "status": "active",
+      "annualAllowance": 20,
+      "openingBalance": -2
+    },
+    {
+      "key": "u049",
+      "name": "Alma Fofana",
+      "email": "alma.fofana@roster.test",
+      "role": "employee",
+      "department": "Operations",
+      "managerKey": "u004",
+      "status": "active",
+      "annualAllowance": 20,
+      "openingBalance": 2
+    },
+    {
+      "key": "u050",
+      "name": "Hiro Ueda",
+      "email": "hiro.ueda@roster.test",
+      "role": "employee",
+      "department": "Sales",
+      "managerKey": "u005",
+      "status": "active",
+      "annualAllowance": 25,
+      "openingBalance": 1
+    },
+    {
+      "key": "u051",
+      "name": "Sami Okoye",
+      "email": "sami.okoye@roster.test",
+      "role": "employee",
+      "department": "Finance",
+      "managerKey": "u006",
+      "status": "active",
+      "annualAllowance": 20,
+      "openingBalance": -2
+    },
+    {
+      "key": "u052",
+      "name": "Xavier Weber",
+      "email": "xavier.weber@roster.test",
+      "role": "employee",
+      "department": "People",
+      "managerKey": "u007",
+      "status": "active",
+      "annualAllowance": 20,
+      "openingBalance": -2
+    },
+    {
+      "key": "u053",
+      "name": "Xavier Hoang",
+      "email": "xavier.hoang@roster.test",
+      "role": "employee",
+      "department": "Customer Support",
+      "managerKey": "u008",
+      "status": "active",
+      "annualAllowance": 20,
+      "openingBalance": 3
+    },
+    {
+      "key": "u054",
+      "name": "Greta Abate",
+      "email": "greta.abate@roster.test",
+      "role": "employee",
+      "department": "Operations",
+      "managerKey": "chen",
+      "status": "active",
+      "annualAllowance": 20,
+      "openingBalance": 2
+    },
+    {
+      "key": "u055",
+      "name": "Rosa Moreau",
+      "email": "rosa.moreau@roster.test",
+      "role": "employee",
+      "department": "Sales",
+      "managerKey": "oscar",
+      "status": "active",
+      "annualAllowance": 20,
+      "openingBalance": 1
+    },
+    {
+      "key": "u056",
+      "name": "Henok Hoang",
+      "email": "henok.hoang@roster.test",
+      "role": "employee",
+      "department": "People",
+      "managerKey": "u001",
+      "status": "active",
+      "annualAllowance": 20,
+      "openingBalance": 3
+    },
+    {
+      "key": "u057",
+      "name": "Greta Petrov",
+      "email": "greta.petrov@roster.test",
+      "role": "employee",
+      "department": "Customer Support",
+      "managerKey": "u002",
+      "status": "active",
+      "annualAllowance": 20,
+      "openingBalance": 2
+    },
+    {
+      "key": "u058",
+      "name": "Bekele Moreau",
+      "email": "bekele.moreau@roster.test",
+      "role": "employee",
+      "department": "Engineering",
+      "managerKey": "u003",
+      "status": "active",
+      "annualAllowance": 15,
+      "openingBalance": -1
+    },
+    {
+      "key": "u059",
+      "name": "Chloe Mekonnen",
+      "email": "chloe.mekonnen@roster.test",
+      "role": "employee",
+      "department": "Operations",
+      "managerKey": "u004",
+      "status": "active",
+      "annualAllowance": 20,
+      "openingBalance": 1
+    },
+    {
+      "key": "u060",
+      "name": "Gia Xu",
+      "email": "gia.xu@roster.test",
+      "role": "employee",
+      "department": "Sales",
+      "managerKey": "u005",
+      "status": "active",
+      "annualAllowance": 20,
+      "openingBalance": 5
+    },
+    {
+      "key": "u061",
+      "name": "Uma Okoye",
+      "email": "uma.okoye@roster.test",
+      "role": "employee",
+      "department": "Finance",
+      "managerKey": "u006",
+      "status": "active",
+      "annualAllowance": 15,
+      "openingBalance": 3
+    },
+    {
+      "key": "u062",
+      "name": "Ines Novak",
+      "email": "ines.novak@roster.test",
+      "role": "employee",
+      "department": "People",
+      "managerKey": "u007",
+      "status": "active",
+      "annualAllowance": 20,
+      "openingBalance": 4
+    },
+    {
+      "key": "u063",
+      "name": "Jonas Jovanovic",
+      "email": "jonas.jovanovic@roster.test",
+      "role": "employee",
+      "department": "Customer Support",
+      "managerKey": "u008",
+      "status": "active",
+      "annualAllowance": 20,
+      "openingBalance": 4
+    },
+    {
+      "key": "u064",
+      "name": "Greta Kamau",
+      "email": "greta.kamau@roster.test",
+      "role": "employee",
+      "department": "Operations",
+      "managerKey": "chen",
+      "status": "active",
+      "annualAllowance": 20,
+      "openingBalance": 5
+    },
+    {
+      "key": "u065",
+      "name": "Yara Novak",
+      "email": "yara.novak@roster.test",
+      "role": "employee",
+      "department": "Sales",
+      "managerKey": "oscar",
+      "status": "active",
+      "annualAllowance": 20,
+      "openingBalance": 5
+    },
+    {
+      "key": "u066",
+      "name": "Farid Ivanov",
+      "email": "farid.ivanov@roster.test",
+      "role": "employee",
+      "department": "People",
+      "managerKey": "u001",
+      "status": "active",
+      "annualAllowance": 20,
+      "openingBalance": 4
+    },
+    {
+      "key": "u067",
+      "name": "Olga Chaudhry",
+      "email": "olga.chaudhry@roster.test",
+      "role": "employee",
+      "department": "Customer Support",
+      "managerKey": "u002",
+      "status": "active",
+      "annualAllowance": 20,
+      "openingBalance": 2
+    },
+    {
+      "key": "u068",
+      "name": "Elena Rossi",
+      "email": "elena.rossi@roster.test",
+      "role": "employee",
+      "department": "Engineering",
+      "managerKey": "u003",
+      "status": "active",
+      "annualAllowance": 20,
+      "openingBalance": -1
+    },
+    {
+      "key": "u069",
+      "name": "Mateo Gebre",
+      "email": "mateo.gebre@roster.test",
+      "role": "employee",
+      "department": "Operations",
+      "managerKey": "u004",
+      "status": "active",
+      "annualAllowance": 20,
+      "openingBalance": 2
+    },
+    {
+      "key": "u070",
+      "name": "Chloe Gebre",
+      "email": "chloe.gebre@roster.test",
+      "role": "employee",
+      "department": "Sales",
+      "managerKey": "u005",
+      "status": "active",
+      "annualAllowance": 20,
+      "openingBalance": 0
+    },
+    {
+      "key": "u071",
+      "name": "Dario Khan",
+      "email": "dario.khan@roster.test",
+      "role": "employee",
+      "department": "Finance",
+      "managerKey": "u006",
+      "status": "active",
+      "annualAllowance": 20,
+      "openingBalance": 4
+    },
+    {
+      "key": "u072",
+      "name": "Amara Kamau",
+      "email": "amara.kamau@roster.test",
+      "role": "employee",
+      "department": "People",
+      "managerKey": "u007",
+      "status": "active",
+      "annualAllowance": 20,
+      "openingBalance": -2
+    },
+    {
+      "key": "u073",
+      "name": "Sami Chaudhry",
+      "email": "sami.chaudhry@roster.test",
+      "role": "employee",
+      "department": "Customer Support",
+      "managerKey": "u008",
+      "status": "active",
+      "annualAllowance": 20,
+      "openingBalance": -1
+    },
+    {
+      "key": "u074",
+      "name": "Mateo Ivanov",
+      "email": "mateo.ivanov@roster.test",
+      "role": "employee",
+      "department": "Operations",
+      "managerKey": "chen",
+      "status": "active",
+      "annualAllowance": 20,
+      "openingBalance": -2
+    },
+    {
+      "key": "u075",
+      "name": "Mateo Weber",
+      "email": "mateo.weber@roster.test",
+      "role": "employee",
+      "department": "Sales",
+      "managerKey": "oscar",
+      "status": "active",
+      "annualAllowance": 20,
+      "openingBalance": 4
+    },
+    {
+      "key": "u076",
+      "name": "Pavel Lindqvist",
+      "email": "pavel.lindqvist@roster.test",
+      "role": "employee",
+      "department": "People",
+      "managerKey": "u001",
+      "status": "active",
+      "annualAllowance": 20,
+      "openingBalance": -1
+    },
+    {
+      "key": "u077",
+      "name": "Bruno Rossi",
+      "email": "bruno.rossi@roster.test",
+      "role": "employee",
+      "department": "Customer Support",
+      "managerKey": "u002",
+      "status": "active",
+      "annualAllowance": 20,
+      "openingBalance": 5
+    },
+    {
+      "key": "u078",
+      "name": "Esther Moreau",
+      "email": "esther.moreau@roster.test",
+      "role": "employee",
+      "department": "Engineering",
+      "managerKey": "u003",
+      "status": "active",
+      "annualAllowance": 25,
+      "openingBalance": 3
+    },
+    {
+      "key": "u079",
+      "name": "Hiro Eze",
+      "email": "hiro.eze@roster.test",
+      "role": "employee",
+      "department": "Operations",
+      "managerKey": "u004",
+      "status": "active",
+      "annualAllowance": 20,
+      "openingBalance": -2
+    },
+    {
+      "key": "u080",
+      "name": "Xavier Yilma",
+      "email": "xavier.yilma@roster.test",
+      "role": "employee",
+      "department": "Sales",
+      "managerKey": "u005",
+      "status": "active",
+      "annualAllowance": 20,
+      "openingBalance": 4
+    },
+    {
+      "key": "u081",
+      "name": "Leo Kamau",
+      "email": "leo.kamau@roster.test",
+      "role": "employee",
+      "department": "Finance",
+      "managerKey": "u006",
+      "status": "active",
+      "annualAllowance": 20,
+      "openingBalance": 5
+    },
+    {
+      "key": "u082",
+      "name": "Uma Lindqvist",
+      "email": "uma.lindqvist@roster.test",
+      "role": "employee",
+      "department": "People",
+      "managerKey": "u007",
+      "status": "active",
+      "annualAllowance": 20,
+      "openingBalance": 3
+    },
+    {
+      "key": "u083",
+      "name": "Dario Brandt",
+      "email": "dario.brandt@roster.test",
+      "role": "employee",
+      "department": "Customer Support",
+      "managerKey": "u008",
+      "status": "active",
+      "annualAllowance": 20,
+      "openingBalance": 2
+    },
+    {
+      "key": "u084",
+      "name": "Mateo Rossi",
+      "email": "mateo.rossi@roster.test",
+      "role": "employee",
+      "department": "Operations",
+      "managerKey": "chen",
+      "status": "active",
+      "annualAllowance": 20,
+      "openingBalance": 2
+    },
+    {
+      "key": "u085",
+      "name": "Gia Moreau",
+      "email": "gia.moreau@roster.test",
+      "role": "employee",
+      "department": "Sales",
+      "managerKey": "oscar",
+      "status": "active",
+      "annualAllowance": 20,
+      "openingBalance": 2
+    },
+    {
+      "key": "u086",
+      "name": "Nadia Khan",
+      "email": "nadia.khan@roster.test",
+      "role": "employee",
+      "department": "People",
+      "managerKey": "u001",
+      "status": "active",
+      "annualAllowance": 20,
+      "openingBalance": -2
+    },
+    {
+      "key": "u087",
+      "name": "Jonas Haddad",
+      "email": "jonas.haddad@roster.test",
+      "role": "employee",
+      "department": "Customer Support",
+      "managerKey": "u002",
+      "status": "active",
+      "annualAllowance": 20,
+      "openingBalance": -1
+    },
+    {
+      "key": "u088",
+      "name": "Cora Lindqvist",
+      "email": "cora.lindqvist@roster.test",
+      "role": "employee",
+      "department": "Engineering",
+      "managerKey": "u003",
+      "status": "active",
+      "annualAllowance": 20,
+      "openingBalance": -2
+    },
+    {
+      "key": "u089",
+      "name": "Nadia Eze",
+      "email": "nadia.eze@roster.test",
+      "role": "employee",
+      "department": "Operations",
+      "managerKey": "u004",
+      "status": "active",
+      "annualAllowance": 20,
+      "openingBalance": 1
+    }
+  ]
+}

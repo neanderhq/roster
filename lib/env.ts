@@ -34,6 +34,22 @@ export const envSchema = z.object({
   MIGRATION_DATABASE_URL: z.preprocess(emptyToUndefined, connectionString.optional()),
   /** `1` makes every Server Action read-only during recovery. */
   MAINTENANCE_MODE: z.preprocess(emptyToUndefined, z.literal("1").optional()),
+  /** Canonical origin; email links are built from it. */
+  APP_URL: z.preprocess(emptyToUndefined, z.string().optional()),
+  /** E2E only: freezes the clock at this ISO instant (needs ROSTER_ALLOW_FIXED_CLOCK=1). */
+  ROSTER_FIXED_NOW: z.preprocess(emptyToUndefined, z.iso.datetime({ offset: true }).optional()),
+  ROSTER_ALLOW_FIXED_CLOCK: z.preprocess(emptyToUndefined, z.literal("1").optional()),
+}).superRefine((env, context) => {
+  // A frozen clock must never reach production: it is only accepted for local origins.
+  if (env.ROSTER_ALLOW_FIXED_CLOCK !== "1") return;
+  const local = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?(\/|$)/.test(env.APP_URL ?? "");
+  if (!local) {
+    context.addIssue({
+      code: "custom",
+      path: ["ROSTER_ALLOW_FIXED_CLOCK"],
+      message: "refused unless APP_URL starts with http://localhost or http://127.0.0.1",
+    });
+  }
 });
 
 export type Env = z.infer<typeof envSchema>;

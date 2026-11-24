@@ -29,6 +29,29 @@ the database is not configured or unavailable. `/api/health` remains an
 application liveness check and does not require PostgreSQL. For deployment, provide
 `DATABASE_URL` through the existing Neander environment secret.
 
+## Synthetic company
+
+`pnpm db:seed --profile dev|acceptance` loads a deterministic synthetic company (100 people,
+6 departments, synthetic holidays) into the migrated database. It upserts, so running it
+twice changes nothing, and it refuses to run when `NODE_ENV=production`. It only fills
+tables that exist: today that is `company_settings` and `departments`. Later phases extend
+it for staff, entitlements and requests. `pnpm fixtures:snapshot` rewrites the reviewed
+`tests/fixtures/company.snapshot.json` after an intentional generator change.
+
+All emails use the reserved `.test` domain. Test personas:
+
+| Persona | Email | Role and relationship |
+| --- | --- | --- |
+| Hana | `hana@roster.test` | HR admin, top of the tree |
+| Hugo | `hugo@roster.test` | HR admin, reports to Hana |
+| Mia | `mia@roster.test` | Manager of Ana, Ben and Dana |
+| Chen | `chen@roster.test` | Manager |
+| Oscar | `oscar@roster.test` | Manager of another team |
+| Max | `max@roster.test` | Deactivated manager; his six reports use the fallback approver |
+| Ana, Ben, Dana | `ana@`, `ben@`, `dana@roster.test` | Employees on Mia's team |
+| Eli | `eli@roster.test` | Employee reporting to deactivated Max |
+| Omar | `omar@roster.test` | Employee on Oscar's team |
+
 ## Checks
 
 ```sh
