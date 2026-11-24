@@ -36,6 +36,11 @@ x-neander:
     - DATABASE_URL
     - MIGRATION_DATABASE_URL
     - MAINTENANCE_MODE
+    - APP_URL
+    - EMAIL_TRANSPORT
+    - RESEND_API_KEY
+    - EMAIL_FROM
+    - JOBS_SECRET
   probes:
     - path: /api/health
       success_status_range: 2xx
