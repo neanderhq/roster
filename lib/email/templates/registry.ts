@@ -1,5 +1,8 @@
 import type { ReactElement } from "react";
 import type { z } from "zod";
+import { InvitationEmail, invitationPayloadSchema } from "./invitation";
+import { PasswordChangedEmail, passwordChangedPayloadSchema } from "./password-changed";
+import { PasswordResetEmail, passwordResetPayloadSchema } from "./password-reset";
 import { TestEmail, testPayloadSchema } from "./test-email";
 
 type TemplateDefinition<Schema extends z.ZodType> = {
@@ -18,6 +21,21 @@ export const registry = {
     payloadSchema: testPayloadSchema,
     subject: () => "Roster test email",
     component: (payload) => TestEmail(payload),
+  }),
+  invitation: define({
+    payloadSchema: invitationPayloadSchema,
+    subject: (payload) => `${payload.inviter} invited you to Roster`,
+    component: (payload) => InvitationEmail(payload),
+  }),
+  password_reset: define({
+    payloadSchema: passwordResetPayloadSchema,
+    subject: () => "Reset your Roster password",
+    component: (payload) => PasswordResetEmail(payload),
+  }),
+  password_changed: define({
+    payloadSchema: passwordChangedPayloadSchema,
+    subject: () => "Your Roster password was changed",
+    component: () => PasswordChangedEmail(),
   }),
 };
 
