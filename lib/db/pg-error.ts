@@ -1,8 +1,13 @@
-/** SQLSTATE of a `pg` error, or "" when the value is not a PostgreSQL error. */
+/**
+ * SQLSTATE of a `pg` error, or "" when the value is not a PostgreSQL error. Drizzle wraps
+ * driver errors in a DrizzleQueryError, so the `cause` chain is followed too.
+ */
 export function getPostgresCode(error: unknown): string {
-  if (typeof error === "object" && error !== null && "code" in error) {
-    const code = (error as { code?: unknown }).code;
+  let current: unknown = error;
+  for (let depth = 0; depth < 5 && typeof current === "object" && current !== null; depth += 1) {
+    const code = (current as { code?: unknown }).code;
     if (typeof code === "string") return code;
+    current = (current as { cause?: unknown }).cause;
   }
   return "";
 }
