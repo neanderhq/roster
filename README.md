@@ -38,6 +38,12 @@ tables that exist: today that is `company_settings` and `departments`. Later pha
 it for staff, entitlements and requests. `pnpm fixtures:snapshot` rewrites the reviewed
 `tests/fixtures/company.snapshot.json` after an intentional generator change.
 
+Once the auth tables exist the loader also upserts a `user`, a `staff` row and a
+credential account for every person, and sets Hana as the fallback approver. Deactivated
+people are banned and have no way in. **Every seeded account has the test-only password
+`Roster-Test-Password-1`.** It is public on purpose and exists only in the `dev` and
+`acceptance` profiles; the loader refuses `NODE_ENV=production`.
+
 All emails use the reserved `.test` domain. Test personas:
 
 | Persona | Email | Role and relationship |
@@ -51,6 +57,21 @@ All emails use the reserved `.test` domain. Test personas:
 | Ana, Ben, Dana | `ana@`, `ben@`, `dana@roster.test` | Employees on Mia's team |
 | Eli | `eli@roster.test` | Employee reporting to deactivated Max |
 | Omar | `omar@roster.test` | Employee on Oscar's team |
+
+## Accounts and sign-in
+
+Sign-up is closed. People get in through an invitation from an HR admin
+(`/admin/staff/invite`) and can reset or change their password (`/forgot-password`,
+`/account`). Set `BETTER_AUTH_SECRET` (at least 32 characters) and `APP_URL` first; see
+`.env.example`.
+
+The first HR admin on a new installation is created with the owner connection:
+
+```sh
+pnpm admin:bootstrap --email you@example.com --name "Your Name"
+```
+
+It prints the invite link and sends no email. It refuses to run once any HR admin exists.
 
 ## Checks
 
