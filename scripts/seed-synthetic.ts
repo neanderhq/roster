@@ -1,10 +1,16 @@
 import { pathToFileURL } from "node:url";
+import { hashPassword } from "better-auth/crypto";
 import { Client } from "pg";
 import { logger } from "../lib/logger";
 import { getEnv, optionalMigrationUrl } from "../lib/env";
 import { generateCompany, type Company } from "../tests/fixtures/company";
 
 export type SeedProfile = "dev" | "acceptance";
+
+/** Test-only password for every seeded account. Never used outside the dev and acceptance profiles. */
+export const SEED_PASSWORD = "Roster-Test-Password-1";
+
+export const seedUserId = (key: string) => `seed-${key}`;
 
 /** Which of the tables the loader knows about exist in this database. */
 async function existingTables(client: Client, wanted: string[]): Promise<Set<string>> {
@@ -24,8 +30,9 @@ async function existingTables(client: Client, wanted: string[]): Promise<Set<str
 export async function seedCompany(
   client: Client,
   company: Company,
+  profile: SeedProfile = "dev",
 ): Promise<{ loaded: string[]; skipped: string[] }> {
-  const tables = await existingTables(client, ["company_settings", "departments"]);
+  const tables = await existingTables(client, ["company_settings", "departments", "user", "staff", "account"]);
   const loaded: string[] = [];
   const skipped: string[] = [];
 
@@ -53,7 +60,81 @@ export async function seedCompany(
     loaded.push("departments");
   } else skipped.push("departments");
 
+  if (tables.has("user") && tables.has("staff")) {
+    // Credential accounts exist only in the two test profiles.
+    const withAccounts = tables.has("account") && (profile === "dev" || profile === "acceptance");
+    await seedPeople(client, company, withAccounts, tables.has("departments"));
+    loaded.push("user", "staff");
+    if (tables.has("account")) loaded.push("account");
+  } else skipped.push("user", "staff");
+
   return { loaded, skipped };
+}
+
+/**
+ * Users, staff and (for the dev and acceptance profiles, the only ones that exist)
+ * credential accounts. Deactivated people are banned as well, as the app does.
+ */
+async function seedPeople(
+  client: Client,
+  company: Company,
+  withAccounts: boolean,
+  withDepartments: boolean,
+): Promise<void> {
+  const departments = withDepartments
+    ? await client.query<{ id: string; name: string }>("SELECT id, name FROM departments")
+    : { rows: [] as { id: string; name: string }[] };
+  const departmentId = new Map(departments.rows.map((row) => [row.name, row.id]));
+  // One salted hash for every account: the password is public test data, and hashing 100
+  // times would only slow the seed down.
+  const passwordHash = withAccounts ? await hashPassword(SEED_PASSWORD) : null;
+
+  for (const person of company.people) {
+    const id = seedUserId(person.key);
+    const deactivated = person.status === "deactivated";
+    await client.query(
+      `INSERT INTO "user" (id, name, email, email_verified, role, banned, ban_reason)
+       VALUES ($1, $2, $3, true, $4, $5, $6)
+       ON CONFLICT (email) DO UPDATE
+         SET name = EXCLUDED.name, role = EXCLUDED.role, banned = EXCLUDED.banned,
+             ban_reason = EXCLUDED.ban_reason, email_verified = true, updated_at = now()
+       WHERE ("user".name, "user".role, "user".banned, "user".ban_reason, "user".email_verified)
+         IS DISTINCT FROM (EXCLUDED.name, EXCLUDED.role, EXCLUDED.banned, EXCLUDED.ban_reason, true)`,
+      [id, person.name, person.email, person.role, deactivated, deactivated ? "Deactivated" : null],
+    );
+    await client.query(
+      `INSERT INTO staff (user_id, department_id, status, invited_at, activated_at, deactivated_at, deactivation_reason)
+       VALUES ($1, $2, $3::staff_status, now(), now(), CASE WHEN $3 = 'deactivated' THEN now() END, $4)
+       ON CONFLICT (user_id) DO UPDATE
+         SET department_id = EXCLUDED.department_id, status = EXCLUDED.status,
+             deactivation_reason = EXCLUDED.deactivation_reason
+       WHERE (staff.department_id, staff.status, staff.deactivation_reason)
+         IS DISTINCT FROM (EXCLUDED.department_id, EXCLUDED.status, EXCLUDED.deactivation_reason)`,
+      [id, departmentId.get(person.department) ?? null, person.status, deactivated ? "Seeded as deactivated" : null],
+    );
+    if (passwordHash) {
+      await client.query(
+        `INSERT INTO account (id, account_id, provider_id, user_id, password)
+         VALUES ($1, $2, 'credential', $2, $3)
+         ON CONFLICT (id) DO NOTHING`,
+        [`seed-credential-${person.key}`, id, passwordHash],
+      );
+    }
+  }
+  // Managers second, once every staff row exists.
+  for (const person of company.people) {
+    if (!person.managerKey) continue;
+    await client.query("UPDATE staff SET manager_id = $2 WHERE user_id = $1 AND manager_id IS DISTINCT FROM $2", [
+      seedUserId(person.key),
+      seedUserId(person.managerKey),
+    ]);
+  }
+  const fallback = company.people.find((person) => person.key === "hana");
+  if (fallback) {
+    await client.query("UPDATE company_settings SET fallback_approver_id = $1 WHERE fallback_approver_id IS NULL", [
+      seedUserId(fallback.key),
+    ]);
+  }
 }
 
 function parseProfile(argv: string[]): SeedProfile {
@@ -74,7 +155,7 @@ async function main(): Promise<void> {
   const client = new Client({ connectionString: url });
   await client.connect();
   try {
-    const result = await seedCompany(client, generateCompany());
+    const result = await seedCompany(client, generateCompany(), profile);
     logger.info("synthetic company seeded", { profile, loaded: result.loaded.join(","), skipped: result.skipped.join(",") });
   } finally {
     await client.end();

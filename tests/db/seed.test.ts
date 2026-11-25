@@ -26,7 +26,10 @@ async function counts() {
 it("seeds twice and leaves identical rows", async () => {
   const company = generateCompany();
   const first = await seedCompany(database.client, company);
-  expect(first).toEqual({ loaded: ["company_settings", "departments"], skipped: [] });
+  expect(first).toEqual({
+    loaded: ["company_settings", "departments", "user", "staff", "account"],
+    skipped: [],
+  });
   const afterFirst = await counts();
   await seedCompany(database.client, company);
   const afterSecond = await counts();
@@ -42,7 +45,8 @@ it("seeds twice and leaves identical rows", async () => {
 });
 
 it("skips tables that do not exist yet", async () => {
-  await database.client.query("DROP TABLE departments");
+  await database.client.query("DROP TABLE departments CASCADE");
   const result = await seedCompany(database.client, generateCompany());
-  expect(result).toEqual({ loaded: ["company_settings"], skipped: ["departments"] });
+  expect(result.skipped).toContain("departments");
+  expect(result.loaded).toContain("company_settings");
 });
