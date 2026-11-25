@@ -1,5 +1,6 @@
 import "./style.css";
 import type { ReactNode } from "react";
+import { connection } from "next/server";
 import localFont from "next/font/local";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Toaster } from "@/components/ui/sonner";
@@ -15,7 +16,9 @@ const inter = localFont({
 
 export const metadata = { title: project.name };
 
-export default function Layout({ children }: { children: ReactNode }) {
+export default async function Layout({ children }: { children: ReactNode }) {
+  // The CSP nonce is generated per request, so every page must render per request.
+  await connection();
   return (
     <html lang="en" className={inter.variable}>
       <body>

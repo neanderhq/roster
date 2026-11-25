@@ -74,8 +74,10 @@ test.describe("gallery with ENABLE_DEV_UI=1", () => {
 test.describe("production defaults (no ENABLE_DEV_UI)", () => {
   test.skip(devUi !== "0", "runs only against the container started without ENABLE_DEV_UI");
 
-  test("/dev/ui returns 404", async ({ request }) => {
-    const response = await request.get("/dev/ui");
-    expect(response.status()).toBe(404);
+  // The proxy turns anonymous visitors away first; the 404 for signed-in people is in sign-in.spec.ts.
+  test("/dev/ui is not shown to an anonymous visitor", async ({ request }) => {
+    const response = await request.get("/dev/ui", { maxRedirects: 0 });
+    expect([302, 303, 307, 308]).toContain(response.status());
+    expect(response.headers().location).toContain("/sign-in");
   });
 });
