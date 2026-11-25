@@ -29,6 +29,20 @@
       "when": 1795600041458,
       "tag": "0003_app_role_grants",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1795610474902,
+      "tag": "0004_auth_tables",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1795610482988,
+      "tag": "0005_auth_constraints",
+      "breakpoints": true
     }
   ]
 }
