@@ -35,13 +35,3 @@ export async function requireUser(): Promise<Viewer> {
   if (!viewer) redirect("/sign-in");
   return viewer;
 }
-
-/** Temporary: Phase 4 replaces this with policies. Anyone else gets a 404, not a hint. */
-export async function requireRole(role: Role): Promise<Viewer> {
-  const viewer = await requireUser();
-  if (viewer.role !== role) {
-    const { notFound } = await import("next/navigation");
-    notFound();
-  }
-  return viewer;
-}

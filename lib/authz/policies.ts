@@ -1,0 +1,57 @@
+import type { Viewer } from "./viewer";
+import type { Relationship } from "./relationship";
+
+/** Pure rules over (viewer, context). One per row of the authorization matrix; no I/O. */
+export type Policy<C = void> = { readonly name: string; readonly check: (viewer: Viewer, context: C) => boolean };
+
+const policy = <C = void>(name: string, check: (viewer: Viewer, context: C) => boolean): Policy<C> => ({ name, check });
+
+const isHr = (viewer: Viewer) => viewer.role === "hr_admin";
+const isManagerOrHr = (viewer: Viewer) => viewer.role === "manager" || viewer.role === "hr_admin";
+
+export type PersonContext = { relation: Relationship };
+export type RequestView = { employeeId: string; status: string; startDate: string };
+export type DecideContext = { employeeId: string; approverKind: "manager" | "hr"; approverId: string | null };
+export type CalendarScope = "team" | "company";
+
+export const policies = {
+  viewDirectory: policy("viewDirectory", () => true),
+  viewDeactivatedStaff: policy("viewDeactivatedStaff", isHr),
+
+  viewLeave: policy<PersonContext>("viewLeave", (viewer, { relation }) => {
+    if (isHr(viewer) || relation === "self") return true;
+    return viewer.role === "manager" && relation === "direct_report";
+  }),
+  submitOwnLeave: policy("submitOwnLeave", () => true),
+  recordLeaveFor: policy<PersonContext>("recordLeaveFor", (viewer, { relation }) => relation === "self" || isHr(viewer)),
+
+  decide: policy<DecideContext>("decide", (viewer, request) => {
+    if (request.employeeId === viewer.userId) return false;
+    if (isHr(viewer)) return true;
+    return viewer.role === "manager" && request.approverKind === "manager" && request.approverId === viewer.userId;
+  }),
+  withdraw: policy<RequestView>(
+    "withdraw",
+    (viewer, request) => request.employeeId === viewer.userId && request.status === "pending",
+  ),
+  /** `today` and `startDate` are ISO dates (YYYY-MM-DD) in the company timezone. */
+  cancel: policy<{ request: RequestView; today: string }>("cancel", (viewer, { request, today }) => {
+    if (request.status !== "approved") return false;
+    if (isHr(viewer)) return true;
+    return request.employeeId === viewer.userId && request.startDate > today;
+  }),
+
+  viewCalendar: policy<CalendarScope>("viewCalendar", (viewer, scope) => scope === "team" || isHr(viewer)),
+
+  exportOwnHistory: policy("exportOwnHistory", () => true),
+  exportTeamReport: policy("exportTeamReport", isManagerOrHr),
+  exportCompanyReports: policy("exportCompanyReports", isHr),
+  exportBusinessData: policy("exportBusinessData", isHr),
+
+  manageStaff: policy("manageStaff", isHr),
+  manageLeaveSettings: policy("manageLeaveSettings", isHr),
+  viewAudit: policy("viewAudit", isHr),
+  manageEmailDelivery: policy("manageEmailDelivery", isHr),
+} as const;
+
+export type PolicyName = keyof typeof policies;
