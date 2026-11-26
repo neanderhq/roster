@@ -1,0 +1,44 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { Input } from "@/components/ui/input";
+
+/** Debounced, URL-synced search box. Changing the query returns to page 1. */
+export function SearchInput({ label = "Search", placeholder = "Search", param = "q" }: { label?: string; placeholder?: string; param?: string }) {
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const current = searchParams.get(param) ?? "";
+  // Null means "show the URL value"; it holds text only while the person is typing.
+  const [draft, setDraft] = useState<string | null>(null);
+  const value = draft ?? current;
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+
+  useEffect(() => () => clearTimeout(timer.current), []);
+
+  function change(next: string) {
+    setDraft(next);
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => {
+      const params = new URLSearchParams(searchParams.toString());
+      if (next.trim()) params.set(param, next.trim());
+      else params.delete(param);
+      params.delete("page");
+      const query = params.toString();
+      router.replace(query ? `${pathname}?${query}` : pathname);
+      setDraft(null);
+    }, 300);
+  }
+
+  return (
+    <Input
+      type="search"
+      aria-label={label}
+      placeholder={placeholder}
+      value={value}
+      onChange={(event) => change(event.target.value)}
+      className="w-full sm:max-w-xs"
+    />
+  );
+}

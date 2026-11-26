@@ -36,7 +36,7 @@ test("forgot password, follow the emailed link, reset, then sign in with the new
 
   await page.getByLabel("Password").fill(NEW_PASSWORD);
   await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page.getByText("Signed in as Dana Haile")).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Hello, Dana" })).toBeVisible();
 });
 
 test("an unknown email gets the same message", async ({ page }) => {
