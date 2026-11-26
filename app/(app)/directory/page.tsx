@@ -1,0 +1,73 @@
+import Link from "next/link";
+import { DataTable, parsePage, parseSort, type Column } from "@/components/app/data-table";
+import { EmptyState } from "@/components/app/empty-state";
+import { PageHeader } from "@/components/app/page-header";
+import { Pagination } from "@/components/app/pagination";
+import { PersonStatusBadge } from "@/components/app/person-status-badge";
+import { DIRECTORY_SORT_KEYS, loadDirectoryFilters, searchDirectory, type DirectoryRow } from "@/features/directory/queries";
+import { authorizePage } from "@/lib/authz/page";
+import { policies } from "@/lib/authz/policies";
+import { param, type SearchParams } from "@/lib/url";
+import { DirectoryFilters } from "./directory-filters";
+
+export const metadata = { title: "Directory" };
+
+export default async function DirectoryPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
+  const viewer = await authorizePage(policies.viewDirectory);
+  const params = await searchParams;
+  const term = param(params, "q")?.trim();
+  const isHr = viewer.role === "hr_admin";
+  const includeDeactivated = param(params, "includeDeactivated") === "1" && policies.viewDeactivatedStaff.check(viewer);
+  const sort = parseSort(params, DIRECTORY_SORT_KEYS, { key: "name", dir: "asc" });
+  const page = parsePage(params);
+  const [{ rows, total }, filters] = await Promise.all([
+    searchDirectory(viewer, {
+      q: term,
+      departmentId: param(params, "dept"),
+      managerId: param(params, "manager"),
+      includeDeactivated,
+      sort,
+      page,
+    }),
+    loadDirectoryFilters(),
+  ]);
+
+  const columns: Column<DirectoryRow>[] = [
+    {
+      key: "name",
+      header: "Name",
+      sortable: true,
+      primary: true,
+      cell: (row) => (
+        <Link href={`/directory/${row.id}`} className="font-medium underline-offset-4 hover:underline">
+          {row.name}
+        </Link>
+      ),
+    },
+    { key: "email", header: "Email", cell: (row) => row.email },
+    { key: "title", header: "Title", sortable: true, cell: (row) => row.title ?? "—" },
+    { key: "department", header: "Department", sortable: true, cell: (row) => row.department ?? "—" },
+    { key: "manager", header: "Manager", cell: (row) => row.manager ?? "—" },
+  ];
+  if (isHr) {
+    columns.push({ key: "status", header: "Status", cell: (row) => <PersonStatusBadge status={row.status!} /> });
+  }
+
+  return (
+    <>
+      <PageHeader title="Directory" description="Find people, their teams and their contact details." />
+      <DirectoryFilters departments={filters.departments} managers={filters.managers} canIncludeDeactivated={isHr} />
+      {rows.length === 0 ? (
+        <EmptyState
+          title={term ? `No one matches '${term}'` : "No one matches"}
+          description="Try a different search or clear the filters."
+        />
+      ) : (
+        <>
+          <DataTable columns={columns} rows={rows} rowKey={(row) => row.id} path="/directory" params={params} sort={sort} caption="Directory" />
+          <Pagination path="/directory" params={params} page={page} total={total} />
+        </>
+      )}
+    </>
+  );
+}

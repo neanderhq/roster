@@ -5,7 +5,17 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Input } from "@/components/ui/input";
 
 /** Debounced, URL-synced search box. Changing the query returns to page 1. */
-export function SearchInput({ label = "Search", placeholder = "Search", param = "q" }: { label?: string; placeholder?: string; param?: string }) {
+export function SearchInput({
+  label = "Search",
+  placeholder = "Search",
+  param = "q",
+  debounceMs = 300,
+}: {
+  label?: string;
+  placeholder?: string;
+  param?: string;
+  debounceMs?: number;
+}) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -28,7 +38,7 @@ export function SearchInput({ label = "Search", placeholder = "Search", param = 
       const query = params.toString();
       router.replace(query ? `${pathname}?${query}` : pathname);
       setDraft(null);
-    }, 300);
+    }, debounceMs);
   }
 
   return (
