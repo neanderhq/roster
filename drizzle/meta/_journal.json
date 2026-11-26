@@ -43,6 +43,13 @@
       "when": 1795610482988,
       "tag": "0005_auth_constraints",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1795683573908,
+      "tag": "0006_staff_guards",
+      "breakpoints": true
     }
   ]
 }
