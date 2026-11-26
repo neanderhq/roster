@@ -2,6 +2,7 @@ import "server-only";
 import { createHash, timingSafeEqual } from "node:crypto";
 import { getEnv } from "@/lib/env";
 import { cleanupOutbox, drainOutbox } from "@/lib/email/outbox";
+import { cleanupImports } from "@/features/imports/service";
 import { logger } from "@/lib/logger";
 
 export const dynamic = "force-dynamic";
@@ -28,7 +29,8 @@ export async function POST(request: Request): Promise<Response> {
   try {
     const drained = await drainOutbox({ limit: 50, budgetMs: 20_000 });
     const cleaned = await cleanupOutbox();
-    return Response.json({ ...drained, cleaned }, { headers });
+    const importsCleaned = await cleanupImports();
+    return Response.json({ ...drained, cleaned, importsCleaned }, { headers });
   } catch (error) {
     logger.error("jobs.outbox_failed", { reason: error instanceof Error ? error.name : "unknown" });
     return Response.json({ error: "failed" }, { status: 500, headers });

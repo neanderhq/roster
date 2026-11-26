@@ -314,6 +314,6 @@ describe("POST /api/jobs/outbox", () => {
     const response = await call(`Bearer ${secret}`);
     expect(response.status).toBe(200);
     expect(response.headers.get("cache-control")).toBe("no-store");
-    expect(await response.json()).toEqual({ sent: 2, failed: 0, dead: 0, remaining: 0, cleaned: { outbox: 0, throttle: 0 } });
+    expect(await response.json()).toEqual({ sent: 2, failed: 0, dead: 0, remaining: 0, cleaned: { outbox: 0, throttle: 0 }, importsCleaned: { batches: 0 } });
   });
 });

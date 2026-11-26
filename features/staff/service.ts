@@ -79,7 +79,7 @@ export async function createInvite(
   tx: Tx,
   actor: Viewer | null,
   rawInput: InviteInput,
-  { sendEmail = true }: { sendEmail?: boolean } = {},
+  { sendEmail = true, audit = true }: { sendEmail?: boolean; audit?: boolean } = {},
 ): Promise<CreatedInvite> {
   requireHr(actor);
   const parsed = inviteInputSchema.safeParse(rawInput);
@@ -115,18 +115,21 @@ export async function createInvite(
     invitedAt: now,
     departmentId: input.departmentId ?? null,
     managerId: input.managerId ?? null,
+    jobTitle: input.jobTitle || null,
   });
   const { token, invitationId } = await insertInvitation(tx, userId, actor?.userId ?? null);
   const emailId = sendEmail
     ? await enqueueInvitationEmail(tx, { to: input.email, inviter: actor?.name ?? "Roster", token, invitationId })
     : null;
-  await writeAudit(tx, {
-    actorId: actor?.userId ?? null,
-    action: "staff.invited",
-    entityType: "staff",
-    entityId: userId,
-    after: { role: input.role, status: "invited", departmentId: input.departmentId ?? null, managerId: input.managerId ?? null },
-  });
+  if (audit) {
+    await writeAudit(tx, {
+      actorId: actor?.userId ?? null,
+      action: "staff.invited",
+      entityType: "staff",
+      entityId: userId,
+      after: { role: input.role, status: "invited", departmentId: input.departmentId ?? null, managerId: input.managerId ?? null },
+    });
+  }
   return { staffId: userId, invitationId, token, emailId };
 }
 

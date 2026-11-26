@@ -12,6 +12,7 @@ export const inviteInputSchema = z.object({
   role: z.enum(ROLES),
   departmentId: z.uuid().optional(),
   managerId: z.string().min(1).optional(),
+  jobTitle: z.string().trim().max(120).nullable().optional(),
 });
 export type InviteInput = z.input<typeof inviteInputSchema>;
 

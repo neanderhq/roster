@@ -1,0 +1,7 @@
+email,full_name,job_title,department,manager_email,role,annual_allowance,opening_balance
+"not-an-email","Ana Silva","","Engineering","mia@roster.import.test","employee","20","2"
+"ben@roster.import.test","Ben Carter","","Engineering","missing.manager@roster.test","employee","20","0"
+"duplicate.person@roster.test","Dana Haile","","Engineering","mia@roster.import.test","employee","20","0"
+"duplicate.person@roster.test","Eli Cohen","","Finance","max@roster.import.test","employee","20","0"
+"chen@roster.import.test","Chen Wei","","Operations","oscar@roster.import.test","manager","20","0"
+"oscar@roster.import.test","Oscar Larsen","","Sales","chen@roster.import.test","manager","20","0"
