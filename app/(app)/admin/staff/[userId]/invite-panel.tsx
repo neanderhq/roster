@@ -1,0 +1,43 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/app/confirm-dialog";
+import { useActionResult } from "@/components/app/use-action-result";
+import { resendInviteAction, revokeInviteAction } from "@/features/staff/actions";
+
+export function InvitePanel({ userId, name, expires }: { userId: string; name: string; expires: string | null }) {
+  const router = useRouter();
+  const report = useActionResult();
+  return (
+    <section aria-labelledby="invite-heading" className="flex max-w-xl flex-col gap-3 rounded-lg border p-4">
+      <h2 id="invite-heading" className="font-semibold">
+        Invitation
+      </h2>
+      <p className="text-sm text-muted-foreground">
+        {expires ? `${name} has not accepted yet. The link expires ${expires}.` : `${name} has no open invitation. Send a new one.`}
+      </p>
+      <div className="flex gap-2">
+        <Button
+          variant="outline"
+          onClick={async () => {
+            report(await resendInviteAction({ userId }), { success: "A new invitation was sent", onSuccess: () => router.refresh() });
+          }}
+        >
+          {expires ? "Resend invitation" : "Send invitation"}
+        </Button>
+        {expires ? (
+          <ConfirmDialog
+            trigger={<Button variant="outline">Revoke</Button>}
+            title={`Revoke ${name}'s invitation?`}
+            description={`The link they were sent stops working. ${name} cannot sign in until you invite them again.`}
+            confirmLabel="Revoke invitation"
+            onConfirm={async () => {
+              report(await revokeInviteAction({ userId }), { success: "Invitation revoked", onSuccess: () => router.refresh() });
+            }}
+          />
+        ) : null}
+      </div>
+    </section>
+  );
+}
