@@ -1,6 +1,6 @@
 import "server-only";
 import { emailTransport, getEnv } from "@/lib/env";
-import { FakeSender } from "@/lib/email/fake-sender";
+import type { FakeSender } from "@/lib/email/fake-sender";
 import { getEmailSender } from "@/lib/email";
 
 export const dynamic = "force-dynamic";
@@ -12,8 +12,11 @@ export const dynamic = "force-dynamic";
  */
 export async function GET(request: Request): Promise<Response> {
   const enabled = getEnv().ROSTER_ALLOW_FIXED_CLOCK === "1" && emailTransport() === "fake";
-  const sender = getEmailSender();
-  if (!enabled || !(sender instanceof FakeSender)) return new Response(null, { status: 404 });
+  if (!enabled) return new Response(null, { status: 404 });
+  // Not `instanceof`: Next bundles this route and the code that created the sender separately,
+  // so each has its own FakeSender class.
+  const sender = getEmailSender() as Partial<FakeSender>;
+  if (!Array.isArray(sender.sent)) return new Response(null, { status: 404 });
   const to = new URL(request.url).searchParams.get("to");
   const messages = sender.sent
     .filter((record) => !to || record.message.to === to)

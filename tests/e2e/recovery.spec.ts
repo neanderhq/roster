@@ -16,6 +16,7 @@ test("forgot password, follow the emailed link, reset, then sign in with the new
 
   // The container uses the in-memory FakeSender; its mailbox is exposed for tests only.
   const mailbox = await request.get("/api/test/mailbox?to=dana@roster.test");
+  expect(mailbox.status(), await mailbox.text()).toBe(200);
   const { messages } = (await mailbox.json()) as { messages: { subject: string; text: string }[] };
   const email = messages.find((message) => message.subject === "Reset your Roster password");
   expect(email).toBeDefined();

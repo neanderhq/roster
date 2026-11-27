@@ -52,7 +52,11 @@ async function runSuite({ label, env, testEnv, database = null, port: fixedPort 
       stdio: 'inherit',
       env: { ...process.env, E2E_BASE_URL: origin, ...testEnv },
     });
-    if (result.status !== 0) throw new Error(`E2E failed: ${label}`);
+    if (result.status !== 0) {
+      // The app's own log usually explains a failing journey.
+      spawnSync('docker', ['logs', '--tail', '40', name], { stdio: 'inherit' });
+      throw new Error(`E2E failed: ${label}`);
+    }
   } finally {
     const removed = spawnSync('docker', ['rm', '--force', name], { stdio: 'pipe' });
     if (removed.status !== 0) throw new Error('Container cleanup failed: ' + name);
@@ -77,6 +81,7 @@ try {
       BETTER_AUTH_SECRET: 'e2e-secret-e2e-secret-e2e-secret-123',
       EMAIL_TRANSPORT: 'fake',
       ROSTER_ALLOW_FIXED_CLOCK: '1',
+      ROSTER_FIXED_NOW: '2027-02-01T09:00:00Z',
     }),
     testEnv: { E2E_DEV_UI: '0', E2E_AUTH: '1' },
   });
