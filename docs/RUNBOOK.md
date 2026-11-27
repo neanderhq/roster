@@ -103,8 +103,10 @@ HR manages people at `/admin/staff` and departments at `/admin/departments`
   admin, demoting or deactivating the last active HR admin, demoting someone who still has
   reports, and a fallback approver who is not an active HR admin. These show as plain
   messages; fix the data they name rather than bypassing the rule.
-- **Gap to close with leave settings:** the fallback approver can still be deactivated or
-  demoted, because the settings screen that changes it arrives later.
+- **Fallback approver:** `/admin/settings` changes it and only offers active HR admins. The
+  database refuses to save anyone else. Deactivating or demoting the person who is already
+  the fallback approver is still allowed; the settings page shows a warning until HR
+  picks someone else.
 
 ## Imports
 
@@ -121,8 +123,11 @@ HR uploads a person list at `/admin/import`:
 New people are created as invited. An import cannot be applied when it contains an error
 row, belongs to another HR user, or is no longer in preview (for example it has already
 been applied or cancelled). Applied and cancelled uploads are deleted 30 days later.
-The `annual_allowance` and `opening_balance` columns are checked and stored with the
-preview, but they take effect once leave balances are enabled.
+The `annual_allowance` and `opening_balance` columns are checked with the preview and,
+when applied, set that person's allowance and opening balance for the current leave year
+(in the company time zone). A blank cell leaves that figure as it is. If a new allowance
+would leave someone's balance below zero, the whole import is refused with "Cancel or
+adjust leave first" and nothing is changed.
 
 ### Import troubleshooting
 
@@ -135,3 +140,23 @@ preview, but they take effect once leave balances are enabled.
 - **Last HR admin (`RS003`):** keep at least one active HR admin, or promote another first.
 - **Has reports (`RS004`):** move the person's direct reports before changing their role.
 - **Fallback approver (`RS005`):** keep the fallback approver as an active HR admin.
+
+## Leave setup
+
+HR sets up everything leave needs at `/admin/settings`, `/admin/holidays` and
+`/admin/balances` (see `docs/adr/0007-leave-setup.md`).
+
+- **Settings:** company name, time zone (an IANA name from the list), default allowance
+  (0-366 days) and the fallback approver. Saves are version-checked.
+- **Holidays:** one row per date. "Paste list" takes `YYYY-MM-DD Name` lines, shows a
+  preview, and adds all lines or none. Removing or moving a holiday will change the working
+  days of existing requests once the leave engine is on; today it changes nothing else.
+- **Balances:** one entitlement per person and year, created from the default allowance the
+  first time anything needs it ("Apply default allowance" creates the missing ones in
+  bulk). Changing an allowance or opening balance, or adding an adjustment, is refused with
+  "Cancel or adjust leave first" when it would leave the balance below zero.
+- **Adjustments cannot be edited or deleted.** To fix a mistake, add an opposite adjustment
+  with a reason. The database refuses `UPDATE` and `DELETE` on adjustments and request events.
+- **Importing allowances:** the CSV import applies `annual_allowance` and `opening_balance`
+  through `setEntitlementIn()` (`features/balances/service.ts`) inside the import transaction,
+  without a version check, and writes one `balance.entitlement_changed` audit row per person.
