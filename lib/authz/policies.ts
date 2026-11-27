@@ -50,6 +50,13 @@ export const policies = {
   exportTeamReport: policy("exportTeamReport", isManagerOrHr),
   exportCompanyReports: policy("exportCompanyReports", isHr),
   exportBusinessData: policy("exportBusinessData", isHr),
+  /** One CSV report by name. An unknown name is never allowed, so it looks like a missing page. */
+  downloadReport: policy<string>("downloadReport", (viewer, report) => {
+    // The same rules as exportCompanyReports, exportTeamReport and exportOwnHistory.
+    if (report === "requests" || report === "balances") return isHr(viewer);
+    if (report === "team-requests") return isManagerOrHr(viewer);
+    return report === "my-history";
+  }),
 
   manageStaff: policy("manageStaff", isHr),
   manageLeaveSettings: policy("manageLeaveSettings", isHr),
