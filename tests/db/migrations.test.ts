@@ -17,7 +17,7 @@ afterAll(async () => {
 
 it("records every migration exactly once", async () => {
   const result = await database.client.query("SELECT count(*)::int AS n FROM drizzle.__drizzle_migrations");
-  expect(result.rows[0].n).toBe(9);
+  expect(result.rows[0].n).toBe(10);
 });
 
 it("creates the three extensions", async () => {

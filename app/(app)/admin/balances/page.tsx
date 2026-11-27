@@ -1,0 +1,92 @@
+import Link from "next/link";
+import { DataTable, parsePage, type Column } from "@/components/app/data-table";
+import { EmptyState } from "@/components/app/empty-state";
+import { PageHeader } from "@/components/app/page-header";
+import { Pagination } from "@/components/app/pagination";
+import { loadBalance, listBalances, type BalanceRow } from "@/features/balances/queries";
+import { loadSettings } from "@/features/settings/queries";
+import { authorizePage } from "@/lib/authz/page";
+import { policies } from "@/lib/authz/policies";
+import { db } from "@/lib/db/client";
+import { departments, user } from "@/lib/db/schema";
+import { eq } from "drizzle-orm";
+import { today } from "@/lib/dates/today";
+import { param, withParams, type SearchParams } from "@/lib/url";
+import { BalanceFilters } from "./balance-filters";
+import { BalanceSheet } from "./balance-sheet";
+import { ApplyDefault } from "./apply-default";
+
+export const metadata = { title: "Balances" };
+
+export default async function BalancesPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
+  const viewer = await authorizePage(policies.manageLeaveSettings);
+  const params = await searchParams;
+  const settings = await loadSettings();
+  const todayDate = today(settings.timezone);
+  const currentYear = Number(todayDate.slice(0, 4));
+  const requested = Number(param(params, "year"));
+  const year = Number.isInteger(requested) && requested >= 2000 && requested <= 2100 ? requested : currentYear;
+  const page = parsePage(params);
+  const personId = param(params, "person");
+
+  const [{ rows, total }, departmentOptions, selected] = await Promise.all([
+    listBalances(viewer, { year, departmentId: param(params, "dept") || undefined, q: param(params, "q")?.trim() || undefined, page }),
+    db().select({ id: departments.id, name: departments.name }).from(departments).orderBy(departments.name),
+    personId ? loadBalance(personId, year, todayDate) : Promise.resolve(null),
+  ]);
+  const selectedPerson = selected && personId ? await personName(personId) : null;
+
+  const open = (row: BalanceRow) => withParams("/admin/balances", params, { person: row.staffId });
+  const columns: Column<BalanceRow>[] = [
+    {
+      key: "name",
+      header: "Name",
+      primary: true,
+      cell: (row) => (
+        <Link href={open(row)} className="font-medium underline-offset-4 hover:underline">
+          {row.name}
+        </Link>
+      ),
+    },
+    { key: "department", header: "Department", cell: (row) => row.department ?? "—" },
+    { key: "allowance", header: "Allowance", cell: (row) => row.allowance },
+    { key: "opening", header: "Opening", cell: (row) => row.opening },
+    { key: "adjustments", header: "Adjustments", cell: (row) => row.adjustments },
+    { key: "used", header: "Used", cell: (row) => row.used },
+    { key: "pending", header: "Pending", cell: (row) => row.pending },
+    {
+      key: "available",
+      header: "Available",
+      cell: (row) => <span className={row.available < 0 ? "font-semibold text-destructive" : undefined}>{row.available}</span>,
+    },
+  ];
+
+  return (
+    <>
+      <PageHeader
+        title="Balances"
+        description={`Allowances, opening balances and adjustments for ${year}.`}
+        action={<ApplyDefault year={year} />}
+      />
+      <div className="flex flex-col gap-4">
+        <BalanceFilters year={year} departments={departmentOptions} currentYear={currentYear} />
+        {rows.length === 0 ? (
+          <EmptyState title="No one matches" description="Try a different search or department." />
+        ) : (
+          <>
+            <DataTable columns={columns} rows={rows} rowKey={(row) => row.staffId} path="/admin/balances" params={params} caption={`Balances for ${year}`} />
+            <Pagination path="/admin/balances" params={params} page={page} total={total} />
+          </>
+        )}
+      </div>
+      {selected && selectedPerson ? (
+        <BalanceSheet balance={selected} name={selectedPerson} closeHref={withParams("/admin/balances", params, { person: null })} />
+      ) : null}
+    </>
+  );
+}
+
+async function personName(id: string) {
+  const [row] = await db().select({ name: user.name }).from(user).where(eq(user.id, id)).limit(1);
+  return row?.name ?? null;
+}

@@ -53,17 +53,40 @@ test("HR saves the settings and an invalid time zone is refused", async ({ page 
   await expect(page.getByText("Settings saved")).toBeVisible();
 });
 
-test("employees and managers get the not-found page for the holiday and settings pages", async ({ page }) => {
+test("HR adds a -1 adjustment with a reason, and the table and breakdown update", async ({ page }) => {
+  await signIn(page, "hana@roster.test");
+  await page.goto("/admin/balances?year=2027&q=Dana");
+  const row = page.getByRole("row", { name: /Dana Haile/ });
+  const before = Number((await row.getByRole("cell").last().innerText()).trim());
+
+  await row.getByRole("link", { name: "Dana Haile" }).click();
+  const sheet = page.getByRole("dialog");
+  await expect(sheet.getByRole("heading", { name: "Dana Haile" })).toBeVisible();
+  await sheet.getByLabel("Days (negative to remove)").fill("-1");
+  await sheet.getByRole("button", { name: "Add adjustment" }).click();
+  await expect(sheet.getByText("Reason", { exact: true })).toBeVisible();
+  await expect(sheet.locator("p[role=alert]", { hasText: "Give a reason of at least 3 characters" })).toBeVisible();
+
+  await sheet.getByLabel("Reason").fill("Correction after payroll check");
+  await sheet.getByRole("button", { name: "Add adjustment" }).click();
+  await expect(sheet.getByText("-1: Correction after payroll check")).toBeVisible();
+  await expect(sheet.getByLabel("Balance for 2027").getByText(String(before - 1)).last()).toBeVisible();
+
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("row", { name: /Dana Haile/ }).getByRole("cell").last()).toHaveText(String(before - 1));
+});
+
+test("employees and managers get the not-found page for the leave admin pages", async ({ page }) => {
   await signIn(page, "mia@roster.test");
-  for (const path of ["/admin/holidays", "/admin/settings"]) {
+  for (const path of ["/admin/holidays", "/admin/settings", "/admin/balances"]) {
     await page.goto(path);
     await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible();
   }
 });
 
-test("holidays and settings pass axe and fit at 390 px", async ({ page }) => {
+test("holidays, settings and balances pass axe and fit at 390 px", async ({ page }) => {
   await signIn(page, "hugo@roster.test");
-  const paths = ["/admin/holidays?year=2027", "/admin/settings"];
+  const paths = ["/admin/holidays?year=2027", "/admin/settings", "/admin/balances?year=2027"];
   for (const path of paths) {
     await page.goto(path);
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();

@@ -13,7 +13,7 @@ export const NAV_FLAGS = {
   adminStaff: true,
   adminImport: true,
   adminHolidays: true,
-  adminBalances: false,
+  adminBalances: true,
   adminSettings: true,
   adminAudit: false,
   adminExports: false,

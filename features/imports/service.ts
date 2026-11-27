@@ -5,11 +5,13 @@ import { writeAudit } from "@/lib/audit";
 import { getClock } from "@/lib/clock";
 import { withTransaction, type Tx } from "@/lib/db/tx";
 import { db } from "@/lib/db/client";
-import { departments, importBatches, importRows, staff, user } from "@/lib/db/schema";
+import { companySettings, departments, importBatches, importRows, staff, user } from "@/lib/db/schema";
 import { drainAfterCommit } from "@/lib/email/outbox";
 import { DomainError, mapPgError } from "@/lib/errors";
 import type { Viewer } from "@/lib/authz/viewer";
 import { createInvite } from "@/features/staff/service";
+import { setEntitlementIn } from "@/features/balances/service";
+import { today } from "@/lib/dates/today";
 import {
   applyImportSchema,
   cancelImportSchema,
@@ -283,6 +285,8 @@ export async function applyBatch(actor: Viewer, rawInput: unknown): Promise<Appl
         }
       }
 
+      await applyEntitlements(tx, actor, storedRows, idByEmail);
+
       await writeAudit(tx, {
         actorId: actor.userId,
         action: "import.applied",
@@ -302,6 +306,50 @@ export async function applyBatch(actor: Viewer, rawInput: unknown): Promise<Appl
 
   await drainAfterCommit(emailIds);
   return outcome;
+}
+
+/**
+ * Sets the allowance and opening balance for the current leave year (company time zone) for
+ * every row whose file carried a value, in ascending staff id order, inside the import
+ * transaction and without a version check. A blank cell leaves that figure unchanged.
+ */
+async function applyEntitlements(
+  tx: Tx,
+  actor: Viewer,
+  storedRows: StoredRow[],
+  idByEmail: Map<string, string>,
+): Promise<void> {
+  const [settings] = await tx.select({ timezone: companySettings.timezone }).from(companySettings).limit(1);
+  const year = Number(today(settings?.timezone ?? "UTC").slice(0, 4));
+  const changes: Array<{ staffId: string; name: string; annualAllowance?: number; openingBalance?: number }> = [];
+  for (const row of storedRows) {
+    if (row.action === "error") continue;
+    const cells = (row.raw ?? {}) as Record<string, unknown>;
+    const hasAllowance = String(cells.annual_allowance ?? "").trim() !== "";
+    const hasOpening = String(cells.opening_balance ?? "").trim() !== "";
+    if (!hasAllowance && !hasOpening) continue;
+    const parsed = importRowSchema.safeParse(row.raw);
+    if (!parsed.success) throw new DomainError("INVALID", "This import batch could not be re-read");
+    const staffId = row.action === "create" ? idByEmail.get(parsed.data.email) : row.targetStaffId;
+    if (!staffId) continue;
+    changes.push({
+      staffId,
+      name: parsed.data.full_name,
+      annualAllowance: hasAllowance ? parsed.data.annual_allowance : undefined,
+      openingBalance: hasOpening ? parsed.data.opening_balance : undefined,
+    });
+  }
+  changes.sort((a, b) => (a.staffId < b.staffId ? -1 : a.staffId > b.staffId ? 1 : 0));
+  for (const change of changes) {
+    await setEntitlementIn(tx, actor, { staffId: change.staffId, year, annualAllowance: change.annualAllowance, openingBalance: change.openingBalance }).catch(
+      (error: unknown) => {
+        if (error instanceof DomainError && error.code === "NEGATIVE_BALANCE") {
+          throw new DomainError("NEGATIVE_BALANCE", `${change.name}: ${error.message}`, { annual_allowance: [error.message] });
+        }
+        throw error;
+      },
+    );
+  }
 }
 
 /** Finds each distinct department name (case-insensitively), creating any that are missing. */
