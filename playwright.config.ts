@@ -5,6 +5,8 @@ export default defineConfig({
   testDir: "tests/e2e",
   fullyParallel: false,
   retries: 0,
+  // Every worker signs in and renders pages against one small container; more than three just queue.
+  workers: 3,
   // Signing in hashes a password and renders the dashboard; a busy CI or laptop needs more than 5 s.
   expect: { timeout: 15_000 },
   reporter: [["list"]],

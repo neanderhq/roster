@@ -202,3 +202,23 @@ The engine (no screens yet; see `docs/adr/0008-leave-engine.md`) is `features/le
   Reload; nothing was lost and nothing was applied twice.
 - **A request cannot be submitted** when the preview shows no working days, a past date, a
   range over two leave years, an overlap, or not enough balance. The message names which.
+
+## HR views and reports
+
+- **Leave overview** (`/admin/leave`): every request, filtered by status, department, person,
+  dates (any overlap) and leave year. The bar above the table shows the request count and
+  working days by status for the current filter. "Record leave" enters leave for someone
+  (past dates allowed); "Cancel" on an approved row needs a reason, which the employee is sent.
+- **Calendar** (`/calendar`): approved leave only, never a reason. Everyone sees their own
+  team; HR sees the company and can filter by department.
+- **Exports** (`/admin/exports`): CSV for requests and balances. Every file ends with a TOTAL
+  row that matches the screen for the same filter. Managers download their team's requests from
+  the Team tab, and anyone can download their own history from My leave. Downloads are limited
+  to 30 in 10 minutes per person; the audit log records each one.
+- **Audit log** (`/admin/audit`): who changed what, newest first. Open a row to see only the
+  fields that changed.
+- **Email delivery** (`/admin/email`): counts by status and the failed and dead emails with
+  masked recipients. "Retry now" sends one again; "Retry all failed" retries every failed one
+  that still has its content. "Payload expired" means the content was already removed and the
+  email cannot be sent again; ask the person to repeat the action that caused it.
+- **HR dashboard**: pending invitations, failed or dead emails, and negative balances to review.

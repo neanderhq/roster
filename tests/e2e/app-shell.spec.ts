@@ -10,9 +10,10 @@ const PASSWORD = "Roster-Test-Password-1";
 let attempt = 0;
 
 async function signIn(page: Page, email: string) {
-  // Sign-in is limited to 5 a minute per address, so every sign-in here uses its own.
+  // Sign-in is limited to 5 a minute per address, so every sign-in uses its own. The worker index and the
+  // attempt are separate octets, so a restarted worker can never push an address past 255.
   attempt += 1;
-  await page.context().setExtraHTTPHeaders({ "x-forwarded-for": `203.0.114.${test.info().workerIndex * 25 + attempt}` });
+  await page.context().setExtraHTTPHeaders({ "x-forwarded-for": `203.14.${test.info().workerIndex % 250}.${attempt}` });
   await page.goto("/sign-in");
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill(PASSWORD);
@@ -33,9 +34,9 @@ async function navItems(page: Page): Promise<string[]> {
 }
 
 const PERSONAS = [
-  { email: "ana@roster.test", name: "Ana Silva", nav: ["Dashboard", "My leave", "Directory"] },
-  { email: "mia@roster.test", name: "Mia", nav: ["Dashboard", "My leave", "Directory", "Approvals"] },
-  { email: "hana@roster.test", name: "Hana", nav: ["Dashboard", "My leave", "Directory", "Approvals", "Staff", "Import", "Holidays", "Balances", "Settings"] },
+  { email: "ana@roster.test", name: "Ana Silva", nav: ["Dashboard", "My leave", "Calendar", "Directory"] },
+  { email: "mia@roster.test", name: "Mia", nav: ["Dashboard", "My leave", "Calendar", "Directory", "Approvals"] },
+  { email: "hana@roster.test", name: "Hana", nav: ["Dashboard", "My leave", "Calendar", "Directory", "Approvals", "Staff", "Import", "Holidays", "Balances", "Leave overview", "Settings", "Audit", "Exports", "Email"] },
 ];
 
 for (const persona of PERSONAS) {
@@ -70,7 +71,7 @@ test("keyboard only: skip link, navigation, user menu and main content are reach
 
   const reached = new Set<string>();
   await page.goto("/");
-  for (let i = 0; i < 12; i += 1) {
+  for (let i = 0; i < 30; i += 1) {
     await page.keyboard.press("Tab");
     reached.add(await page.evaluate(() => document.activeElement?.textContent?.trim() ?? ""));
   }
