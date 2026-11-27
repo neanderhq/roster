@@ -1,0 +1,12 @@
+{
+  "user": 100,
+  "staff": 100,
+  "departments": 6,
+  "holidays": 10,
+  "leave_entitlements": 200,
+  "balance_adjustments": 39,
+  "leave_requests": 600,
+  "leave_request_events": 1205,
+  "audit_log": 1205,
+  "email_outbox": 1115
+}

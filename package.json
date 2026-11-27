@@ -22,7 +22,7 @@
     "test:production": "node scripts/verify-production.mjs",
     "test:unit": "vitest run --project unit",
     "test:e2e": "node scripts/e2e-container.mjs",
-    "db:seed": "tsx --env-file-if-exists=.env.local scripts/seed-synthetic.ts",
+    "db:seed": "tsx --import ./scripts/register-server-only.mjs --env-file-if-exists=.env.local scripts/seed-synthetic.ts",
     "fixtures:snapshot": "tsx scripts/write-company-snapshot.ts",
     "email:preview": "email dev --dir lib/email/templates",
     "email:test": "tsx --import ./scripts/register-server-only.mjs --env-file-if-exists=.env.local scripts/email-test.ts",
