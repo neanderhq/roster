@@ -1,6 +1,13 @@
 import type { ReactElement } from "react";
 import type { z } from "zod";
 import { InvitationEmail, invitationPayloadSchema } from "./invitation";
+import { LeaveAutoWithdrawnEmail, leaveAutoWithdrawnPayloadSchema } from "./leave-auto-withdrawn";
+import { LeaveCancelledByHrEmail, leaveCancelledByHrPayloadSchema } from "./leave-cancelled-by-hr";
+import { LeaveRecordedEmail, leaveRecordedPayloadSchema } from "./leave-recorded";
+import { RequestApprovedEmail, requestApprovedPayloadSchema } from "./request-approved";
+import { RequestChangedEmail, requestChangedPayloadSchema } from "./request-changed";
+import { RequestRejectedEmail, requestRejectedPayloadSchema } from "./request-rejected";
+import { RequestSubmittedEmail, requestSubmittedPayloadSchema } from "./request-submitted";
 import { PasswordChangedEmail, passwordChangedPayloadSchema } from "./password-changed";
 import { PasswordResetEmail, passwordResetPayloadSchema } from "./password-reset";
 import { TestEmail, testPayloadSchema } from "./test-email";
@@ -36,6 +43,41 @@ export const registry = {
     payloadSchema: passwordChangedPayloadSchema,
     subject: () => "Your Roster password was changed",
     component: () => PasswordChangedEmail(),
+  }),
+  request_submitted: define({
+    payloadSchema: requestSubmittedPayloadSchema,
+    subject: (payload) => `Leave request from ${payload.employeeName}`,
+    component: (payload) => RequestSubmittedEmail(payload),
+  }),
+  request_changed: define({
+    payloadSchema: requestChangedPayloadSchema,
+    subject: (payload) => `Leave request changed: ${payload.employeeName}`,
+    component: (payload) => RequestChangedEmail(payload),
+  }),
+  request_approved: define({
+    payloadSchema: requestApprovedPayloadSchema,
+    subject: () => "Your leave was approved",
+    component: (payload) => RequestApprovedEmail(payload),
+  }),
+  request_rejected: define({
+    payloadSchema: requestRejectedPayloadSchema,
+    subject: () => "Your leave was not approved",
+    component: (payload) => RequestRejectedEmail(payload),
+  }),
+  leave_cancelled_by_hr: define({
+    payloadSchema: leaveCancelledByHrPayloadSchema,
+    subject: (payload) => `Approved leave cancelled: ${payload.employeeName}`,
+    component: (payload) => LeaveCancelledByHrEmail(payload),
+  }),
+  leave_recorded: define({
+    payloadSchema: leaveRecordedPayloadSchema,
+    subject: () => "Leave recorded for you",
+    component: (payload) => LeaveRecordedEmail(payload),
+  }),
+  leave_auto_withdrawn: define({
+    payloadSchema: leaveAutoWithdrawnPayloadSchema,
+    subject: (payload) => `Leave request withdrawn: ${payload.employeeName}`,
+    component: (payload) => LeaveAutoWithdrawnEmail(payload),
   }),
 };
 

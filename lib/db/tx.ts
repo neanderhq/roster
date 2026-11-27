@@ -63,6 +63,9 @@ export async function lockEntitlement(tx: Tx, staffId: string, year: number): Pr
   `);
   const row = result.rows[0] as Record<string, unknown> | undefined;
   if (!row) throw new Error("entitlement row missing after lock");
+  // Race tests only: hold the lock for a while after reading, so competing writers queue up.
+  const pause = process.env.NODE_ENV === "test" ? Number(process.env.TEST_PAUSE_AFTER_BALANCE_READ) : 0;
+  if (pause > 0) await sleep(pause);
   return {
     staffId: String(row.staff_id),
     year: Number(row.year),
