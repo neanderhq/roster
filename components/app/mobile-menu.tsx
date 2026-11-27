@@ -7,7 +7,7 @@ import { Sheet, SheetContent, SheetDescription, SheetTitle, SheetTrigger } from 
 import type { NavSection } from "@/features/nav";
 import { NavLinks } from "./nav-links";
 
-export function MobileMenu({ sections }: { sections: NavSection[] }) {
+export function MobileMenu({ sections, badges }: { sections: NavSection[]; badges?: Record<string, number> }) {
   const [open, setOpen] = useState(false);
   return (
     <Sheet open={open} onOpenChange={setOpen}>
@@ -19,7 +19,7 @@ export function MobileMenu({ sections }: { sections: NavSection[] }) {
       <SheetContent side="left" className="w-64 p-4">
         <SheetTitle className="px-3 text-lg">Roster</SheetTitle>
         <SheetDescription className="sr-only">Site navigation</SheetDescription>
-        <NavLinks sections={sections} onNavigate={() => setOpen(false)} />
+        <NavLinks sections={sections} badges={badges} onNavigate={() => setOpen(false)} />
       </SheetContent>
     </Sheet>
   );

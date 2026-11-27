@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 import type { NavSection } from "@/features/nav";
 
-export function NavLinks({ sections, onNavigate }: { sections: NavSection[]; onNavigate?: () => void }) {
+export function NavLinks({ sections, onNavigate, badges = {} }: { sections: NavSection[]; onNavigate?: () => void; badges?: Record<string, number> }) {
   const pathname = usePathname();
   return (
     <nav aria-label="Main" className="flex flex-col gap-6">
@@ -28,6 +28,12 @@ export function NavLinks({ sections, onNavigate }: { sections: NavSection[]; onN
                 )}
               >
                 {item.label}
+                {badges[item.href] ? (
+                  <span data-badge className="ml-2 rounded-full bg-primary px-1.5 py-0.5 text-xs text-primary-foreground">
+                    {badges[item.href]}
+                    <span className="sr-only"> waiting</span>
+                  </span>
+                ) : null}
               </Link>
             );
           })}

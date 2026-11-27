@@ -5,6 +5,9 @@ import { PersonStatusBadge } from "@/components/app/person-status-badge";
 import { loadDirectoryProfile } from "@/features/directory/queries";
 import { authorizePage } from "@/lib/authz/page";
 import { policies } from "@/lib/authz/policies";
+import { loadBalance } from "@/features/balances/queries";
+import { leavePageData } from "@/features/leave/page-data";
+import { recentLeave } from "@/features/leave/queries";
 import { LeavePanel } from "./leave-panel";
 
 export const metadata = { title: "Directory profile" };
@@ -15,6 +18,8 @@ export default async function DirectoryPersonPage({ params }: { params: Promise<
   const profile = await loadDirectoryProfile(viewer, personId);
   if (!profile) notFound();
   const { person, reports, showLeave } = profile;
+  const { today, year } = await leavePageData();
+  const [balance, recent] = showLeave ? await Promise.all([loadBalance(person.id, year, today), recentLeave(person.id)]) : [null, []];
   return (
     <>
       <PageHeader
@@ -72,7 +77,7 @@ export default async function DirectoryPersonPage({ params }: { params: Promise<
             </ul>
           )}
         </section>
-        {showLeave ? <LeavePanel /> : null}
+        {showLeave ? <LeavePanel balance={balance} recent={recent} /> : null}
       </div>
     </>
   );
