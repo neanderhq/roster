@@ -7,17 +7,18 @@ import type { Role } from "@/lib/auth/permissions";
 export const NAV_FLAGS = {
   dashboard: true,
   myLeave: true,
-  calendar: false,
+  calendar: true,
   directory: true,
   approvals: true,
   adminStaff: true,
   adminImport: true,
   adminHolidays: true,
   adminBalances: true,
+  adminLeave: true,
   adminSettings: true,
-  adminAudit: false,
-  adminExports: false,
-  adminEmail: false,
+  adminAudit: true,
+  adminExports: true,
+  adminEmail: true,
 } as const satisfies Record<string, boolean>;
 
 type Flag = keyof typeof NAV_FLAGS;
@@ -43,6 +44,7 @@ const ADMIN: Candidate[] = [
   { flag: "adminImport", label: "Import", href: "/admin/import", roles: HR },
   { flag: "adminHolidays", label: "Holidays", href: "/admin/holidays", roles: HR },
   { flag: "adminBalances", label: "Balances", href: "/admin/balances", roles: HR },
+  { flag: "adminLeave", label: "Leave overview", href: "/admin/leave", roles: HR },
   { flag: "adminSettings", label: "Settings", href: "/admin/settings", roles: HR },
   { flag: "adminAudit", label: "Audit", href: "/admin/audit", roles: HR },
   { flag: "adminExports", label: "Exports", href: "/admin/exports", roles: HR },
