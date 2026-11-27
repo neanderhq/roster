@@ -8,7 +8,9 @@ let attempt = 0;
 
 async function signIn(page: Page, email: string) {
   attempt += 1;
-  await page.context().setExtraHTTPHeaders({ "x-forwarded-for": `203.0.116.${attempt}` });
+  // `attempt` restarts in every worker, so add the worker index to keep each sign-in's IP unique.
+  const address = test.info().workerIndex * 25 + attempt;
+  await page.context().setExtraHTTPHeaders({ "x-forwarded-for": `203.0.116.${address}` });
   await page.goto("/sign-in");
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill(PASSWORD);
@@ -42,10 +44,10 @@ test("search, filters, pagination and profiles", async ({ page }) => {
   await expect(page).toHaveURL(/manager=seed-mia/);
   await page.getByLabel("Department").selectOption({ label: "All departments" });
   await expect(page).not.toHaveURL(/dept=/);
-  await expect(page.getByRole("row", { name: /Ana Silva/ })).toBeVisible();
+  await expect(page.getByRole("row", { name: /Ben Carter/ })).toBeVisible();
 
-  await page.getByRole("link", { name: "Ana Silva" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Ana Silva" })).toBeVisible();
+  await page.getByRole("link", { name: "Ben Carter" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Ben Carter" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Mia Okafor" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Leave" })).toBeVisible();
   await expect(page.getByText("Leave details appear here")).toBeVisible();
@@ -73,30 +75,31 @@ test("empty search and deactivated visibility", async ({ browser, page }) => {
   await employeeContext.close();
 });
 
-test("leave is visible only to Ana, her manager and HR", async ({ browser }) => {
-  const omarContext = await browser.newContext();
-  const omar = await omarContext.newPage();
-  await signIn(omar, "omar@roster.test");
-  await omar.goto("/directory/seed-ana");
-  await expect(omar.getByRole("heading", { level: 1, name: "Ana Silva" })).toBeVisible();
-  await expect(omar.getByRole("heading", { name: "Leave" })).toBeHidden();
-  await expect(omar.getByText("Leave details appear here")).toBeHidden();
-  await omarContext.close();
+test("leave is visible only to the person, their manager and HR", async ({ browser }) => {
+  // Ben and Eli are not used by other specs; staff.spec.ts edits Ana and Omar and recovery.spec.ts resets Dana, all in parallel.
+  const eliContext = await browser.newContext();
+  const eli = await eliContext.newPage();
+  await signIn(eli, "eli@roster.test");
+  await eli.goto("/directory/seed-ben");
+  await expect(eli.getByRole("heading", { level: 1, name: "Ben Carter" })).toBeVisible();
+  await expect(eli.getByRole("heading", { name: "Leave" })).toBeHidden();
+  await expect(eli.getByText("Leave details appear here")).toBeHidden();
+  await eliContext.close();
 
   const managerContext = await browser.newContext();
   const manager = await managerContext.newPage();
-  await signIn(manager, "chen@roster.test");
-  await manager.goto("/directory/seed-ana");
+  await signIn(manager, "mia@roster.test");
+  await manager.goto("/directory/seed-ben");
   await expect(manager.getByRole("heading", { name: "Leave" })).toBeVisible();
   await expect(manager.getByText("Leave details appear here")).toBeVisible();
   await managerContext.close();
 
-  const anaContext = await browser.newContext();
-  const ana = await anaContext.newPage();
-  await signIn(ana, "ana@roster.test");
-  await ana.goto("/directory/seed-ana");
-  await expect(ana.getByText("Leave details appear here")).toBeVisible();
-  await anaContext.close();
+  const benContext = await browser.newContext();
+  const ben = await benContext.newPage();
+  await signIn(ben, "ben@roster.test");
+  await ben.goto("/directory/seed-ben");
+  await expect(ben.getByText("Leave details appear here")).toBeVisible();
+  await benContext.close();
 });
 
 test("directory passes axe and fits at 390 px", async ({ page }) => {
