@@ -32,7 +32,7 @@ export async function seedCompany(
   company: Company,
   profile: SeedProfile = "dev",
 ): Promise<{ loaded: string[]; skipped: string[] }> {
-  const tables = await existingTables(client, ["company_settings", "departments", "user", "staff", "account"]);
+  const tables = await existingTables(client, ["company_settings", "departments", "holidays", "user", "staff", "account"]);
   const loaded: string[] = [];
   const skipped: string[] = [];
 
@@ -52,6 +52,16 @@ export async function seedCompany(
     );
     loaded.push("company_settings");
   } else skipped.push("company_settings");
+
+  if (tables.has("holidays")) {
+    for (const holiday of company.holidays) {
+      await client.query(
+        "INSERT INTO holidays (date, name) VALUES ($1, $2) ON CONFLICT (date) DO NOTHING",
+        [holiday.date, holiday.name],
+      );
+    }
+    loaded.push("holidays");
+  } else skipped.push("holidays");
 
   if (tables.has("departments")) {
     for (const name of company.departments) {
