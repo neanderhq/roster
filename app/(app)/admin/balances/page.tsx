@@ -56,6 +56,15 @@ export default async function BalancesPage({ searchParams }: { searchParams: Pro
     { key: "used", header: "Used", cell: (row) => row.used },
     { key: "pending", header: "Pending", cell: (row) => row.pending },
     {
+      key: "requests",
+      header: "Requests",
+      cell: (row) => (
+        <Link href={`/admin/leave?person=${row.staffId}&year=${year}`} className="underline-offset-4 hover:underline">
+          View requests
+        </Link>
+      ),
+    },
+    {
       key: "available",
       header: "Available",
       cell: (row) => (

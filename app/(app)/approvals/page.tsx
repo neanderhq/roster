@@ -4,10 +4,12 @@ import { EmptyState } from "@/components/app/empty-state";
 import { PageHeader } from "@/components/app/page-header";
 import { Pagination } from "@/components/app/pagination";
 import { formatRange } from "@/components/balance-breakdown";
+import { buttonVariants } from "@/components/ui/button";
 import { approvalCount, approvalQueue, teamOverview, type TeamRow } from "@/features/approvals/queries";
 import { leavePageData } from "@/features/leave/page-data";
 import { authorizePage } from "@/lib/authz/page";
 import { policies } from "@/lib/authz/policies";
+import { cn } from "@/lib/utils";
 import { param, withParams, type SearchParams } from "@/lib/url";
 import { ApprovalCard } from "./approval-card";
 
@@ -68,6 +70,9 @@ async function Queue({ viewer, scope, page, params }: { viewer: Awaited<ReturnTy
   );
 }
 
+// A file download, not a page.
+const TEAM_CSV = "/api/exports/team-requests";
+
 function Team({ rows }: { viewerId: string; rows: TeamRow[] }) {
   if (rows.length === 0) return <EmptyState title="No direct reports" description="People who report to you appear here." />;
   const columns: Column<TeamRow>[] = [
@@ -85,5 +90,14 @@ function Team({ rows }: { viewerId: string; rows: TeamRow[] }) {
     { key: "pending", header: "Pending", cell: (row) => row.pending },
     { key: "next", header: "Next leave", cell: (row) => (row.nextLeave ? `${formatRange(row.nextLeave.startDate, row.nextLeave.endDate)} ${row.nextLeave.startDate.slice(0, 4)}` : "—") },
   ];
-  return <DataTable columns={columns} rows={rows} rowKey={(row) => row.id} path="/approvals" params={{ tab: "team" }} caption="Direct reports" />;
+  return (
+    <div className="flex flex-col gap-3">
+      <div>
+        <a href={TEAM_CSV} className={cn(buttonVariants({ variant: "outline" }))}>
+          Download team CSV
+        </a>
+      </div>
+      <DataTable columns={columns} rows={rows} rowKey={(row) => row.id} path="/approvals" params={{ tab: "team" }} caption="Direct reports" />
+    </div>
+  );
 }

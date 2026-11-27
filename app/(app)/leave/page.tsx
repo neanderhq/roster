@@ -15,6 +15,9 @@ import { param, withParams, type SearchParams } from "@/lib/url";
 
 export const metadata = { title: "My leave" };
 
+// A file download, not a page.
+const HISTORY_CSV = "/api/exports/my-history";
+
 export default async function MyLeavePage({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const viewer = await authorizePage(policies.submitOwnLeave);
   const params = await searchParams;
@@ -47,9 +50,14 @@ export default async function MyLeavePage({ searchParams }: { searchParams: Prom
         title="My leave"
         description="Your requests and their status."
         action={
-          <Link href="/leave/new" className={cn(buttonVariants())}>
-            Request leave
-          </Link>
+          <div className="flex flex-wrap gap-2">
+            <a href={HISTORY_CSV} className={cn(buttonVariants({ variant: "outline" }))}>
+              Download CSV
+            </a>
+            <Link href="/leave/new" className={cn(buttonVariants())}>
+              Request leave
+            </Link>
+          </div>
         }
       />
       <div className="flex flex-col gap-4">
