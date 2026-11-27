@@ -225,7 +225,7 @@ describe("approvalQueue", () => {
     expect(names.has("Mia Okafor")).toBe(false);
     const times = mine.rows.map((row) => row.submittedAt);
     expect([...times].sort()).toEqual(times);
-    const hr = await approvalQueue(hana, { page: 1 });
+    const hr = await approvalQueue(hana, { page: 1, scope: "all" });
     expect(hr.rows.some((row) => row.employeeName === "Omar Farouk")).toBe(true);
     expect(hr.rows.some((row) => row.employeeId === hana.userId)).toBe(false);
     expect((await approvalQueue(ana, { page: 1 })).rows).toEqual([]);

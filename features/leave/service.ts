@@ -212,7 +212,7 @@ export async function recordLeaveForEmployee(viewer: Viewer, rawInput: unknown):
 }
 
 export type LeavePreview =
-  | { ok: true; days: number; excludedWeekends: number; excludedHolidays: IsoDate[]; availableBefore: number; availableAfter: number }
+  | { ok: true; days: number; excludedWeekends: number; excludedHolidays: IsoDate[]; availableBefore: number; availableAfter: number; approver: string }
   | { ok: false; code: string; message: string; days?: number; availableAfter?: number };
 
 /** What a request would cost, or the first thing wrong with it. Reads only; takes no locks. */
@@ -248,7 +248,8 @@ export async function previewLeave(viewer: Viewer, rawInput: unknown): Promise<L
     const availableBefore = (await peekAvailable(viewer.userId, range.year)) + addBack;
     const availableAfter = availableBefore - priced.days;
     if (availableAfter < 0) return { ok: false, code: "INSUFFICIENT_BALANCE", message: insufficient(priced.days, availableBefore).message, days: priced.days, availableAfter };
-    return { ok: true, days: priced.days, excludedWeekends: priced.excludedWeekends, excludedHolidays: priced.excludedHolidays, availableBefore, availableAfter };
+    const approver = priced.approver.kind === "manager" ? "your manager" : "HR";
+    return { ok: true, days: priced.days, excludedWeekends: priced.excludedWeekends, excludedHolidays: priced.excludedHolidays, availableBefore, availableAfter, approver };
   } catch (error) {
     if (error instanceof DomainError) return { ok: false, code: error.code, message: error.message };
     return rethrowMapped(error);

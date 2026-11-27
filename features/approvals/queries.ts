@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, eq, ne, sql } from "drizzle-orm";
+import { and, asc, eq, ne, or, sql } from "drizzle-orm";
 import { PAGE_SIZE } from "@/components/app/pagination";
 import type { Viewer } from "@/lib/authz/viewer";
 import { db } from "@/lib/db/client";
@@ -25,18 +25,43 @@ export type QueueRow = {
   submittedAt: string;
 };
 
+export type QueueScope = "mine" | "all";
+
 /**
- * Pending requests the viewer may decide, oldest first. HR sees everyone's except their own;
- * a manager sees their direct reports'. Notes are never read here.
+ * Which pending requests the viewer is shown. A manager sees their direct reports'. HR sees
+ * the ones they decide in their own right (their reports, and anyone with no active
+ * manager) and, with `scope: "all"`, every pending request except their own.
  */
-export async function approvalQueue(viewer: Viewer, { page = 1 }: { page?: number } = {}): Promise<{ rows: QueueRow[]; total: number; page: number; pageSize: number }> {
-  const visible =
-    viewer.role === "hr_admin"
-      ? ne(leaveRequests.employeeId, viewer.userId)
-      : viewer.role === "manager"
-        ? and(eq(staff.managerId, viewer.userId), ne(leaveRequests.employeeId, viewer.userId))
-        : sql`false`;
-  const where = and(eq(leaveRequests.status, "pending"), visible);
+function visibleTo(viewer: Viewer, scope: QueueScope) {
+  if (viewer.role === "hr_admin") {
+    const others = ne(leaveRequests.employeeId, viewer.userId);
+    if (scope === "all") return others;
+    const noActiveManager = sql`NOT EXISTS (SELECT 1 FROM staff m WHERE m.user_id = ${staff.managerId} AND m.status = 'active' AND m.user_id <> ${staff.userId})`;
+    return and(others, or(eq(staff.managerId, viewer.userId), noActiveManager));
+  }
+  if (viewer.role === "manager") return and(eq(staff.managerId, viewer.userId), ne(leaveRequests.employeeId, viewer.userId));
+  return sql`false`;
+}
+
+/** How many requests wait for the viewer (the number in the navigation). */
+export async function approvalCount(viewer: Viewer, scope: QueueScope = "mine"): Promise<number> {
+  if (viewer.role === "employee") return 0;
+  const [row] = await db()
+    .select({ total: sql<number>`count(*)::int` })
+    .from(leaveRequests)
+    .innerJoin(staff, eq(staff.userId, leaveRequests.employeeId))
+    .where(and(eq(leaveRequests.status, "pending"), visibleTo(viewer, scope)));
+  return row?.total ?? 0;
+}
+
+/**
+ * Pending requests the viewer may decide, oldest first. Notes are never read here.
+ */
+export async function approvalQueue(
+  viewer: Viewer,
+  { page = 1, scope = "mine" }: { page?: number; scope?: QueueScope } = {},
+): Promise<{ rows: QueueRow[]; total: number; page: number; pageSize: number }> {
+  const where = and(eq(leaveRequests.status, "pending"), visibleTo(viewer, scope));
 
   const [{ total }] = (await db()
     .select({ total: sql<number>`count(*)::int` })
@@ -126,3 +151,33 @@ export async function todayForCompany() {
   return companyToday(db());
 }
 
+
+export type TeamRow = { id: string; name: string; available: number; pending: number; nextLeave: { startDate: IsoDate; endDate: IsoDate } | null };
+
+/** The viewer's active direct reports with this year's balance and their next approved leave. */
+export async function teamOverview(viewer: Viewer, year: number, today: IsoDate): Promise<TeamRow[]> {
+  if (viewer.role === "employee") return [];
+  const result = await db().execute(sql`
+    SELECT s.user_id AS id, u.name,
+           COALESCE(b.available, (SELECT default_annual_allowance FROM company_settings WHERE id = 1))::int AS available,
+           COALESCE(b.pending, 0)::int AS pending,
+           to_char(n.start_date, 'YYYY-MM-DD') AS next_start, to_char(n.end_date, 'YYYY-MM-DD') AS next_end
+    FROM staff s
+    JOIN "user" u ON u.id = s.user_id
+    LEFT JOIN v_balance_summary b ON b.staff_id = s.user_id AND b.year = ${year}
+    LEFT JOIN LATERAL (
+      SELECT start_date, end_date FROM leave_requests r
+      WHERE r.employee_id = s.user_id AND r.status = 'approved' AND r.end_date >= ${today}
+      ORDER BY r.start_date LIMIT 1
+    ) n ON true
+    WHERE s.manager_id = ${viewer.userId} AND s.status = 'active'
+    ORDER BY u.name
+  `);
+  return (result.rows as Array<Record<string, unknown>>).map((row) => ({
+    id: String(row.id),
+    name: String(row.name),
+    available: Number(row.available),
+    pending: Number(row.pending),
+    nextLeave: row.next_start ? { startDate: String(row.next_start) as IsoDate, endDate: String(row.next_end) as IsoDate } : null,
+  }));
+}

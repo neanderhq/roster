@@ -79,7 +79,7 @@ async function transition(viewer: Viewer, spec: Spec): Promise<LeaveSummary> {
           throw new DomainError("STALE", "This request changed. Reload it and try again", undefined, { current: { status: current.status, version: current.version } });
         }
         const [actor] = current.decidedBy ? await tx.select({ name: user.name }).from(user).where(eq(user.id, current.decidedBy)).limit(1) : [];
-        throw new DomainError("CONFLICT", `This request is already ${current.status}`, undefined, { status: current.status, by: actor?.name ?? null });
+        throw new DomainError("CONFLICT", `This request is already ${current.status}`, undefined, { status: current.status, by: actor?.name ?? null, at: current.updatedAt });
       }
 
       await insertEvent(tx, { request: row, from: spec.from, to: spec.to, actorId: viewer.userId, note: spec.eventNote });
