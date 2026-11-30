@@ -45,7 +45,7 @@ export function authorizedAction<I, O, C = void>(
 ): (raw: unknown) => Promise<Result<O>> {
   const action = async (raw: unknown): Promise<Result<O>> => {
     if (getEnv().MAINTENANCE_MODE === "1") {
-      return { ok: false, code: "MAINTENANCE", message: "Roster is in maintenance. Try again shortly." };
+      return { ok: false, code: "MAINTENANCE", message: "Roster is read-only for maintenance. Try again later." };
     }
     const viewer = await requireUser();
     const parsed = schema.safeParse(raw);

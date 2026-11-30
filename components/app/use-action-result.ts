@@ -15,7 +15,7 @@ type Handlers<T> = {
 
 const TOASTS: Partial<Record<ErrorCode, string>> = {
   NOT_FOUND: "That could not be found.",
-  MAINTENANCE: "Roster is in maintenance. Try again shortly.",
+  MAINTENANCE: "Roster is read-only for maintenance. Try again later.",
   RETRY: "That clashed with another change. Please try again.",
 };
 
