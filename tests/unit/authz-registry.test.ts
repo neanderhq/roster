@@ -81,6 +81,25 @@ describe("policy registry", () => {
     }
   });
 
+  it("every wrapped action refuses with MAINTENANCE in maintenance mode, before any other check", async () => {
+    process.env.MAINTENANCE_MODE = "1";
+    try {
+      let checked = 0;
+      for (const file of files.filter(isActions)) {
+        if (relative(root, file).split("\\").join("/") in ALLOWED) continue;
+        const mod = (await import(file)) as Record<string, unknown>;
+        for (const [name, value] of Object.entries(mod)) {
+          if (typeof value !== "function" || !policyOf(value)) continue;
+          expect(await (value as (input: unknown) => Promise<unknown>)({}), name).toMatchObject({ ok: false, code: "MAINTENANCE" });
+          checked += 1;
+        }
+      }
+      expect(checked).toBeGreaterThan(10);
+    } finally {
+      delete process.env.MAINTENANCE_MODE;
+    }
+  });
+
   it("tags wrapped functions with the policy name", () => {
     const action = authorizedAction(policies.manageStaff, z.object({}), async () => null);
     const route = authorizedRoute(policies.viewAudit, async () => new Response());

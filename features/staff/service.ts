@@ -42,7 +42,7 @@ function validationError(error: z.ZodError): DomainError {
   return new DomainError("INVALID", "Check the highlighted fields", fieldErrors);
 }
 
-async function insertInvitation(tx: Tx, staffId: string, invitedBy: string | null) {
+export async function insertInvitation(tx: Tx, staffId: string, invitedBy: string | null) {
   const token = newToken();
   const now = getClock().now();
   const [row] = await tx
@@ -58,7 +58,7 @@ async function insertInvitation(tx: Tx, staffId: string, invitedBy: string | nul
   return { token, invitationId: row!.id };
 }
 
-async function enqueueInvitationEmail(
+export async function enqueueInvitationEmail(
   tx: Tx,
   { to, inviter, token, invitationId }: { to: string; inviter: string; token: string; invitationId: string },
 ) {

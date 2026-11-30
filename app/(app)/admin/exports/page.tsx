@@ -10,6 +10,8 @@ import { cn } from "@/lib/utils";
 
 export const metadata = { title: "Exports" };
 
+const BUSINESS_EXPORT = "/api/exports/business";
+
 const field = "h-9 rounded-md border border-input bg-background px-3 text-sm outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50";
 
 export default async function ExportsPage() {
@@ -95,6 +97,26 @@ export default async function ExportsPage() {
               Download balances CSV
             </button>
           </form>
+        </section>
+
+        <section aria-labelledby="export-business" className="flex flex-col gap-3 rounded-lg border p-4">
+          <h2 id="export-business" className="text-lg font-semibold">
+            Download full business export
+          </h2>
+          <p className="text-sm text-muted-foreground">
+            A ZIP file with company settings, departments, staff, holidays, entitlements, adjustments, every leave request and its history, balances and the audit log, plus a
+            manifest with a checksum for each file. It can rebuild Roster in a new installation.
+          </p>
+          <p className="text-sm text-muted-foreground">
+            Never included: passwords, sign-in sessions, reset or invitation tokens, the email outbox and import working files. Leave notes are included, so store the file as
+            carefully as the app itself.
+          </p>
+          <p className="text-sm text-muted-foreground">We recommend downloading it once a month and keeping it in the company&apos;s own storage. Up to 5 downloads per hour.</p>
+          <div>
+            <a href={BUSINESS_EXPORT} className={cn(buttonVariants())}>
+              Download business export (ZIP)
+            </a>
+          </div>
         </section>
       </div>
     </>

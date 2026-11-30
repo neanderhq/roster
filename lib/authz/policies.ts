@@ -58,6 +58,8 @@ export const policies = {
     return report === "my-history";
   }),
 
+  /** Every page under /admin; each page checks its own policy as well. */
+  viewAdminArea: policy("viewAdminArea", isHr),
   manageStaff: policy("manageStaff", isHr),
   manageLeaveSettings: policy("manageLeaveSettings", isHr),
   viewAudit: policy("viewAudit", isHr),
