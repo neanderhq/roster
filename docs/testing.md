@@ -1,5 +1,15 @@
 # Verification coverage
 
+| Layer | Command | Where | Runs in CI |
+| --- | --- | --- | --- |
+| Unit and policy | `pnpm test` | `tests/unit`, `tests/*.test.mjs`, `tests/test_*.py` | `app`, `policy` |
+| Database | `pnpm test:db` | `tests/db` (one throwaway database per file) | `app` |
+| Browser (E2E) | `pnpm test:e2e` | `tests/e2e` against the production image | `production` |
+| Acceptance (gates A–F) | `pnpm test:acceptance` | `tests/acceptance` against the image with the 100-person company | `production` |
+| Restore drill | `pnpm data:export` → `data:restore` → `data:verify` | `nightly-restore-drill` job | nightly |
+| Timings | `pnpm acceptance:timings`, then `pnpm acceptance:report` | `scripts/measure-timings.ts` → `docs/ACCEPTANCE-REPORT.md` | nightly |
+| Container | `python3 scripts/test_entrypoint.py`, `pnpm test:production` | the built image | `production` |
+
 | Check | What it establishes |
 | --- | --- |
 | TypeScript and ESLint | Framework code/type/style checks |
@@ -32,6 +42,13 @@
 | Audit and email admin tests (`pnpm test:db`, `tests/db/admin/audit-email.test.ts`) | Seeded approvals and a balance change appear with their actor, newest first, with only the changed fields; filters and options work; Retry now sends a failed email once even when pressed twice, resets a dead one, refuses one whose payload is gone, and Retry all failed sends each once; recipients are masked; every page and query refuses non-HR |
 | HR views E2E (`pnpm test:e2e`, `hr-views.spec.ts`) | The overview totals equal the downloaded file's TOTAL and rows, with the CSV headers (`text/csv`, attachment, `no-store`, BOM); HR records and cancels leave and both appear in the audit log; employees and managers get 404 for the admin pages and for reports that are not theirs; the calendar for Mia, Hugo and Ana shows an approved request and never its `SECRET-NOTE-123`; scopes differ by person; the dashboard shows what needs attention; every new page passes axe and fits at 390 px |
 
+| Business export tests (`pnpm test:db`, `tests/db/restore.test.ts`, `tests/unit/business-export.test.ts`) | The export of the acceptance seed lists every file in the manifest with row counts equal to `SELECT count(*)` and the latest migration hash; `balances_summary.csv` equals `v_balance_summary`; no header looks like a password, token, secret, session or hash, and a seeded session token and password hash appear in no file; no export query names an excluded table; every text value (formula-looking, apostrophes, commas, quotes, line breaks) survives the CSV round trip; employees and managers get 404 and the sixth HR download in an hour gets 429, each download audited |
+| Restore tests (`pnpm test:db`, `tests/db/restore.test.ts`) | Export → fresh migrated database → restore → verify gives 0 differences and the five persona balances; 98 people come back invited and 2 deactivated, with no accounts or sessions; restoring into a database with staff, a manifest with one changed byte, a changed file and a different schema version are each refused before anything is written; verify names the exact balance that differs; `--send-invites` sends one invitation per restored active person, HR admins first, without adding differences |
+| Maintenance mode (`pnpm test`, `tests/unit/authz-registry.test.ts`) | With `MAINTENANCE_MODE=1` every wrapped Server Action returns `MAINTENANCE` before any other check; pages still render and show a banner |
+| Acceptance gates (`pnpm test:acceptance`, `tests/acceptance`) | Against the production image and the 100-person company: A — each persona's navigation and data, every protected page, export and Server Action (posted directly from the build's action manifest) is a 404 for an unrelated employee and another team's manager with nothing changed, no note in any calendar payload, deactivating a signed-in person; B — the clean, update and error imports (preview equals applied, no duplicates, errors apply nothing) and directory search, paging and visibility; C — the calculation cases, the full request lifecycle with balances and history, no self-approval, no leave for the only HR admin; D — parallel submits, approve against withdraw, adjustment against submit, replays, `STALE` conflicts, holiday recalculation; E — report totals against the screen and `v_balance_summary`, business export to restore with 0 differences; F — every email kind through the fake sender, a transport that fails twice, security headers and cookie flags, axe and 390 px on every navigation page per role, a keyboard-only journey |
+| Restore drill (nightly) | Migrates and seeds `src`, exports it, restores into an empty `dst` and verifies with 0 differences; the output is the `restore-drill` artifact |
+| Timings (nightly, `pnpm acceptance:timings`) | p50 and p95 server response, LCP, size and 390 px overflow for the key pages and downloads, warm and cold, written to `test-results/timings.json` and the acceptance report |
+
 ### Phase 5 fixtures and browser checks
 
 The import fixtures live in `tests/fixtures/imports/`. `tests/fixtures/imports/generate.ts`
@@ -62,10 +79,10 @@ The Phase 5 browser suite checks directory search, filters, pagination, profile 
 the 390 px layout. The shell suite also asserts the newly visible directory and import
 navigation items for each persona.
 
-No business behavior, multi-user/company authorization,
-backup/recovery or product-specific mobile usability is implemented or certified.
-Add feature tests as the approved scope is implemented. There are no fake tests
-claiming those requirements pass. Browser artifacts are synthetic shell captures.
+Not covered by automation: the Neon point-in-time restore (Path A in `docs/RUNBOOK.md`) is a
+manual drill on a disposable branch; real email delivery through Resend is a manual check
+recorded in the acceptance report's "Live email" table; screen-reader use beyond axe and the
+keyboard journey is not tested. All test data is synthetic.
 
 CI uses Linux/amd64 GitHub-hosted runners and read-only repository permissions.
 No private publisher, cloud credentials or real email/service accounts are used.

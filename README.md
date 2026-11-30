@@ -73,24 +73,51 @@ pnpm admin:bootstrap --email you@example.com --name "Your Name"
 
 It prints the invite link and sends no email. It refuses to run once any HR admin exists.
 
+## Environment
+
+Every variable is listed in `.env.example` and in `.neander/compose.yaml`.
+
+| Variable | Purpose |
+| --- | --- |
+| `DATABASE_URL` | Pooled connection as `roster_app` (DML only) |
+| `MIGRATION_DATABASE_URL` | Direct owner connection: migrations, bootstrap, export, restore, verify |
+| `TEST_DATABASE_URL` | Owner connection for `pnpm test:db` (creates throwaway databases) |
+| `APP_URL` | Canonical origin; every email link is built from it |
+| `BETTER_AUTH_SECRET` | Session signing secret, 32+ characters |
+| `JOBS_SECRET` | Bearer secret for `POST /api/jobs/outbox` |
+| `EMAIL_TRANSPORT`, `RESEND_API_KEY`, `EMAIL_FROM` | `resend`, `console` or `fake`; Resend needs the other two |
+| `MAINTENANCE_MODE` | `1` makes every Server Action read-only during recovery |
+| `ROSTER_FIXED_NOW`, `ROSTER_ALLOW_FIXED_CLOCK` | Tests only: freeze the clock (refused for non-local origins) |
+
 ## Checks
 
 ```sh
 pnpm verify
 pnpm db:check
-pnpm test:db   # needs TEST_DATABASE_URL (owner connection)
+pnpm test:db          # needs TEST_DATABASE_URL (owner connection)
 pnpm audit --prod --audit-level high
 pnpm exec playwright install chromium
 docker build -f .neander/Dockerfile -t neander-app-starter:ci .
 python3 scripts/test_entrypoint.py
 pnpm test:production
-pnpm test:e2e   # UI gallery axe, overflow, focus and production-404 checks against the image
+pnpm test:e2e         # browser journeys against the image and a throwaway PostgreSQL
+pnpm test:acceptance  # the 100-person acceptance gates A-F against the image
+pnpm acceptance:timings && pnpm acceptance:report   # timings, then docs/ACCEPTANCE-REPORT.md
 ```
 
-CI runs `policy`, `app` and `production` on pull requests and main pushes. These
-cover types, lint, the health contract, repository policy, production build,
-container entrypoint and browser smoke tests. See [coverage](docs/testing.md).
-Add tests for application behavior as it is implemented.
+CI runs `policy`, `app` and `production` on pull requests and main pushes, and a
+non-required `nightly-restore-drill` every night. See [coverage](docs/testing.md).
+
+## Business export and recovery
+
+```sh
+pnpm data:export --out roster-export.zip     # the database at MIGRATION_DATABASE_URL
+pnpm data:restore roster-export.zip [--send-invites] [--yes]   # into an empty, migrated database
+pnpm data:verify roster-export.zip           # 0 differences, or exit 1
+```
+
+HR can also download the export from `/admin/exports`. The full procedure, including
+maintenance mode and the Neon point-in-time path, is in [the runbook](docs/RUNBOOK.md#recovery).
 
 ## Deployment and contributions
 
