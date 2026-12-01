@@ -31,3 +31,31 @@ pnpm db:migrate
 
 If the role is created after migration `0003` has run, re-run the grants by hand as the
 owner (the statements are in `drizzle/0003_app_role_grants.sql`).
+
+## Email
+
+Outbound email goes through the `email_outbox` table (see `docs/adr/0003-email-outbox.md`).
+
+| Variable | Purpose |
+| --- | --- |
+| `EMAIL_TRANSPORT` | `resend` sends for real, `console` logs a redacted line, `fake` is for tests. Defaults to `console` outside tests. |
+| `RESEND_API_KEY`, `EMAIL_FROM` | Required when the transport is `resend`. |
+| `APP_URL` | HTTPS origin without a trailing slash. Every link in an email is built from it. |
+| `JOBS_SECRET` | At least 32 characters. Bearer token for `POST /api/jobs/outbox`. |
+
+### Sending domain
+
+Before switching production to `EMAIL_TRANSPORT=resend`, verify the sending domain in
+Resend: add its SPF, DKIM and DMARC records and wait for Resend to show the domain as
+verified. **Status: not yet verified.** Until then production runs with
+`EMAIL_TRANSPORT=console`, which sends nothing. Record the verified domain here when done.
+
+### Operating the outbox
+
+- `pnpm email:test --to you@example.com` enqueues and sends a test email with the
+  configured transport.
+- `pnpm email:preview` opens the template previewer.
+- `curl -X POST -H "Authorization: Bearer $JOBS_SECRET" "$APP_URL/api/jobs/outbox"` drains
+  due emails and clears old rows. A scheduler may call it every 5 minutes.
+- Rows in status `dead` need a person: read `last_error`, fix the cause, and enqueue the
+  email again with a new idempotency key.

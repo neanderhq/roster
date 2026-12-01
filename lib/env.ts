@@ -34,12 +34,42 @@ export const envSchema = z.object({
   MIGRATION_DATABASE_URL: z.preprocess(emptyToUndefined, connectionString.optional()),
   /** `1` makes every Server Action read-only during recovery. */
   MAINTENANCE_MODE: z.preprocess(emptyToUndefined, z.literal("1").optional()),
-  /** Canonical origin; email links are built from it. */
+  /** Canonical origin; email links are built from it. HTTPS in production, never a trailing slash. */
   APP_URL: z.preprocess(emptyToUndefined, z.string().optional()),
+  /** `resend` sends for real, `console` logs a redacted line, `fake` keeps messages in memory. */
+  EMAIL_TRANSPORT: z.preprocess(emptyToUndefined, z.enum(["resend", "console", "fake"]).optional()),
+  RESEND_API_KEY: z.preprocess(emptyToUndefined, z.string().optional()),
+  /** Sender header, for example `Roster <leave@mail.example.com>`. */
+  EMAIL_FROM: z.preprocess(emptyToUndefined, z.string().optional()),
+  /** Bearer secret for `POST /api/jobs/outbox`. */
+  JOBS_SECRET: z.preprocess(emptyToUndefined, z.string().min(32).optional()),
   /** E2E only: freezes the clock at this ISO instant (needs ROSTER_ALLOW_FIXED_CLOCK=1). */
   ROSTER_FIXED_NOW: z.preprocess(emptyToUndefined, z.iso.datetime({ offset: true }).optional()),
   ROSTER_ALLOW_FIXED_CLOCK: z.preprocess(emptyToUndefined, z.literal("1").optional()),
 }).superRefine((env, context) => {
+  if (env.APP_URL !== undefined) {
+    let origin: URL | undefined;
+    try {
+      origin = new URL(env.APP_URL);
+    } catch {
+      context.addIssue({ code: "custom", path: ["APP_URL"], message: "expected an absolute URL" });
+    }
+    if (origin) {
+      if (env.APP_URL.endsWith("/")) {
+        context.addIssue({ code: "custom", path: ["APP_URL"], message: "must not end with a slash" });
+      }
+      if (env.NODE_ENV === "production" && origin.protocol !== "https:") {
+        context.addIssue({ code: "custom", path: ["APP_URL"], message: "must use https in production" });
+      }
+    }
+  }
+  if (env.EMAIL_TRANSPORT === "resend") {
+    for (const name of ["RESEND_API_KEY", "EMAIL_FROM"] as const) {
+      if (!env[name]) {
+        context.addIssue({ code: "custom", path: [name], message: "required when EMAIL_TRANSPORT=resend" });
+      }
+    }
+  }
   // A frozen clock must never reach production: it is only accepted for local origins.
   if (env.ROSTER_ALLOW_FIXED_CLOCK !== "1") return;
   const local = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?(\/|$)/.test(env.APP_URL ?? "");
@@ -53,6 +83,13 @@ export const envSchema = z.object({
 });
 
 export type Env = z.infer<typeof envSchema>;
+
+export class EnvironmentNotConfigured extends Error {
+  constructor(name: string) {
+    super(`${name} is not configured`);
+    this.name = "EnvironmentNotConfigured";
+  }
+}
 
 let cached: Env | undefined;
 
@@ -72,6 +109,30 @@ export function getEnv(): Env {
 
 export function resetEnvCache(): void {
   cached = undefined;
+}
+
+/**
+ * Presence is checked where a value is used, not in the schema, so the container smoke
+ * tests and the startup migrator still run in production with no mail settings.
+ */
+export function requireAppUrl(): string {
+  const { APP_URL } = getEnv();
+  if (!APP_URL) throw new EnvironmentNotConfigured("APP_URL");
+  return APP_URL;
+}
+
+export function requireJobsSecret(): string {
+  const { JOBS_SECRET } = getEnv();
+  if (!JOBS_SECRET) throw new EnvironmentNotConfigured("JOBS_SECRET");
+  return JOBS_SECRET;
+}
+
+export type EmailTransportName = "resend" | "console" | "fake";
+
+/** `fake` under test, `console` otherwise, unless EMAIL_TRANSPORT says so. */
+export function emailTransport(): EmailTransportName {
+  const { EMAIL_TRANSPORT, NODE_ENV } = getEnv();
+  return EMAIL_TRANSPORT ?? (NODE_ENV === "test" ? "fake" : "console");
 }
 
 /** Connection string for application queries. */

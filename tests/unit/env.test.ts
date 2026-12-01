@@ -1,7 +1,11 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   DatabaseNotConfigured,
+  EnvironmentNotConfigured,
+  emailTransport,
   getEnv,
+  requireAppUrl,
+  requireJobsSecret,
   migrationDatabaseUrl,
   optionalMigrationUrl,
   redact,
@@ -16,6 +20,9 @@ afterEach(() => {
   delete process.env.DATABASE_URL;
   delete process.env.MIGRATION_DATABASE_URL;
   delete process.env.MAINTENANCE_MODE;
+  for (const name of ["APP_URL", "EMAIL_TRANSPORT", "RESEND_API_KEY", "EMAIL_FROM", "JOBS_SECRET"]) {
+    delete process.env[name];
+  }
   resetEnvCache();
 });
 
@@ -58,5 +65,54 @@ describe("environment", () => {
   it("removes passwords from connection strings", () => {
     expect(redact(validDatabase)).not.toContain("secret");
     expect(redact("not a url")).toBe("<unparseable connection string>");
+  });
+});
+
+describe("email environment", () => {
+  it("defaults the transport to fake under test and console otherwise", () => {
+    expect(emailTransport()).toBe("fake");
+    process.env.EMAIL_TRANSPORT = "console";
+    resetEnvCache();
+    expect(emailTransport()).toBe("console");
+  });
+
+  it("requires the API key and sender address for resend", () => {
+    process.env.EMAIL_TRANSPORT = "resend";
+    expect(() => getEnv()).toThrow(/RESEND_API_KEY/);
+    process.env.RESEND_API_KEY = "re_key";
+    process.env.EMAIL_FROM = "Roster <leave@mail.roster.test>";
+    resetEnvCache();
+    expect(getEnv().EMAIL_TRANSPORT).toBe("resend");
+  });
+
+  it("rejects an APP_URL with a trailing slash or a relative value", () => {
+    process.env.APP_URL = "https://roster.example.com/";
+    expect(() => getEnv()).toThrow(/APP_URL/);
+    process.env.APP_URL = "roster.example.com";
+    resetEnvCache();
+    expect(() => getEnv()).toThrow(/APP_URL/);
+  });
+
+  it("requires https for APP_URL in production", () => {
+    vi.stubEnv("NODE_ENV", "production");
+    process.env.APP_URL = "http://roster.example.com";
+    expect(() => getEnv()).toThrow(/https/);
+    process.env.APP_URL = "https://roster.example.com";
+    resetEnvCache();
+    expect(requireAppUrl()).toBe("https://roster.example.com");
+    vi.unstubAllEnvs();
+  });
+
+  it("checks presence where the value is used", () => {
+    expect(() => requireAppUrl()).toThrow(EnvironmentNotConfigured);
+    expect(() => requireJobsSecret()).toThrow(EnvironmentNotConfigured);
+  });
+
+  it("requires JOBS_SECRET to be at least 32 characters", () => {
+    process.env.JOBS_SECRET = "too-short";
+    expect(() => getEnv()).toThrow(/JOBS_SECRET/);
+    process.env.JOBS_SECRET = "x".repeat(32);
+    resetEnvCache();
+    expect(requireJobsSecret()).toHaveLength(32);
   });
 });
