@@ -105,3 +105,33 @@ HR manages people at `/admin/staff` and departments at `/admin/departments`
   messages; fix the data they name rather than bypassing the rule.
 - **Gap to close with leave settings:** the fallback approver can still be deactivated or
   demoted, because the settings screen that changes it arrives later.
+
+## Imports
+
+HR uploads a person list at `/admin/import`:
+
+1. Download the CSV template from `/api/imports/template`.
+2. Upload a `.csv` file no larger than 1 MB. A new upload replaces any existing preview.
+3. Review the create, update and unchanged tabs, including the update differences.
+4. Review the errors tab and download it as CSV if there are any errors.
+5. Leave "Send invitations to new people" ticked to invite new people, or untick it to add
+   them without sending email.
+6. Choose **Apply import**, confirm the action, and read the outcome counts.
+
+New people are created as invited. An import cannot be applied when it contains an error
+row, belongs to another HR user, or is no longer in preview (for example it has already
+been applied or cancelled). Applied and cancelled uploads are deleted 30 days later.
+The `annual_allowance` and `opening_balance` columns are checked and stored with the
+preview, but they take effect once leave balances are enabled.
+
+### Import troubleshooting
+
+- **Over 1 MB or wrong file type:** save a smaller `.csv` file and upload again.
+- **Missing columns or unknown columns:** use the template; the message names the columns.
+- **Duplicate email:** remove or correct the repeated row.
+- **Unknown manager:** use the manager's exact email or leave the field empty.
+- **Manager loop (`RS001`):** change the reporting lines so nobody manages their own manager.
+- **Manager role (`RS002`):** the person named as manager must have the manager or HR admin role.
+- **Last HR admin (`RS003`):** keep at least one active HR admin, or promote another first.
+- **Has reports (`RS004`):** move the person's direct reports before changing their role.
+- **Fallback approver (`RS005`):** keep the fallback approver as an active HR admin.

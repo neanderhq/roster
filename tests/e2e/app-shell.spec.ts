@@ -26,9 +26,9 @@ async function navItems(page: Page): Promise<string[]> {
 }
 
 const PERSONAS = [
-  { email: "ana@roster.test", name: "Ana Silva", nav: ["Dashboard"] },
-  { email: "mia@roster.test", name: "Mia", nav: ["Dashboard"] },
-  { email: "hana@roster.test", name: "Hana", nav: ["Dashboard", "Staff"] },
+  { email: "ana@roster.test", name: "Ana Silva", nav: ["Dashboard", "Directory"] },
+  { email: "mia@roster.test", name: "Mia", nav: ["Dashboard", "Directory"] },
+  { email: "hana@roster.test", name: "Hana", nav: ["Dashboard", "Directory", "Staff", "Import"] },
 ];
 
 for (const persona of PERSONAS) {

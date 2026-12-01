@@ -1,0 +1,3 @@
+﻿email;full_name;job_title;department;manager_email;role;annual_allowance;opening_balance
+"hana@roster.test";"Hana Tesfaye";"";"People";"";"hr_admin";"20";"0"
+"hugo@roster.test";"Hugo Lindgren";"";"People";"hana@roster.test";"hr_admin";"20";"0"
