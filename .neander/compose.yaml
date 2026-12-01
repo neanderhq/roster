@@ -7,6 +7,23 @@ services:
     secrets: [neander_environment]
     x-google-cloudrun:
       ingress-container: true
+  postgres:
+    image: postgres:17-alpine
+    profiles: [local]
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: roster
+      POSTGRES_USER: roster_owner
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-}
+    ports: ["127.0.0.1:5432:5432"]
+    volumes: ["postgres_data:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U roster_owner -d roster"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+volumes:
+  postgres_data:
 secrets:
   neander_environment:
     file: /run/neander/secrets/neander_environment
@@ -15,7 +32,10 @@ x-neander:
     service: web
     port: 8080
     root_probe: /
-  environment: []
+  environment:
+    - DATABASE_URL
+    - MIGRATION_DATABASE_URL
+    - MAINTENANCE_MODE
   probes:
     - path: /api/health
       success_status_range: 2xx
