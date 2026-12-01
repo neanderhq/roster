@@ -59,3 +59,30 @@ verified. **Status: not yet verified.** Until then production runs with
   due emails and clears old rows. A scheduler may call it every 5 minutes.
 - Rows in status `dead` need a person: read `last_error`, fix the cause, and enqueue the
   email again with a new idempotency key.
+
+## Accounts
+
+Better Auth owns `user`, `session`, `account`, `verification` and `rate_limit`
+(see `docs/adr/0004-auth-better-auth.md`). Sign-up is off.
+
+| Variable | Purpose |
+| --- | --- |
+| `BETTER_AUTH_SECRET` | At least 32 characters. Required wherever auth runs. Rotating it signs everyone out. |
+| `APP_URL` | Base URL and the only trusted origin. |
+
+### First HR admin
+
+1. Deploy with `BETTER_AUTH_SECRET`, `APP_URL`, `DATABASE_URL` and `MIGRATION_DATABASE_URL` set.
+2. From a machine with the owner connection string:
+   `pnpm admin:bootstrap --email <address> --name "<name>"`.
+3. Open the printed link within 7 days and choose a password. The link is shown once and sent by no email.
+4. Further people are invited from `/admin/staff/invite`.
+
+The script exits with status 1 when an HR admin already exists. To get someone back in,
+use the app (invite again, or the password reset) rather than the script.
+
+### Locking someone out
+
+Setting `user.banned = true` or `staff.status = 'deactivated'` takes effect on the next
+request: sessions are read from the database every time, with no cookie cache.
+

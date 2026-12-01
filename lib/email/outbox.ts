@@ -200,5 +200,7 @@ export async function cleanupOutbox(): Promise<{ outbox: number; throttle: numbe
   const throttle = await db().execute(sql`
     DELETE FROM throttle_events WHERE created_at < ${throttleCutoff}::timestamptz
   `);
+  // Better Auth keeps `last_request` as epoch milliseconds.
+  await db().execute(sql`DELETE FROM rate_limit WHERE last_request < ${new Date(throttleCutoff).getTime()}`);
   return { outbox: outbox.rowCount ?? 0, throttle: throttle.rowCount ?? 0 };
 }

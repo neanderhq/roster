@@ -41,6 +41,8 @@ export const envSchema = z.object({
   RESEND_API_KEY: z.preprocess(emptyToUndefined, z.string().optional()),
   /** Sender header, for example `Roster <leave@mail.example.com>`. */
   EMAIL_FROM: z.preprocess(emptyToUndefined, z.string().optional()),
+  /** Signs session and token material for Better Auth. At least 32 characters. */
+  BETTER_AUTH_SECRET: z.preprocess(emptyToUndefined, z.string().min(32).optional()),
   /** Bearer secret for `POST /api/jobs/outbox`. */
   JOBS_SECRET: z.preprocess(emptyToUndefined, z.string().min(32).optional()),
   /** E2E only: freezes the clock at this ISO instant (needs ROSTER_ALLOW_FIXED_CLOCK=1). */
@@ -58,7 +60,9 @@ export const envSchema = z.object({
       if (env.APP_URL.endsWith("/")) {
         context.addIssue({ code: "custom", path: ["APP_URL"], message: "must not end with a slash" });
       }
-      if (env.NODE_ENV === "production" && origin.protocol !== "https:") {
+      // Plain http is accepted only for a local origin, which the E2E container uses.
+      const local = ["localhost", "127.0.0.1", "[::1]"].includes(origin.hostname);
+      if (env.NODE_ENV === "production" && origin.protocol !== "https:" && !local) {
         context.addIssue({ code: "custom", path: ["APP_URL"], message: "must use https in production" });
       }
     }
@@ -119,6 +123,12 @@ export function requireAppUrl(): string {
   const { APP_URL } = getEnv();
   if (!APP_URL) throw new EnvironmentNotConfigured("APP_URL");
   return APP_URL;
+}
+
+export function requireAuthSecret(): string {
+  const { BETTER_AUTH_SECRET } = getEnv();
+  if (!BETTER_AUTH_SECRET) throw new EnvironmentNotConfigured("BETTER_AUTH_SECRET");
+  return BETTER_AUTH_SECRET;
 }
 
 export function requireJobsSecret(): string {

@@ -263,7 +263,14 @@ describe("cleanupOutbox", () => {
       new Date(T0.getTime() - 2 * 86_400_000),
       T0,
     ]);
+    await database.client.query("DELETE FROM rate_limit");
+    await database.client.query("INSERT INTO rate_limit (id, key, count, last_request) VALUES ('1', 'old', 1, $1), ('2', 'new', 1, $2)", [
+      T0.getTime() - 2 * 86_400_000,
+      T0.getTime(),
+    ]);
     expect(await cleanupOutbox()).toEqual({ outbox: 2, throttle: 1 });
+    const limits = (await database.client.query<{ key: string }>("SELECT key FROM rate_limit")).rows;
+    expect(limits.map((row) => row.key)).toEqual(["new"]);
     const keys = (await database.client.query<{ idempotency_key: string }>("SELECT idempotency_key FROM email_outbox ORDER BY 1")).rows;
     expect(keys.map((r) => r.idempotency_key)).toEqual(["old-failed", "recent-sent"]);
   });

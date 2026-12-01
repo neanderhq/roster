@@ -17,4 +17,10 @@ describe("serialization retry classification", () => {
     expect(getPostgresCode({ code: "23505" })).toBe("23505");
     expect(getPostgresCode(new Error("oops"))).toBe("");
   });
+
+  it("finds the code on the cause of a wrapped Drizzle error", () => {
+    const wrapped = new Error("Failed query", { cause: { code: "40001" } });
+    expect(getPostgresCode(wrapped)).toBe("40001");
+    expect(isSerializationFailure(wrapped)).toBe(true);
+  });
 });

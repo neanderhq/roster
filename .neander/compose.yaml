@@ -41,6 +41,7 @@ x-neander:
     - RESEND_API_KEY
     - EMAIL_FROM
     - JOBS_SECRET
+    - BETTER_AUTH_SECRET
   probes:
     - path: /api/health
       success_status_range: 2xx

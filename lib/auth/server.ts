@@ -1,0 +1,72 @@
+import "server-only";
+import { betterAuth } from "better-auth";
+import { drizzleAdapter } from "better-auth/adapters/drizzle";
+import { nextCookies } from "better-auth/next-js";
+import { admin } from "better-auth/plugins";
+import { db } from "../db/client";
+import * as schema from "../db/schema";
+import { getEnv, requireAppUrl, requireAuthSecret } from "../env";
+import { ac, roles } from "./permissions";
+import { sendPasswordChangedEmail, sendResetPasswordEmail } from "./recovery";
+
+function build() {
+  const appUrl = requireAppUrl();
+  return betterAuth({
+    database: drizzleAdapter(db(), { provider: "pg", schema }),
+    baseURL: appUrl,
+    secret: requireAuthSecret(),
+    trustedOrigins: [appUrl],
+    emailAndPassword: {
+      enabled: true,
+      // Accounts exist only through invitations or the bootstrap script.
+      disableSignUp: true,
+      minPasswordLength: 12,
+      maxPasswordLength: 128,
+      revokeSessionsOnPasswordReset: true,
+      resetPasswordTokenExpiresIn: 3600,
+      sendResetPassword: sendResetPasswordEmail,
+      onPasswordReset: async ({ user }) => sendPasswordChangedEmail(user),
+    },
+    session: {
+      expiresIn: 60 * 60 * 24 * 7,
+      updateAge: 60 * 60 * 24,
+      // Every request re-reads the session so a ban or deactivation takes effect at once.
+      cookieCache: { enabled: false },
+    },
+    rateLimit: {
+      enabled: true,
+      storage: "database",
+      customRules: {
+        "/sign-in/email": { window: 60, max: 5 },
+        "/request-password-reset": { window: 3600, max: 3 },
+      },
+    },
+    advanced: {
+      ipAddress: { ipAddressHeaders: ["x-forwarded-for"] },
+      useSecureCookies: getEnv().NODE_ENV === "production",
+    },
+    user: {
+      changeEmail: { enabled: false },
+      deleteUser: { enabled: false },
+    },
+    plugins: [
+      admin({ ac, roles, defaultRole: "employee", adminRoles: ["hr_admin"] }),
+      // Must stay last so server actions can set cookies.
+      nextCookies(),
+    ],
+  });
+}
+
+type Auth = ReturnType<typeof build>;
+
+const globalForAuth = globalThis as typeof globalThis & { rosterAuth?: Auth };
+
+/** Built on first use so that nothing runs at import time (the container smoke test has no env). */
+export function getAuth(): Auth {
+  return (globalForAuth.rosterAuth ??= build());
+}
+
+/** Test hook: forget the instance after the environment or database changed. */
+export function resetAuth(): void {
+  delete globalForAuth.rosterAuth;
+}
