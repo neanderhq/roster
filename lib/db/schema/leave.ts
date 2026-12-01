@@ -11,6 +11,7 @@ import {
   text,
   timestamp,
   unique,
+  uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
 import { user } from "./auth";
@@ -125,7 +126,11 @@ export const leaveRequestEvents = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true, mode: "string" }).notNull().defaultNow(),
   },
   (table) => [
-    unique("leave_request_events_revision_status_key").on(table.requestId, table.revision, table.toStatus),
+    // One history row per real status change at a revision. Rows that keep the status
+    // (a holiday recalculation) are not constrained, so they can repeat.
+    uniqueIndex("leave_request_events_transition_key")
+      .on(table.requestId, table.revision, table.toStatus)
+      .where(sql`${table.fromStatus} IS DISTINCT FROM ${table.toStatus}`),
     index("leave_request_events_request_idx").on(table.requestId),
   ],
 );

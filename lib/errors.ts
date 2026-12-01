@@ -16,6 +16,13 @@ export type ErrorCode =
   | "HAS_REPORTS"
   | "FALLBACK_APPROVER"
   | "NEGATIVE_BALANCE"
+  | "INVALID_DATES"
+  | "PAST_DATE"
+  | "CROSSES_YEAR"
+  | "NO_WORKING_DAYS"
+  | "NO_APPROVER"
+  | "INSUFFICIENT_BALANCE"
+  | "CONFLICT"
   | "UNKNOWN";
 
 export type FieldErrors = Record<string, string[]>;

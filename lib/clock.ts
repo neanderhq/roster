@@ -24,6 +24,15 @@ export function setTestClock(clock: Clock | null): void {
 }
 
 /**
+ * Moves the clock while a seeding script replays history through the services. Refused when
+ * NODE_ENV is "production", and the seeder refuses to run there as well.
+ */
+export function setClockForSeeding(clock: Clock | null): void {
+  if (process.env.NODE_ENV === "production") throw new Error("setClockForSeeding() is not allowed when NODE_ENV is 'production'");
+  testClock = clock;
+}
+
+/**
  * System time, unless a test installed a clock, or a local E2E container opted in with
  * ROSTER_FIXED_NOW and ROSTER_ALLOW_FIXED_CLOCK=1 (lib/env.ts rejects that pair for any
  * non-local APP_URL, so production cannot run with a frozen clock).

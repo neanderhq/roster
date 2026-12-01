@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { DataTable, parsePage, type Column } from "@/components/app/data-table";
+import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/app/empty-state";
 import { PageHeader } from "@/components/app/page-header";
 import { Pagination } from "@/components/app/pagination";
@@ -57,7 +58,12 @@ export default async function BalancesPage({ searchParams }: { searchParams: Pro
     {
       key: "available",
       header: "Available",
-      cell: (row) => <span className={row.available < 0 ? "font-semibold text-destructive" : undefined}>{row.available}</span>,
+      cell: (row) => (
+        <span className={row.available < 0 ? "font-semibold text-destructive" : undefined}>
+          {row.available}
+          {row.available < 0 ? <Badge variant="destructive" className="ml-2">Negative balance – review</Badge> : null}
+        </span>
+      ),
     },
   ];
 

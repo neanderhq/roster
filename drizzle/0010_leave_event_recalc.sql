@@ -1,0 +1,2 @@
+ALTER TABLE "leave_request_events" DROP CONSTRAINT "leave_request_events_revision_status_key";--> statement-breakpoint
+CREATE UNIQUE INDEX "leave_request_events_transition_key" ON "leave_request_events" USING btree ("request_id","revision","to_status") WHERE "leave_request_events"."from_status" IS DISTINCT FROM "leave_request_events"."to_status";

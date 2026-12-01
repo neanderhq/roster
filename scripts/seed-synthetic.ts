@@ -3,7 +3,7 @@ import { hashPassword } from "better-auth/crypto";
 import { Client } from "pg";
 import { logger } from "../lib/logger";
 import { getEnv, optionalMigrationUrl } from "../lib/env";
-import { generateCompany, mulberry32, type Company } from "../tests/fixtures/company";
+import { generateCompany, planAdjustments, type Company } from "../tests/fixtures/company";
 
 export type SeedProfile = "dev" | "acceptance";
 
@@ -24,15 +24,16 @@ async function existingTables(client: Client, wanted: string[]): Promise<Set<str
 /**
  * Upserts the synthetic company, keyed by natural keys (department name), so running it
  * twice leaves the same rows. Only tables that exist are touched; later phases extend
- * this loader for staff, entitlements and requests. Both profiles load the same data
- * for now; Phase 7 adds the acceptance-only request history.
+ * this loader for staff, entitlements and requests. Both profiles load the same people and
+ * entitlements; only `acceptance` adds the request history (about 600 requests, replayed
+ * through the services).
  */
 export async function seedCompany(
   client: Client,
   company: Company,
   profile: SeedProfile = "dev",
 ): Promise<{ loaded: string[]; skipped: string[] }> {
-  const tables = await existingTables(client, ["company_settings", "departments", "holidays", "user", "staff", "account", "leave_entitlements", "balance_adjustments"]);
+  const tables = await existingTables(client, ["company_settings", "departments", "holidays", "user", "staff", "account", "leave_entitlements", "balance_adjustments", "leave_requests", "email_outbox"]);
   const loaded: string[] = [];
   const skipped: string[] = [];
 
@@ -84,6 +85,14 @@ export async function seedCompany(
     if (tables.has("balance_adjustments")) loaded.push("balance_adjustments");
   } else skipped.push("leave_entitlements");
 
+  // The request history goes through the services, so it needs every table they touch.
+  if (profile === "acceptance" && tables.has("leave_requests") && tables.has("leave_entitlements") && tables.has("email_outbox")) {
+    const { seedRequestHistory } = await import("./seed-requests");
+    const result = await seedRequestHistory(client, company, seedUserId);
+    loaded.push("leave_requests");
+    if (result.skipped) logger.info("request history already present; left as it is");
+  } else if (profile === "acceptance") skipped.push("leave_requests");
+
   return { loaded, skipped };
 }
 
@@ -110,20 +119,7 @@ async function seedEntitlements(client: Client, company: Company, withAdjustment
   const hr = company.people.find((person) => person.role === "hr_admin");
   if (!hr) return;
 
-  const adjustments: Array<{ key: string; year: number; delta: number; reason: string; slot: string }> = [
-    { key: "ben", year: 2027, delta: -1, reason: "correction", slot: "ben-correction" },
-  ];
-  const random = mulberry32(company.seed + 1);
-  const generated = company.people.filter((person) => person.key.startsWith("u") && person.status === "active");
-  const reasons = ["Carried over from a previous employer", "Time off in lieu", "Correction after payroll check", "Long service day"];
-  for (let i = 0; i < 38; i += 1) {
-    const person = generated[Math.floor(random() * generated.length)]!;
-    const delta = [-2, -1, 1, 2][Math.floor(random() * 4)]!;
-    const taken = adjustments.filter((a) => a.key === person.key && a.year === 2027).reduce((sum, a) => sum + a.delta, 0);
-    // Never let the balance (allowance + opening + adjustments) go below zero.
-    if (person.annualAllowance + person.openingBalance + taken + delta < 0) continue;
-    adjustments.push({ key: person.key, year: 2027, delta, reason: reasons[Math.floor(random() * reasons.length)]!, slot: `random-${i}` });
-  }
+  const adjustments = planAdjustments(company.seed, company.people);
   for (const adjustment of adjustments) {
     await client.query(
       `INSERT INTO balance_adjustments (id, staff_id, year, delta_days, reason, actor_id)
@@ -214,6 +210,8 @@ async function main(): Promise<void> {
   const profile = parseProfile(process.argv.slice(2));
   const url = optionalMigrationUrl();
   if (!url) throw new Error("MIGRATION_DATABASE_URL (or DATABASE_URL) is not configured");
+  // The request history runs through the services, which use DATABASE_URL: aim it at the seeded database.
+  process.env.DATABASE_URL = url;
   const client = new Client({ connectionString: url });
   await client.connect();
   try {

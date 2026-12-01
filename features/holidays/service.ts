@@ -3,14 +3,31 @@ import { eq, inArray, sql } from "drizzle-orm";
 import { writeAudit } from "@/lib/audit";
 import type { Viewer } from "@/lib/authz/viewer";
 import { db } from "@/lib/db/client";
-import { withTransaction } from "@/lib/db/tx";
+import { withTransaction, type Tx } from "@/lib/db/tx";
 import { holidays } from "@/lib/db/schema";
 import type { IsoDate } from "@/lib/dates/iso";
 import { DomainError, mapPgError } from "@/lib/errors";
 import { requireHr, validationError } from "@/lib/service-helpers";
+import { drainAfterCommit } from "@/lib/email/outbox";
 import { onHolidaysChanged } from "@/features/leave/holiday-hook";
 import { parseHolidayLines, type HolidayLineError } from "./parse";
 import { addHolidaySchema, bulkHolidaysSchema, deleteHolidaySchema, updateHolidaySchema } from "./schema";
+
+/**
+ * A holiday change and the recalculation of the requests it affects commit together; the
+ * emails that recalculation queued are sent after the commit.
+ */
+async function withRecalc<T>(actorId: string, fn: (tx: Tx, recalc: (dates: IsoDate[]) => Promise<void>) => Promise<T>): Promise<T> {
+  let outbox: string[] = [];
+  const result = await withTransaction(async (tx) => {
+    outbox = [];
+    return fn(tx, async (dates) => {
+      outbox.push(...(await onHolidaysChanged(tx, dates, actorId)));
+    });
+  });
+  await drainAfterCommit(outbox);
+  return result;
+}
 
 const duplicateDate = () => new DomainError("DUPLICATE", "There is already a holiday on this date", { date: ["Already a holiday"] });
 
@@ -19,7 +36,7 @@ export async function addHoliday(actor: Viewer, rawInput: unknown): Promise<{ id
   const parsed = addHolidaySchema.safeParse(rawInput);
   if (!parsed.success) throw validationError(parsed.error);
   const { date, name } = parsed.data;
-  return withTransaction(async (tx) => {
+  return withRecalc(actor.userId, async (tx, recalc) => {
     let id: string;
     try {
       const [row] = await tx.insert(holidays).values({ date, name }).returning({ id: holidays.id });
@@ -29,7 +46,7 @@ export async function addHoliday(actor: Viewer, rawInput: unknown): Promise<{ id
       throw error;
     }
     await writeAudit(tx, { actorId: actor.userId, action: "holiday.added", entityType: "holiday", entityId: id, after: { date, name } });
-    await onHolidaysChanged(tx, [date as IsoDate]);
+    await recalc([date as IsoDate]);
     return { id };
   });
 }
@@ -39,7 +56,7 @@ export async function updateHoliday(actor: Viewer, rawInput: unknown): Promise<{
   const parsed = updateHolidaySchema.safeParse(rawInput);
   if (!parsed.success) throw validationError(parsed.error);
   const input = parsed.data;
-  return withTransaction(async (tx) => {
+  return withRecalc(actor.userId, async (tx, recalc) => {
     const [current] = await tx.select().from(holidays).where(eq(holidays.id, input.id)).limit(1).for("update");
     if (!current) throw new DomainError("NOT_FOUND", "Not found");
     if (current.version !== input.version) {
@@ -64,7 +81,7 @@ export async function updateHoliday(actor: Viewer, rawInput: unknown): Promise<{
       before: { date: current.date, name: current.name },
       after: { date: input.date, name: input.name },
     });
-    await onHolidaysChanged(tx, [...new Set([current.date, input.date])] as IsoDate[]);
+    await recalc([...new Set([current.date, input.date])] as IsoDate[]);
     return { version: current.version + 1 };
   });
 }
@@ -73,7 +90,7 @@ export async function deleteHoliday(actor: Viewer, rawInput: unknown): Promise<v
   requireHr(actor);
   const parsed = deleteHolidaySchema.safeParse(rawInput);
   if (!parsed.success) throw validationError(parsed.error);
-  await withTransaction(async (tx) => {
+  await withRecalc(actor.userId, async (tx, recalc) => {
     const [current] = await tx.select().from(holidays).where(eq(holidays.id, parsed.data.id)).limit(1).for("update");
     if (!current) throw new DomainError("NOT_FOUND", "Not found");
     await tx.delete(holidays).where(eq(holidays.id, current.id));
@@ -84,7 +101,7 @@ export async function deleteHoliday(actor: Viewer, rawInput: unknown): Promise<v
       entityId: current.id,
       before: { date: current.date, name: current.name },
     });
-    await onHolidaysChanged(tx, [current.date as IsoDate]);
+    await recalc([current.date as IsoDate]);
   });
 }
 
@@ -124,7 +141,7 @@ export async function addHolidaysBulk(actor: Viewer, rawInput: unknown): Promise
       text: errors.map((error) => `Line ${error.line}: ${error.message}`),
     });
   }
-  return withTransaction(async (tx) => {
+  return withRecalc(actor.userId, async (tx, recalc) => {
     const existing = await tx.select({ date: holidays.date }).from(holidays).where(inArray(holidays.date, entries.map((entry) => entry.date)));
     if (existing.length > 0) {
       const taken = new Set(existing.map((row) => row.date));
@@ -138,7 +155,7 @@ export async function addHolidaysBulk(actor: Viewer, rawInput: unknown): Promise
     for (const row of inserted) {
       await writeAudit(tx, { actorId: actor.userId, action: "holiday.added", entityType: "holiday", entityId: row.id, after: { date: row.date, name: row.name } });
     }
-    await onHolidaysChanged(tx, inserted.map((row) => row.date as IsoDate));
+    await recalc(inserted.map((row) => row.date as IsoDate));
     return { added: inserted.length };
   });
 }

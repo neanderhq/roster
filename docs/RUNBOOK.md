@@ -160,3 +160,32 @@ HR sets up everything leave needs at `/admin/settings`, `/admin/holidays` and
 - **Importing allowances:** the CSV import applies `annual_allowance` and `opening_balance`
   through `setEntitlementIn()` (`features/balances/service.ts`) inside the import transaction,
   without a version check, and writes one `balance.entitlement_changed` audit row per person.
+
+## Leave requests
+
+The engine (no screens yet; see `docs/adr/0008-leave-engine.md`) is `features/leave` and
+`features/approvals`.
+
+- **Who decides:** the requester's active manager, or any active HR admin. If the manager is
+  deactivated, the request goes to HR: the fallback approver from `/admin/settings` if set,
+  otherwise every active HR admin except the requester. Nobody can decide their own request. If
+  no approver exists the request is refused with `NO_APPROVER`; deactivating the last other HR
+  admin has that effect for HR admins' own requests.
+- **Error codes people will meet:** `INVALID_DATES`, `PAST_DATE`, `CROSSES_YEAR` (submit one request
+  per year), `NO_WORKING_DAYS`, `NO_APPROVER`, `INSUFFICIENT_BALANCE`, `OVERLAP`, `STALE` (reload),
+  `CONFLICT` (someone else decided first).
+- **Changing leave:** editing approved leave that has not started sends it back to pending at
+  the next revision. Approved leave that has started cannot be edited; HR can cancel it with a
+  reason. HR can record leave for someone else (already approved, past dates allowed) but not for
+  themselves.
+- **Holidays:** adding, moving or removing a holiday recounts pending and not-yet-started approved
+  requests that cover the date. A request that ends up with 0 working days is withdrawn and the
+  employee and approver are emailed. Started or finished leave is never changed. Removing a
+  holiday can leave a balance negative; the balances page shows "Negative balance - review".
+- **Email:** every decision queues its email in the same transaction (see Email above); no email
+  contains a note. `leave_*` and `request_*` rows in `email_outbox` that are `dead` need a person.
+- **Acceptance data:** `pnpm db:seed --profile acceptance` loads the people, balances and about 600
+  requests, replaying them through the services (it connects with `MIGRATION_DATABASE_URL`). It does nothing to a database that already has
+  requests. Expected row counts are in `tests/fixtures/acceptance-counts.json`.
+- **Race tests** pause after the balance is read: set `TEST_PAUSE_AFTER_BALANCE_READ=<ms>` (only
+  honoured when `NODE_ENV=test`).
