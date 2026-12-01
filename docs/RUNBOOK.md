@@ -189,3 +189,16 @@ The engine (no screens yet; see `docs/adr/0008-leave-engine.md`) is `features/le
   requests. Expected row counts are in `tests/fixtures/acceptance-counts.json`.
 - **Race tests** pause after the balance is read: set `TEST_PAUSE_AFTER_BALANCE_READ=<ms>` (only
   honoured when `NODE_ENV=test`).
+
+## Leave screens
+
+- **My leave** (`/leave`) lists the person's requests by tab (pending, upcoming approved,
+  past, closed) and year. A request's page shows its timeline; edit, withdraw and cancel
+  are offered only when the request's state allows them.
+- **Approvals** (`/approvals`) is for managers and HR. The menu badge is the number of
+  requests waiting for that person. HR can switch to "Show all pending" to cover for an
+  absent manager.
+- **"This request changed" or "Already approved by ..."** means someone else got there first.
+  Reload; nothing was lost and nothing was applied twice.
+- **A request cannot be submitted** when the preview shows no working days, a past date, a
+  range over two leave years, an overlap, or not enough balance. The message names which.

@@ -6,10 +6,10 @@ import type { Role } from "@/lib/auth/permissions";
  */
 export const NAV_FLAGS = {
   dashboard: true,
-  myLeave: false,
+  myLeave: true,
   calendar: false,
   directory: true,
-  approvals: false,
+  approvals: true,
   adminStaff: true,
   adminImport: true,
   adminHolidays: true,

@@ -41,6 +41,9 @@ export const policies = {
     return request.employeeId === viewer.userId && request.startDate > today;
   }),
 
+  /** The approvals page: managers (their reports) and HR. */
+  viewApprovals: policy("viewApprovals", isManagerOrHr),
+
   viewCalendar: policy<CalendarScope>("viewCalendar", (viewer, scope) => scope === "team" || isHr(viewer)),
 
   exportOwnHistory: policy("exportOwnHistory", () => true),

@@ -4,12 +4,15 @@ import { MobileMenu } from "@/components/app/mobile-menu";
 import { NavLinks } from "@/components/app/nav-links";
 import { SkipLink } from "@/components/app/skip-link";
 import { UserMenu } from "@/components/app/user-menu";
+import { approvalCount } from "@/features/approvals/queries";
 import { navFor, ROLE_LABELS } from "@/features/nav";
 import { requireUser } from "@/lib/authz/viewer";
 
 export default async function AppLayout({ children }: { children: ReactNode }) {
   const viewer = await requireUser();
   const sections = navFor(viewer.role);
+  const waiting = await approvalCount(viewer);
+  const badges: Record<string, number> = waiting > 0 ? { "/approvals": waiting } : {};
   return (
     <div className="flex min-h-dvh">
       <SkipLink />
@@ -17,11 +20,11 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
         <Link href="/" className="px-3 text-lg font-semibold tracking-tight">
           Roster
         </Link>
-        <NavLinks sections={sections} />
+        <NavLinks sections={sections} badges={badges} />
       </aside>
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="flex h-14 items-center gap-2 border-b px-4">
-          <MobileMenu sections={sections} />
+          <MobileMenu sections={sections} badges={badges} />
           <span className="font-semibold lg:hidden">Roster</span>
           <div className="ml-auto">
             <UserMenu name={viewer.name} email={viewer.email} roleLabel={ROLE_LABELS[viewer.role]} />

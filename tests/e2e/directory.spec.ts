@@ -50,7 +50,7 @@ test("search, filters, pagination and profiles", async ({ page }) => {
   await expect(page.getByRole("heading", { level: 1, name: "Ben Carter" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Mia Okafor" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Leave" })).toBeVisible();
-  await expect(page.getByText("Leave details appear here")).toBeVisible();
+  await expect(page.getByText("Available", { exact: true })).toBeVisible();
 });
 
 test("empty search and deactivated visibility", async ({ browser, page }) => {
@@ -83,7 +83,7 @@ test("leave is visible only to the person, their manager and HR", async ({ brows
   await eli.goto("/directory/seed-ben");
   await expect(eli.getByRole("heading", { level: 1, name: "Ben Carter" })).toBeVisible();
   await expect(eli.getByRole("heading", { name: "Leave" })).toBeHidden();
-  await expect(eli.getByText("Leave details appear here")).toBeHidden();
+  await expect(eli.getByText("Available", { exact: true })).toBeHidden();
   await eliContext.close();
 
   const managerContext = await browser.newContext();
@@ -91,14 +91,14 @@ test("leave is visible only to the person, their manager and HR", async ({ brows
   await signIn(manager, "mia@roster.test");
   await manager.goto("/directory/seed-ben");
   await expect(manager.getByRole("heading", { name: "Leave" })).toBeVisible();
-  await expect(manager.getByText("Leave details appear here")).toBeVisible();
+  await expect(manager.getByText("Available", { exact: true })).toBeVisible();
   await managerContext.close();
 
   const benContext = await browser.newContext();
   const ben = await benContext.newPage();
   await signIn(ben, "ben@roster.test");
   await ben.goto("/directory/seed-ben");
-  await expect(ben.getByText("Leave details appear here")).toBeVisible();
+  await expect(ben.getByText("Available", { exact: true })).toBeVisible();
   await benContext.close();
 });
 

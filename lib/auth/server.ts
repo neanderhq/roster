@@ -43,7 +43,9 @@ function build() {
     },
     advanced: {
       ipAddress: { ipAddressHeaders: ["x-forwarded-for"] },
-      useSecureCookies: getEnv().NODE_ENV === "production",
+      // Secure cookies need https. A production build served from a local http address (the
+      // container run on a laptop) would otherwise lose its session cookie in Safari.
+      useSecureCookies: getEnv().NODE_ENV === "production" && !/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?(\/|$)/.test(getEnv().APP_URL ?? ""),
     },
     user: {
       changeEmail: { enabled: false },

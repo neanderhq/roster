@@ -12,7 +12,7 @@ let attempt = 0;
 async function signIn(page: Page, email: string) {
   // Sign-in is limited to 5 a minute per address, so every sign-in here uses its own.
   attempt += 1;
-  await page.context().setExtraHTTPHeaders({ "x-forwarded-for": `203.0.114.${attempt}` });
+  await page.context().setExtraHTTPHeaders({ "x-forwarded-for": `203.0.114.${test.info().workerIndex * 25 + attempt}` });
   await page.goto("/sign-in");
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill(PASSWORD);
@@ -22,13 +22,20 @@ async function signIn(page: Page, email: string) {
 
 /** Visible links in the main navigation. Update when a later phase flips a flag in features/nav.ts. */
 async function navItems(page: Page): Promise<string[]> {
-  return page.getByRole("navigation", { name: "Main" }).first().getByRole("link").allInnerTexts();
+  // Count badges ("3 waiting") are not part of a link's label.
+  return page.getByRole("navigation", { name: "Main" }).first().getByRole("link").evaluateAll((links) =>
+    links.map((link) => {
+      const clone = link.cloneNode(true) as HTMLElement;
+      clone.querySelectorAll("[data-badge]").forEach((badge) => badge.remove());
+      return (clone.textContent ?? "").trim();
+    }),
+  );
 }
 
 const PERSONAS = [
-  { email: "ana@roster.test", name: "Ana Silva", nav: ["Dashboard", "Directory"] },
-  { email: "mia@roster.test", name: "Mia", nav: ["Dashboard", "Directory"] },
-  { email: "hana@roster.test", name: "Hana", nav: ["Dashboard", "Directory", "Staff", "Import", "Holidays", "Balances", "Settings"] },
+  { email: "ana@roster.test", name: "Ana Silva", nav: ["Dashboard", "My leave", "Directory"] },
+  { email: "mia@roster.test", name: "Mia", nav: ["Dashboard", "My leave", "Directory", "Approvals"] },
+  { email: "hana@roster.test", name: "Hana", nav: ["Dashboard", "My leave", "Directory", "Approvals", "Staff", "Import", "Holidays", "Balances", "Settings"] },
 ];
 
 for (const persona of PERSONAS) {
@@ -75,8 +82,11 @@ test("keyboard only: skip link, navigation, user menu and main content are reach
 test("the mobile menu opens a sheet with the same items", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await signIn(page, "hana@roster.test");
-  await page.getByRole("button", { name: "Open menu" }).click();
-  await expect(page.getByRole("dialog").getByRole("link", { name: "Staff" })).toBeVisible();
+  // The button can be clicked before React has attached its handler, so retry the open.
+  await expect(async () => {
+    await page.getByRole("button", { name: "Open menu" }).click();
+    await expect(page.getByRole("dialog").getByRole("link", { name: "Staff" })).toBeVisible({ timeout: 1500 });
+  }).toPass();
 });
 
 test("an unknown page shows the shared not-found page inside the shell", async ({ page }) => {

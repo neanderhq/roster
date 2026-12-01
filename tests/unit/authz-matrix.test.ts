@@ -16,6 +16,7 @@ describe("capabilities that depend only on role", () => {
     ["viewDirectory", (v) => policies.viewDirectory.check(v), all(true, true, true)],
     ["viewDeactivatedStaff", (v) => policies.viewDeactivatedStaff.check(v), all(false, false, true)],
     ["submitOwnLeave", (v) => policies.submitOwnLeave.check(v), all(true, true, true)],
+    ["viewApprovals", (v) => policies.viewApprovals.check(v), all(false, true, true)],
     ["viewCalendar team", (v) => policies.viewCalendar.check(v, "team"), all(true, true, true)],
     ["viewCalendar company", (v) => policies.viewCalendar.check(v, "company"), all(false, false, true)],
     ["exportOwnHistory", (v) => policies.exportOwnHistory.check(v), all(true, true, true)],
