@@ -33,10 +33,14 @@ export function ApprovalCard({ row }: { row: QueueRow }) {
   const dates = `${formatRange(row.startDate, row.endDate)} ${row.startDate.slice(0, 4)}`;
 
   function lost(result: { code: string; message: string; details?: Record<string, unknown> }) {
+    // No refresh on CONFLICT/STALE: the request has left the queue, so a refresh would remove
+    // this card and the notice with it. The notice's Reload button refreshes.
     if (result.code === "CONFLICT") setConflict(conflictMessage(result as Parameters<typeof conflictMessage>[0]));
     else if (result.code === "STALE") setConflict("This request changed");
-    else toast.error(result.message);
-    router.refresh();
+    else {
+      toast.error(result.message);
+      router.refresh();
+    }
   }
 
   async function approve() {

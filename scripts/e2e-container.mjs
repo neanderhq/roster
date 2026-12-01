@@ -27,6 +27,25 @@ async function startPostgres() {
 }
 
 /** Starts the image, runs `playwright test` against it, then removes the container. */
+/**
+ * The first sign-in and dashboard render compile routes and hash a password, which takes
+ * several seconds on a busy machine. Doing it once here keeps the first tests of the first
+ * workers from timing out on a cold container. Uses a client address no test uses.
+ */
+async function warmUp(origin) {
+  const headers = { 'content-type': 'application/json', origin, 'x-forwarded-for': '198.51.100.250' };
+  await fetch(`${origin}/sign-in`);
+  const signIn = await fetch(`${origin}/api/auth/sign-in/email`, {
+    method: 'POST',
+    headers,
+    body: JSON.stringify({ email: 'hana@roster.test', password: 'Roster-Test-Password-1' }),
+  });
+  const cookie = signIn.headers.getSetCookie().map((value) => value.split(';')[0]).join('; ');
+  for (const path of ['/', '/leave', '/approvals', '/calendar', '/admin/leave', '/admin/audit', '/admin/email', '/admin/exports', '/admin/staff', '/directory']) {
+    await fetch(`${origin}${path}`, { headers: { cookie, 'x-forwarded-for': '198.51.100.250' } });
+  }
+}
+
 async function runSuite({ label, env, testEnv, database = null, port: fixedPort = null }) {
   const name = 'roster-e2e-' + randomUUID();
   const port = fixedPort ?? await freePort();
@@ -47,6 +66,7 @@ async function runSuite({ label, env, testEnv, database = null, port: fixedPort 
       });
       if (seeded.status !== 0) throw new Error('Seeding failed: ' + label);
     }
+    if (database) await warmUp(origin);
     console.log(`\n== E2E: ${label} (${origin}) ==`);
     const result = spawnSync('pnpm', ['exec', 'playwright', 'test'], {
       stdio: 'inherit',

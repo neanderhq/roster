@@ -7,6 +7,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { approvalCount } from "@/features/approvals/queries";
 import { loadBalance } from "@/features/balances/queries";
 import { leavePageData } from "@/features/leave/page-data";
+import { loadAttention } from "@/features/email-admin/queries";
 import { loadLeaveSummary, teamAbsences } from "@/features/leave/queries";
 import { requireUser } from "@/lib/authz/viewer";
 import { monthOf, weekOf } from "@/lib/dates/format";
@@ -36,12 +37,13 @@ export default async function Dashboard() {
   const week = weekOf(today);
   const month = monthOf(today);
   const approver = viewer.role !== "employee";
-  const [balance, summary, absences, waiting, monthAbsences] = await Promise.all([
+  const [balance, summary, absences, waiting, monthAbsences, attention] = await Promise.all([
     loadBalance(viewer.userId, year, today),
     loadLeaveSummary(viewer.userId, today),
     teamAbsences(viewer.userId, week.start, week.end),
     approver ? approvalCount(viewer) : Promise.resolve(0),
     approver ? teamAbsences(viewer.userId, month.start, month.end) : Promise.resolve([]),
+    viewer.role === "hr_admin" ? loadAttention(viewer, year) : Promise.resolve(null),
   ]);
 
   return (
@@ -145,6 +147,27 @@ export default async function Dashboard() {
                 ))}
               </ul>
             )}
+          </Section>
+        ) : null}
+        {attention ? (
+          <Section title="Needs attention">
+            <ul className="flex flex-col gap-1 text-sm">
+              <li>
+                <Link href="/admin/staff?status=invited" className="font-medium underline underline-offset-4">
+                  Pending invitations: {attention.pendingInvites}
+                </Link>
+              </li>
+              <li>
+                <Link href="/admin/email" className="font-medium underline underline-offset-4">
+                  Failed or dead emails: {attention.problemEmails}
+                </Link>
+              </li>
+              <li>
+                <Link href="/admin/balances" className="font-medium underline underline-offset-4">
+                  Negative balances to review: {attention.negativeBalances}
+                </Link>
+              </li>
+            </ul>
           </Section>
         ) : null}
       </div>

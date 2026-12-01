@@ -9,8 +9,7 @@ let attempt = 0;
 async function signIn(page: Page, email: string) {
   attempt += 1;
   // `attempt` restarts in every worker, so add the worker index to keep each sign-in's IP unique.
-  const address = test.info().workerIndex * 25 + attempt;
-  await page.context().setExtraHTTPHeaders({ "x-forwarded-for": `203.0.116.${address}` });
+  await page.context().setExtraHTTPHeaders({ "x-forwarded-for": `203.16.${test.info().workerIndex % 250}.${attempt}` });
   await page.goto("/sign-in");
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill(PASSWORD);
