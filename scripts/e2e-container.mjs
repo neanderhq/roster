@@ -41,7 +41,7 @@ async function runSuite({ label, env, testEnv, database = null, port: fixedPort 
     await waitReady(origin);
     // The app migrates the database at start; the synthetic company is loaded afterwards.
     if (database) {
-      const seeded = spawnSync('pnpm', ['db:seed', '--profile', 'dev'], {
+      const seeded = spawnSync('pnpm', ['db:seed', '--profile', 'acceptance'], {
         stdio: 'inherit',
         env: { ...process.env, MIGRATION_DATABASE_URL: database.hostUrl, DATABASE_URL: database.hostUrl, NODE_ENV: 'development' },
       });

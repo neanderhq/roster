@@ -76,7 +76,7 @@ Better Auth owns `user`, `session`, `account`, `verification` and `rate_limit`
 2. From a machine with the owner connection string:
    `pnpm admin:bootstrap --email <address> --name "<name>"`.
 3. Open the printed link within 7 days and choose a password. The link is shown once and sent by no email.
-4. Further people are invited from `/admin/staff/invite`.
+4. Further people are invited from `/admin/staff` ("Invite person").
 
 The script exits with status 1 when an HR admin already exists. To get someone back in,
 use the app (invite again, or the password reset) rather than the script.
@@ -86,3 +86,22 @@ use the app (invite again, or the password reset) rather than the script.
 Setting `user.banned = true` or `staff.status = 'deactivated'` takes effect on the next
 request: sessions are read from the database every time, with no cookie cache.
 
+
+## Staff
+
+HR manages people at `/admin/staff` and departments at `/admin/departments`
+(see `docs/adr/0005-access-and-staff.md`).
+
+- **Changing an email** signs the person out everywhere, ends any password-reset link and
+  revokes their open invitation (a new one goes to the new address if they have not joined yet).
+- **Deactivating** needs a reason and a new manager (or none) for every direct report. It ends
+  sessions at once, blocks sign-in and password reset, and keeps all history. Reactivating
+  restores sign-in if the person has a password, otherwise it sends a new invitation.
+- If HR sees a warning that the ban could not be applied, the person is still locked out
+  (`getViewer()` checks `staff.status`); retry from the person's page.
+- The database refuses a loop in reporting lines, a manager who is not a manager or HR
+  admin, demoting or deactivating the last active HR admin, demoting someone who still has
+  reports, and a fallback approver who is not an active HR admin. These show as plain
+  messages; fix the data they name rather than bypassing the rule.
+- **Gap to close with leave settings:** the fallback approver can still be deactivated or
+  demoted, because the settings screen that changes it arrives later.

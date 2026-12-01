@@ -1,0 +1,70 @@
+"use server";
+
+import { headers } from "next/headers";
+import { z } from "zod";
+import { policies } from "@/lib/authz/policies";
+import { authorizedAction } from "@/lib/authz/wrap";
+import { deactivateSchema, inviteInputSchema, reactivateSchema, updateStaffSchema } from "./schema";
+import {
+  createDepartment,
+  deactivateStaff,
+  deleteDepartment,
+  inviteStaff,
+  reactivateStaff,
+  renameDepartment,
+  resendInvite,
+  revokeInvite,
+  updateStaff,
+} from "./service";
+
+const asSchema = <T extends z.ZodType>(schema: T) => schema as unknown as z.ZodType<z.output<T>, unknown>;
+
+export const inviteStaffAction = authorizedAction(policies.manageStaff, asSchema(inviteInputSchema), async (viewer, input) => {
+  const created = await inviteStaff(viewer, input);
+  return { staffId: created.staffId };
+});
+
+export const updateStaffAction = authorizedAction(policies.manageStaff, asSchema(updateStaffSchema), (viewer, input) =>
+  updateStaff(viewer, input),
+);
+
+const staffIdSchema = z.object({ userId: z.string().min(1) });
+
+export const resendInviteAction = authorizedAction(policies.manageStaff, staffIdSchema, async (viewer, { userId }) => {
+  await resendInvite(viewer, userId);
+  return null;
+});
+
+export const revokeInviteAction = authorizedAction(policies.manageStaff, staffIdSchema, async (viewer, { userId }) => {
+  await revokeInvite(viewer, userId);
+  return null;
+});
+
+export const createDepartmentAction = authorizedAction(
+  policies.manageStaff,
+  z.object({ name: z.string() }),
+  (viewer, { name }) => createDepartment(viewer, name),
+);
+
+export const renameDepartmentAction = authorizedAction(
+  policies.manageStaff,
+  z.object({ id: z.uuid(), version: z.number().int().min(1), name: z.string() }),
+  (viewer, input) => renameDepartment(viewer, input),
+);
+
+export const deleteDepartmentAction = authorizedAction(
+  policies.manageStaff,
+  z.object({ id: z.uuid() }),
+  async (viewer, { id }) => {
+    await deleteDepartment(viewer, id);
+    return null;
+  },
+);
+
+export const deactivateStaffAction = authorizedAction(policies.manageStaff, asSchema(deactivateSchema), async (viewer, input) =>
+  deactivateStaff(viewer, input, await headers()),
+);
+
+export const reactivateStaffAction = authorizedAction(policies.manageStaff, asSchema(reactivateSchema), async (viewer, input) =>
+  reactivateStaff(viewer, input, await headers()),
+);

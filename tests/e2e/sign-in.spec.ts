@@ -28,12 +28,13 @@ test("a wrong password shows the generic message", async ({ page }) => {
 
 test("sign in, keep the session on reload, sign out", async ({ page }) => {
   await signIn(page, "ana@roster.test");
-  await expect(page.getByText("Signed in as Ana Silva")).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Hello, Ana" })).toBeVisible();
 
   await page.reload();
-  await expect(page.getByText("Signed in as Ana Silva")).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Hello, Ana" })).toBeVisible();
 
-  await page.getByRole("button", { name: "Sign out" }).click();
+  await page.getByRole("button", { name: /Ana Silva/ }).click();
+  await page.getByRole("menuitem", { name: "Sign out" }).click();
   await expect(page).toHaveURL(/\/sign-in$/);
   await page.goto("/");
   await expect(page).toHaveURL(/\/sign-in$/);
@@ -47,7 +48,7 @@ test("a deactivated person cannot sign in", async ({ page }) => {
 
 test("the UI gallery is a 404 for a signed-in person when it is not enabled", async ({ page }) => {
   await signIn(page, "ben@roster.test");
-  await expect(page.getByText("Signed in as Ben Carter")).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Hello, Ben" })).toBeVisible();
   const response = await page.goto("/dev/ui");
   expect(response?.status()).toBe(404);
 });

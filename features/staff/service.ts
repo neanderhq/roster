@@ -2,29 +2,31 @@ import "server-only";
 import { and, eq, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
 import { getAuth } from "@/lib/auth/server";
-import { ROLES } from "@/lib/auth/permissions";
 import { hashToken, newToken } from "@/lib/auth/tokens";
 import { writeAudit } from "@/lib/audit";
 import { getClock } from "@/lib/clock";
 import { withTransaction, type Tx } from "@/lib/db/tx";
-import { account, invitations, staff, throttleEvents, user } from "@/lib/db/schema";
+import { account, departments, invitations, session, staff, throttleEvents, user, verification } from "@/lib/db/schema";
 import { appLink } from "@/lib/email/links";
 import { drainAfterCommit, enqueueEmail } from "@/lib/email/outbox";
 import { DomainError, mapPgError } from "@/lib/errors";
+import { logger } from "@/lib/logger";
 import type { Viewer } from "@/lib/authz/viewer";
+import {
+  deactivateSchema,
+  departmentNameSchema,
+  inviteInputSchema,
+  reactivateSchema,
+  updateStaffSchema,
+  type InviteInput,
+} from "./schema";
+
+export { inviteInputSchema, updateStaffSchema, departmentNameSchema };
+export type { InviteInput };
 
 export const INVITE_TTL_DAYS = 7;
 export const THROTTLE_WINDOW_MINUTES = 15;
 export const THROTTLE_MAX_ATTEMPTS = 10;
-
-export const inviteInputSchema = z.object({
-  name: z.string().trim().min(1, "Enter a name").max(120),
-  email: z.string().trim().toLowerCase().max(254).pipe(z.email("Enter a valid email address")),
-  role: z.enum(ROLES),
-  departmentId: z.uuid().optional(),
-  managerId: z.string().min(1).optional(),
-});
-export type InviteInput = z.input<typeof inviteInputSchema>;
 
 export type CreatedInvite = { staffId: string; invitationId: string; token: string; emailId: string | null };
 
@@ -311,4 +313,397 @@ export async function acceptInvitation({
     return { email: row.email, userId: row.staff_id };
   });
   return outcome ? { ok: true, ...outcome } : invalid;
+}
+
+// ---------------------------------------------------------------------------------------
+// Editing people and departments
+// ---------------------------------------------------------------------------------------
+
+export type EditableStaff = {
+  name: string;
+  email: string;
+  jobTitle: string | null;
+  departmentId: string | null;
+  managerId: string | null;
+  role: string;
+};
+
+async function lockPerson(tx: Tx, userId: string) {
+  const [row] = await tx
+    .select({
+      name: user.name,
+      email: user.email,
+      role: user.role,
+      jobTitle: staff.jobTitle,
+      departmentId: staff.departmentId,
+      managerId: staff.managerId,
+      status: staff.status,
+      version: staff.version,
+    })
+    .from(staff)
+    .innerJoin(user, eq(user.id, staff.userId))
+    .where(eq(staff.userId, userId))
+    .limit(1)
+    .for("update", { of: staff });
+  return row;
+}
+
+/** Turns a trigger failure into a message that names the person involved. */
+function explainStaffError(error: unknown, subject: string): never {
+  const mapped = mapPgError(error);
+  if (mapped?.code === "MANAGER_LOOP") {
+    throw new DomainError("MANAGER_LOOP", `This would make ${subject} manage someone who manages ${subject}.`, {
+      managerId: ["Choose someone who does not report to this person"],
+    });
+  }
+  if (mapped?.code === "MANAGER_ROLE") {
+    throw new DomainError("MANAGER_ROLE", "A manager must have the manager or HR admin role", {
+      managerId: ["Choose a manager or HR admin"],
+    });
+  }
+  throw mapped ?? error;
+}
+
+const EDITABLE_KEYS = ["name", "email", "jobTitle", "departmentId", "managerId", "role"] as const;
+
+export async function updateStaff(actor: Viewer, rawInput: unknown): Promise<{ version: number; emailChanged: boolean }> {
+  requireHr(actor);
+  const parsed = updateStaffSchema.safeParse(rawInput);
+  if (!parsed.success) throw validationError(parsed.error);
+  const input = parsed.data;
+
+  let emailId: string | null = null;
+  const outcome = await withTransaction(async (tx) => {
+    const current = await lockPerson(tx, input.userId);
+    if (!current) throw new DomainError("NOT_FOUND", "Not found");
+    if (current.version !== input.version) {
+      throw new DomainError("STALE", "Someone else changed this person", undefined, {
+        current: { ...pick(current), version: current.version },
+      });
+    }
+    const before = pick(current);
+    const after: EditableStaff = {
+      name: input.name,
+      email: input.email,
+      jobTitle: input.jobTitle || null,
+      departmentId: input.departmentId,
+      managerId: input.managerId,
+      role: input.role,
+    };
+    const changed = EDITABLE_KEYS.filter((key) => before[key] !== after[key]);
+    if (changed.length === 0) return { version: current.version, emailChanged: false };
+
+    try {
+      const now = getClock().now();
+      // Role first: a person promoted to manager can be given reports in the same save.
+      if (changed.some((key) => key === "name" || key === "email" || key === "role")) {
+        await tx.update(user).set({ name: after.name, email: after.email, role: after.role, updatedAt: now }).where(eq(user.id, input.userId));
+      }
+      const [updated] = await tx
+        .update(staff)
+        .set({
+          jobTitle: after.jobTitle,
+          departmentId: after.departmentId,
+          managerId: after.managerId,
+          version: sql`${staff.version} + 1`,
+        })
+        .where(and(eq(staff.userId, input.userId), eq(staff.version, input.version)))
+        .returning({ version: staff.version });
+      if (!updated) throw new DomainError("STALE", "Someone else changed this person");
+
+      const emailChanged = before.email !== after.email;
+      if (emailChanged) {
+        const open = await openInvitation(tx, input.userId);
+        if (open) await tx.update(invitations).set({ revokedAt: now }).where(eq(invitations.id, open.id));
+        // Reset links are tied to the old address; sessions must start again with the new one.
+        await tx.delete(verification).where(eq(verification.value, input.userId));
+        await tx.delete(session).where(eq(session.userId, input.userId));
+        if (current.status === "invited") {
+          const invite = await insertInvitation(tx, input.userId, actor.userId);
+          emailId = await enqueueInvitationEmail(tx, {
+            to: after.email,
+            inviter: actor.name,
+            token: invite.token,
+            invitationId: invite.invitationId,
+          });
+        }
+      }
+      await writeAudit(tx, {
+        actorId: actor.userId,
+        action: "staff.updated",
+        entityType: "staff",
+        entityId: input.userId,
+        before: Object.fromEntries(changed.map((key) => [key, before[key]])),
+        after: Object.fromEntries(changed.map((key) => [key, after[key]])),
+      });
+      return { version: updated.version, emailChanged };
+    } catch (error) {
+      if (error instanceof DomainError) throw error;
+      return explainStaffError(error, before.name);
+    }
+  });
+  await drainAfterCommit([emailId]);
+  return outcome;
+}
+
+function pick(row: EditableStaff): EditableStaff {
+  return {
+    name: row.name,
+    email: row.email,
+    jobTitle: row.jobTitle,
+    departmentId: row.departmentId,
+    managerId: row.managerId,
+    role: row.role,
+  };
+}
+
+export async function createDepartment(actor: Viewer, name: string): Promise<{ id: string }> {
+  requireHr(actor);
+  const parsed = departmentNameSchema.safeParse(name);
+  if (!parsed.success) throw validationError(new z.ZodError(parsed.error.issues.map((i) => ({ ...i, path: ["name"] }))));
+  return withTransaction(async (tx) => {
+    try {
+      const [row] = await tx.insert(departments).values({ name: parsed.data }).returning({ id: departments.id });
+      await writeAudit(tx, {
+        actorId: actor.userId,
+        action: "department.created",
+        entityType: "department",
+        entityId: row!.id,
+        after: { name: parsed.data },
+      });
+      return { id: row!.id };
+    } catch (error) {
+      const mapped = mapPgError(error);
+      if (mapped?.code === "DUPLICATE") {
+        throw new DomainError("DUPLICATE", "A department with this name already exists", { name: ["Already in use"] });
+      }
+      throw error;
+    }
+  });
+}
+
+export async function renameDepartment(actor: Viewer, input: { id: string; version: number; name: string }): Promise<{ version: number }> {
+  requireHr(actor);
+  const parsed = departmentNameSchema.safeParse(input.name);
+  if (!parsed.success) throw validationError(new z.ZodError(parsed.error.issues.map((i) => ({ ...i, path: ["name"] }))));
+  return withTransaction(async (tx) => {
+    const [current] = await tx.select().from(departments).where(eq(departments.id, input.id)).limit(1).for("update");
+    if (!current) throw new DomainError("NOT_FOUND", "Not found");
+    if (current.version !== input.version) {
+      throw new DomainError("STALE", "Someone else changed this department", undefined, {
+        current: { name: current.name, version: current.version },
+      });
+    }
+    try {
+      await tx
+        .update(departments)
+        .set({ name: parsed.data, version: sql`${departments.version} + 1` })
+        .where(eq(departments.id, input.id));
+    } catch (error) {
+      if (mapPgError(error)?.code === "DUPLICATE") {
+        throw new DomainError("DUPLICATE", "A department with this name already exists", { name: ["Already in use"] });
+      }
+      throw error;
+    }
+    await writeAudit(tx, {
+      actorId: actor.userId,
+      action: "department.renamed",
+      entityType: "department",
+      entityId: input.id,
+      before: { name: current.name },
+      after: { name: parsed.data },
+    });
+    return { version: current.version + 1 };
+  });
+}
+
+export async function deleteDepartment(actor: Viewer, id: string): Promise<void> {
+  requireHr(actor);
+  await withTransaction(async (tx) => {
+    const [current] = await tx.select().from(departments).where(eq(departments.id, id)).limit(1).for("update");
+    if (!current) throw new DomainError("NOT_FOUND", "Not found");
+    const [used] = await tx.select({ id: staff.userId }).from(staff).where(eq(staff.departmentId, id)).limit(1);
+    if (used) {
+      throw new DomainError("IN_USE", `${current.name} still has people in it. Move them first.`);
+    }
+    await tx.delete(departments).where(eq(departments.id, id));
+    await writeAudit(tx, {
+      actorId: actor.userId,
+      action: "department.deleted",
+      entityType: "department",
+      entityId: id,
+      before: { name: current.name },
+    });
+  });
+}
+
+// ---------------------------------------------------------------------------------------
+// Deactivation and reactivation
+// ---------------------------------------------------------------------------------------
+
+export type AccessResult = { version: number; warning: string | null };
+
+/**
+ * Bans or unbans through Better Auth's server API; if that fails, writes the same columns
+ * directly. Returns a warning only when both fail. Access stays blocked regardless, because
+ * `getViewer()` checks `staff.status`.
+ */
+async function setBan(userId: string, ban: { reason: string } | null, requestHeaders?: Headers): Promise<string | null> {
+  try {
+    const api = getAuth().api;
+    if (ban) {
+      await api.banUser({ body: { userId, banReason: ban.reason }, headers: requestHeaders });
+      await api.revokeUserSessions({ body: { userId }, headers: requestHeaders });
+    } else {
+      await api.unbanUser({ body: { userId }, headers: requestHeaders });
+    }
+    return null;
+  } catch {
+    try {
+      await withTransaction(async (tx) => {
+        await tx
+          .update(user)
+          .set({ banned: ban !== null, banReason: ban?.reason ?? null, banExpires: null, updatedAt: getClock().now() })
+          .where(eq(user.id, userId));
+        if (ban) await tx.delete(session).where(eq(session.userId, userId));
+      });
+      return null;
+    } catch {
+      logger.error("staff.ban_failed", { userId });
+      return ban
+        ? "The person is deactivated and cannot get in, but their sessions could not be ended automatically."
+        : "The person is reactivated, but their account ban could not be lifted. Try again.";
+    }
+  }
+}
+
+export async function deactivateStaff(actor: Viewer, rawInput: unknown, requestHeaders?: Headers): Promise<AccessResult> {
+  requireHr(actor);
+  const parsed = deactivateSchema.safeParse(rawInput);
+  if (!parsed.success) throw validationError(parsed.error);
+  const input = parsed.data;
+
+  const version = await withTransaction(async (tx) => {
+    const current = await lockPerson(tx, input.userId);
+    if (!current) throw new DomainError("NOT_FOUND", "Not found");
+    if (current.version !== input.version) {
+      throw new DomainError("STALE", "Someone else changed this person", undefined, { current: { ...pick(current), version: current.version } });
+    }
+    if (current.status === "deactivated") throw new DomainError("INVALID", `${current.name} is already deactivated`);
+
+    const reports = await tx
+      .select({ id: staff.userId })
+      .from(staff)
+      .where(and(eq(staff.managerId, input.userId), sql`${staff.status} <> 'deactivated'`));
+    const required = new Set(reports.map((report) => report.id));
+    const given = new Map(input.reassign.map((item) => [item.reportId, item.newManagerId]));
+    if (given.size !== input.reassign.length || [...given.keys()].some((id) => !required.has(id)) || [...required].some((id) => !given.has(id))) {
+      throw new DomainError("INVALID", `Choose a new manager for every direct report of ${current.name}`, {
+        reassign: ["Every direct report needs a new manager, or none"],
+      });
+    }
+    for (const newManagerId of new Set(given.values())) {
+      if (newManagerId === null) continue;
+      const [candidate] = await tx
+        .select({ status: staff.status })
+        .from(staff)
+        .where(eq(staff.userId, newManagerId))
+        .limit(1);
+      if (newManagerId === input.userId || !candidate || candidate.status === "deactivated") {
+        throw new DomainError("INVALID", "Choose an active manager", { reassign: ["Choose an active manager"] });
+      }
+    }
+
+    try {
+      for (const [reportId, newManagerId] of given) {
+        await tx
+          .update(staff)
+          .set({ managerId: newManagerId, version: sql`${staff.version} + 1` })
+          .where(eq(staff.userId, reportId));
+      }
+      const now = getClock().now();
+      const [updated] = await tx
+        .update(staff)
+        .set({ status: "deactivated", deactivatedAt: now, deactivationReason: input.reason, version: sql`${staff.version} + 1` })
+        .where(eq(staff.userId, input.userId))
+        .returning({ version: staff.version });
+      const open = await openInvitation(tx, input.userId);
+      if (open) await tx.update(invitations).set({ revokedAt: now }).where(eq(invitations.id, open.id));
+      await tx.delete(session).where(eq(session.userId, input.userId));
+      await writeAudit(tx, {
+        actorId: actor.userId,
+        action: "staff.deactivated",
+        entityType: "staff",
+        entityId: input.userId,
+        before: { status: current.status },
+        after: { status: "deactivated", reason: input.reason, reassigned: input.reassign },
+      });
+      return updated!.version;
+    } catch (error) {
+      if (error instanceof DomainError) throw error;
+      const mapped = mapPgError(error);
+      if (mapped?.code === "LAST_HR_ADMIN") {
+        throw new DomainError("LAST_HR_ADMIN", `${current.name} is the last active HR admin and cannot be deactivated`);
+      }
+      throw mapped ?? error;
+    }
+  });
+  const warning = await setBan(input.userId, { reason: input.reason }, requestHeaders);
+  return { version, warning };
+}
+
+export async function reactivateStaff(actor: Viewer, rawInput: unknown, requestHeaders?: Headers): Promise<AccessResult & { invited: boolean }> {
+  requireHr(actor);
+  const parsed = reactivateSchema.safeParse(rawInput);
+  if (!parsed.success) throw validationError(parsed.error);
+  const input = parsed.data;
+
+  let emailId: string | null = null;
+  const outcome = await withTransaction(async (tx) => {
+    const current = await lockPerson(tx, input.userId);
+    if (!current) throw new DomainError("NOT_FOUND", "Not found");
+    if (current.version !== input.version) {
+      throw new DomainError("STALE", "Someone else changed this person", undefined, { current: { ...pick(current), version: current.version } });
+    }
+    if (current.status !== "deactivated") throw new DomainError("INVALID", `${current.name} is not deactivated`);
+    const [credential] = await tx
+      .select({ id: account.id })
+      .from(account)
+      .where(and(eq(account.userId, input.userId), eq(account.providerId, "credential")))
+      .limit(1);
+    const status = credential ? "active" : "invited";
+    const now = getClock().now();
+    const [updated] = await tx
+      .update(staff)
+      .set({
+        status,
+        deactivatedAt: null,
+        deactivationReason: null,
+        invitedAt: credential ? undefined : now,
+        version: sql`${staff.version} + 1`,
+      })
+      .where(eq(staff.userId, input.userId))
+      .returning({ version: staff.version });
+    if (!credential) {
+      const invite = await insertInvitation(tx, input.userId, actor.userId);
+      emailId = await enqueueInvitationEmail(tx, {
+        to: current.email,
+        inviter: actor.name,
+        token: invite.token,
+        invitationId: invite.invitationId,
+      });
+    }
+    await writeAudit(tx, {
+      actorId: actor.userId,
+      action: "staff.reactivated",
+      entityType: "staff",
+      entityId: input.userId,
+      before: { status: "deactivated" },
+      after: { status },
+    });
+    return { version: updated!.version, invited: !credential };
+  });
+  await drainAfterCommit([emailId]);
+  const warning = await setBan(input.userId, null, requestHeaders);
+  return { ...outcome, warning };
 }
