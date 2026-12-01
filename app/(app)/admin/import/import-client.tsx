@@ -45,7 +45,7 @@ export function ImportClient() {
         <CardHeader>
           <CardTitle>Upload a CSV</CardTitle>
           <CardDescription>
-            Download the template, add people, then upload the completed file. Allowance and opening balance are applied once leave balances are enabled.
+            Download the template, add people, then upload the completed file. When filled in, allowance and opening balance set each person’s balance for the current year.
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-3">

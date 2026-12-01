@@ -3,7 +3,7 @@ import { hashPassword } from "better-auth/crypto";
 import { Client } from "pg";
 import { logger } from "../lib/logger";
 import { getEnv, optionalMigrationUrl } from "../lib/env";
-import { generateCompany, type Company } from "../tests/fixtures/company";
+import { generateCompany, mulberry32, type Company } from "../tests/fixtures/company";
 
 export type SeedProfile = "dev" | "acceptance";
 
@@ -32,7 +32,7 @@ export async function seedCompany(
   company: Company,
   profile: SeedProfile = "dev",
 ): Promise<{ loaded: string[]; skipped: string[] }> {
-  const tables = await existingTables(client, ["company_settings", "departments", "user", "staff", "account"]);
+  const tables = await existingTables(client, ["company_settings", "departments", "holidays", "user", "staff", "account", "leave_entitlements", "balance_adjustments"]);
   const loaded: string[] = [];
   const skipped: string[] = [];
 
@@ -53,6 +53,16 @@ export async function seedCompany(
     loaded.push("company_settings");
   } else skipped.push("company_settings");
 
+  if (tables.has("holidays")) {
+    for (const holiday of company.holidays) {
+      await client.query(
+        "INSERT INTO holidays (date, name) VALUES ($1, $2) ON CONFLICT (date) DO NOTHING",
+        [holiday.date, holiday.name],
+      );
+    }
+    loaded.push("holidays");
+  } else skipped.push("holidays");
+
   if (tables.has("departments")) {
     for (const name of company.departments) {
       await client.query("INSERT INTO departments (name) VALUES ($1) ON CONFLICT (name) DO NOTHING", [name]);
@@ -68,7 +78,59 @@ export async function seedCompany(
     if (tables.has("account")) loaded.push("account");
   } else skipped.push("user", "staff");
 
+  if (tables.has("leave_entitlements") && tables.has("staff")) {
+    await seedEntitlements(client, company, tables.has("balance_adjustments"));
+    loaded.push("leave_entitlements");
+    if (tables.has("balance_adjustments")) loaded.push("balance_adjustments");
+  } else skipped.push("leave_entitlements");
+
   return { loaded, skipped };
+}
+
+/** Leave years that get entitlements: the last one and the current one of the fixture. */
+export const SEED_YEARS = [2026, 2027] as const;
+
+/**
+ * Entitlements for everyone (from the fixture's allowance and opening balance) for 2026 and
+ * 2027, plus the fixture adjustments: Ben -1 "correction", and about 38 small ones on
+ * generated people that never push a balance below zero. Re-running changes nothing: rows
+ * are keyed by natural keys and adjustment ids are derived from their content.
+ */
+async function seedEntitlements(client: Client, company: Company, withAdjustments: boolean): Promise<void> {
+  for (const year of SEED_YEARS) {
+    for (const person of company.people) {
+      await client.query(
+        `INSERT INTO leave_entitlements (staff_id, year, annual_allowance, opening_balance)
+         VALUES ($1, $2, $3, $4) ON CONFLICT (staff_id, year) DO NOTHING`,
+        [seedUserId(person.key), year, person.annualAllowance, person.openingBalance],
+      );
+    }
+  }
+  if (!withAdjustments) return;
+  const hr = company.people.find((person) => person.role === "hr_admin");
+  if (!hr) return;
+
+  const adjustments: Array<{ key: string; year: number; delta: number; reason: string; slot: string }> = [
+    { key: "ben", year: 2027, delta: -1, reason: "correction", slot: "ben-correction" },
+  ];
+  const random = mulberry32(company.seed + 1);
+  const generated = company.people.filter((person) => person.key.startsWith("u") && person.status === "active");
+  const reasons = ["Carried over from a previous employer", "Time off in lieu", "Correction after payroll check", "Long service day"];
+  for (let i = 0; i < 38; i += 1) {
+    const person = generated[Math.floor(random() * generated.length)]!;
+    const delta = [-2, -1, 1, 2][Math.floor(random() * 4)]!;
+    const taken = adjustments.filter((a) => a.key === person.key && a.year === 2027).reduce((sum, a) => sum + a.delta, 0);
+    // Never let the balance (allowance + opening + adjustments) go below zero.
+    if (person.annualAllowance + person.openingBalance + taken + delta < 0) continue;
+    adjustments.push({ key: person.key, year: 2027, delta, reason: reasons[Math.floor(random() * reasons.length)]!, slot: `random-${i}` });
+  }
+  for (const adjustment of adjustments) {
+    await client.query(
+      `INSERT INTO balance_adjustments (id, staff_id, year, delta_days, reason, actor_id)
+       VALUES (md5($1)::uuid, $2, $3, $4, $5, $6) ON CONFLICT (id) DO NOTHING`,
+      [`seed-adjustment:${adjustment.slot}`, seedUserId(adjustment.key), adjustment.year, adjustment.delta, adjustment.reason, seedUserId(hr.key)],
+    );
+  }
 }
 
 /**

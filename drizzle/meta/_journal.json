@@ -57,6 +57,20 @@
       "when": 1795697263847,
       "tag": "0007_import-batches",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1795754448914,
+      "tag": "0008_holidays",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1795754449524,
+      "tag": "0009_leave_tables",
+      "breakpoints": true
     }
   ]
 }

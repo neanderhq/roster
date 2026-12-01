@@ -15,6 +15,7 @@ export type ErrorCode =
   | "LAST_HR_ADMIN"
   | "HAS_REPORTS"
   | "FALLBACK_APPROVER"
+  | "NEGATIVE_BALANCE"
   | "UNKNOWN";
 
 export type FieldErrors = Record<string, string[]>;
