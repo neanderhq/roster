@@ -65,8 +65,14 @@ async function runSuite({ label, env, testEnv, database = null, port: fixedPort 
   try {
     execFileSync('docker', ['run', '--detach', '--name', name, ...network, ...envFlags, image], { stdio: 'pipe' });
     await waitReady(origin);
-    // The app migrates the database at start; the synthetic company is loaded afterwards.
+    // The image never migrates at start, and it has no tsx to do it with, so the schema is
+    // applied from the host; the synthetic company is loaded afterwards.
     if (database) {
+      const migrated = spawnSync('pnpm', ['db:migrate'], {
+        stdio: 'inherit',
+        env: { ...process.env, MIGRATION_DATABASE_URL: database.hostUrl, DATABASE_URL: database.hostUrl, NODE_ENV: 'development' },
+      });
+      if (migrated.status !== 0) throw new Error('Migration failed: ' + label);
       const seeded = spawnSync('pnpm', ['db:seed', '--profile', 'acceptance'], {
         stdio: 'inherit',
         env: { ...process.env, MIGRATION_DATABASE_URL: database.hostUrl, DATABASE_URL: database.hostUrl, NODE_ENV: 'development' },

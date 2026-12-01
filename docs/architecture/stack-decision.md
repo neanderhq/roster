@@ -11,9 +11,11 @@ through the compose service and in production through Neander-managed Neon.
 The first migrations create the required PostgreSQL extensions, the
 DML-limited `roster_app` role, and the initial foundation tables.
 
-At startup, `instrumentation.ts` applies migrations with the direct owner
-connection and a PostgreSQL advisory lock. The application uses a separate
-pooled URL and cannot run DDL. Runtime and package versions stay pinned in
+Migrations are a deliberate step, never part of booting the server:
+`pnpm db:migrate` applies them with the direct owner connection
+(`MIGRATION_DATABASE_URL`) and a PostgreSQL advisory lock, before the release
+that needs the new schema. The application uses a separate pooled URL and
+cannot run DDL. Runtime and package versions stay pinned in
 `mise.toml` and the lockfile.
 
 The final stack, as released:
@@ -21,7 +23,7 @@ The final stack, as released:
 | Concern | Choice |
 | --- | --- |
 | Framework | Next.js 16 App Router, React 19, TypeScript, standalone output |
-| Data | PostgreSQL 17 (Neon in production), Drizzle ORM on `pg`, drizzle-kit SQL migrations applied at start |
+| Data | PostgreSQL 17 (Neon in production), Drizzle ORM on `pg`, drizzle-kit SQL migrations applied by a deliberate pre-deploy step |
 | Authentication | Better Auth (email and password, admin plugin), invitation-only, database sessions |
 | Authorization | Pure policies in `lib/authz/policies.ts`, enforced by `authorizedAction`, `authorizedRoute` and `authorizePage` |
 | Email | Transactional outbox in PostgreSQL, React Email templates, Resend in production, a fake sender in tests |
