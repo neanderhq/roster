@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 /**
- * Pure validator, deliberately not marked `server-only`: the startup migrator, CLI
+ * Pure validator, deliberately not marked `server-only`: the explicit migrator, CLI
  * scripts and tests all use it. Modules that open connections carry the marker.
  *
  * Validation is lazy: `pnpm check`, `lint`, `build` and the container smoke test run
@@ -30,8 +30,8 @@ export const envSchema = z.object({
   NODE_ENV: z.enum(["development", "production", "test"]).default("development"),
   /** Pooled connection as the DML-only application role `roster_app`. */
   DATABASE_URL: z.preprocess(emptyToUndefined, connectionString.optional()),
-  /** Direct connection as the owner role; used by the migrator and restore tools. */
-  MIGRATION_DATABASE_URL: z.preprocess(emptyToUndefined, connectionString.optional()),
+  /** Owner connection, validated only by the migration/admin accessors. */
+  MIGRATION_DATABASE_URL: z.preprocess(emptyToUndefined, z.string().optional()),
   /** `1` makes every Server Action read-only during recovery. */
   MAINTENANCE_MODE: z.preprocess(emptyToUndefined, z.literal("1").optional()),
   /** Canonical origin; email links are built from it. HTTPS in production, never a trailing slash. */
@@ -155,7 +155,12 @@ export function requireDatabaseUrl(): string {
 /** Owner URL if one is configured, else the application URL, else undefined. */
 export function optionalMigrationUrl(): string | undefined {
   const { MIGRATION_DATABASE_URL, DATABASE_URL } = getEnv();
-  return MIGRATION_DATABASE_URL ?? DATABASE_URL;
+  if (MIGRATION_DATABASE_URL === undefined) return DATABASE_URL;
+  const parsed = connectionString.safeParse(MIGRATION_DATABASE_URL);
+  if (!parsed.success) {
+    throw new Error("Invalid environment: MIGRATION_DATABASE_URL: expected a postgresql:// or postgres:// connection string");
+  }
+  return parsed.data;
 }
 
 export function migrationDatabaseUrl(): string {

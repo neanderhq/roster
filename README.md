@@ -34,6 +34,10 @@ In production the same `pnpm db:migrate` is the deliberate pre-deploy step: run 
 **before** deploying the release that needs the new schema. The application no longer
 migrates on boot, and the command exits 1 rather than skipping when no database is
 configured. See `docs/RUNBOOK.md` and `docs/adr/0012-migrations-as-a-deploy-step.md`.
+`MIGRATION_DATABASE_URL` is validated only by migration/admin tools, not web requests.
+Those tools fall back to `DATABASE_URL` when the owner URL is missing or empty, but
+reject a malformed owner URL rather than silently falling back. The web application
+still validates `DATABASE_URL` whenever it reads its runtime settings.
 
 ## Synthetic company
 

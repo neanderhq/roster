@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { spawnSync } from "node:child_process";
 import {
   DatabaseNotConfigured,
   EnvironmentNotConfigured,
@@ -24,6 +25,7 @@ afterEach(() => {
     delete process.env[name];
   }
   resetEnvCache();
+  vi.unstubAllEnvs();
 });
 
 describe("environment", () => {
@@ -61,6 +63,71 @@ describe("environment", () => {
     resetEnvCache();
     expect(migrationDatabaseUrl()).toBe(validMigration);
   });
+
+  it("keeps malformed migration settings out of normal web validation", () => {
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("DATABASE_URL", validDatabase);
+    vi.stubEnv("MIGRATION_DATABASE_URL", "mysql://owner:private-value@localhost/roster");
+    vi.stubEnv("APP_URL", "https://roster.example.com");
+    vi.stubEnv("BETTER_AUTH_SECRET", "web-secret-".repeat(4));
+    expect(getEnv().APP_URL).toBe("https://roster.example.com");
+    expect(requireDatabaseUrl()).toBe(validDatabase);
+    expect(() => optionalMigrationUrl()).toThrow(/Invalid environment: MIGRATION_DATABASE_URL/);
+    expect(() => migrationDatabaseUrl()).toThrow(/Invalid environment: MIGRATION_DATABASE_URL/);
+    expect(() => migrationDatabaseUrl()).not.toThrow(/private-value/);
+  });
+
+  it.each([undefined, ""])("falls back when the migration URL is %s", (value) => {
+    vi.stubEnv("MIGRATION_DATABASE_URL", value);
+    vi.stubEnv("DATABASE_URL", validDatabase);
+    expect(optionalMigrationUrl()).toBe(validDatabase);
+    expect(migrationDatabaseUrl()).toBe(validDatabase);
+  });
+
+  it.each([undefined, ""])("requires a database only at point of use when both URLs are %s", (value) => {
+    vi.stubEnv("MIGRATION_DATABASE_URL", value);
+    vi.stubEnv("DATABASE_URL", value);
+    expect(() => getEnv()).not.toThrow();
+    expect(optionalMigrationUrl()).toBeUndefined();
+    expect(() => migrationDatabaseUrl()).toThrow(DatabaseNotConfigured);
+    expect(() => requireDatabaseUrl()).toThrow(DatabaseNotConfigured);
+  });
+
+  it("does not let an owner URL bypass invalid application settings", () => {
+    vi.stubEnv("MIGRATION_DATABASE_URL", validMigration);
+    vi.stubEnv("DATABASE_URL", "mysql://localhost");
+    expect(() => requireDatabaseUrl()).toThrow(/Invalid environment: DATABASE_URL/);
+    expect(() => optionalMigrationUrl()).toThrow(/Invalid environment: DATABASE_URL/);
+  });
+
+  it("preserves literal URL passwords and signing secrets", () => {
+    const password = "$(not-executed) equals= quote'\" # dollar$";
+    const url = `postgresql://owner:${encodeURIComponent(password)}@localhost/roster`;
+    vi.stubEnv("DATABASE_URL", url);
+    vi.stubEnv("MIGRATION_DATABASE_URL", url);
+    vi.stubEnv("BETTER_AUTH_SECRET", password);
+    expect(requireDatabaseUrl()).toBe(url);
+    expect(migrationDatabaseUrl()).toBe(url);
+    expect(getEnv().BETTER_AUTH_SECRET).toBe(password);
+  });
+
+  it.each(["mysql://owner:private-value@localhost/roster", "", undefined])(
+    "makes the migration command reject an invalid or missing URL (%s)",
+    (value) => {
+      const env: NodeJS.ProcessEnv = { ...process.env, DATABASE_URL: value ? validDatabase : "" };
+      if (value === undefined) delete env.MIGRATION_DATABASE_URL;
+      else env.MIGRATION_DATABASE_URL = value;
+      const result = spawnSync(process.execPath, ["--import", "tsx", "scripts/migrate.ts"], {
+        env,
+        encoding: "utf8",
+        timeout: 10_000,
+      });
+      expect(result.error).toBeUndefined();
+      expect(result.status).toBe(1);
+      expect(result.stderr).toMatch(value ? /Invalid environment: MIGRATION_DATABASE_URL/ : /no database configured/);
+      expect(result.stderr).not.toContain("private-value");
+    },
+  );
 
   it("removes passwords from connection strings", () => {
     expect(redact(validDatabase)).not.toContain("secret");
