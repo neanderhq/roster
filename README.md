@@ -40,6 +40,7 @@ pnpm exec playwright install chromium
 docker build -f .neander/Dockerfile -t neander-app-starter:ci .
 python3 scripts/test_entrypoint.py
 pnpm test:production
+pnpm test:e2e   # UI gallery axe, overflow, focus and production-404 checks against the image
 ```
 
 CI runs `policy`, `app` and `production` on pull requests and main pushes. These
@@ -65,7 +66,8 @@ acceptance; see [release procedure](docs/acceptance.md).
 - `scripts/`, `tests/`: verification and repository setup tools.
 - `docs/`: technical setup, verification and source provenance.
 
-Third-party packages retain their licenses. No open-source license is supplied
+Third-party packages retain their licenses. The Inter variable font in `app/fonts/` is
+licensed under the SIL Open Font License 1.1 (`app/fonts/OFL.txt`). No open-source license is supplied
 for this private repository; review licensing before public release. Source
 provenance is recorded in [starter-provenance.json](docs/starter-provenance.json).
 

@@ -1,4 +1,13 @@
 {
   "starter_repository": "neanderhq/neander-app-starter",
-  "starter_commit": "241c310b04dd98cd16d95d8da3a759a6ea9fafa3"
+  "starter_commit": "241c310b04dd98cd16d95d8da3a759a6ea9fafa3",
+  "fonts": [
+    {
+      "name": "Inter Variable",
+      "file": "app/fonts/InterVariable.woff2",
+      "source": "https://github.com/rsms/inter (via @fontsource-variable/inter 5.3.0, latin subset)",
+      "license": "SIL Open Font License 1.1",
+      "license_file": "app/fonts/OFL.txt"
+    }
+  ]
 }
