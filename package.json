@@ -21,7 +21,9 @@
     "verify": "pnpm check && pnpm lint && pnpm test && pnpm test:policy && pnpm build",
     "test:production": "node scripts/verify-production.mjs",
     "test:unit": "vitest run --project unit",
-    "test:e2e": "node scripts/e2e-container.mjs"
+    "test:e2e": "node scripts/e2e-container.mjs",
+    "db:seed": "tsx --env-file-if-exists=.env.local scripts/seed-synthetic.ts",
+    "fixtures:snapshot": "tsx scripts/write-company-snapshot.ts"
   },
   "dependencies": {
     "@hookform/resolvers": "7.0.9",
