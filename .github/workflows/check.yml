@@ -4,6 +4,8 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  schedule:
+    - cron: "17 2 * * *"
 permissions:
   contents: read
 concurrency:
@@ -57,7 +59,7 @@ jobs:
       - run: pnpm test:db
   production:
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 45
     env:
       NEANDER_TEMPLATE_IMAGE: neander-app-starter:ci
     services:
@@ -88,9 +90,81 @@ jobs:
       - run: python3 scripts/test_entrypoint.py
       - run: pnpm test:production
       - run: pnpm test:e2e
+      - run: pnpm test:acceptance
+      - run: pnpm acceptance:report
+        if: always()
       - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: boilerplate-browser-evidence
-          path: test-results/
+          path: |
+            test-results/
+            docs/ACCEPTANCE-REPORT.md
           retention-days: 7
+  # Not a required check: proves every night that a business export rebuilds the company.
+  nightly-restore-drill:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      NEANDER_TEMPLATE_IMAGE: neander-app-starter:ci
+      SRC_URL: postgresql://roster_owner:postgres@127.0.0.1:5432/src
+      DST_URL: postgresql://roster_owner:postgres@127.0.0.1:5432/dst
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: roster
+          POSTGRES_USER: roster_owner
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U roster_owner -d roster"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24.22.3
+      - uses: pnpm/action-setup@v6
+      - run: pnpm install --frozen-lockfile
+      - run: psql postgresql://roster_owner:postgres@127.0.0.1:5432/roster -c 'CREATE DATABASE src' -c 'CREATE DATABASE dst'
+      - run: pnpm db:migrate
+        env:
+          MIGRATION_DATABASE_URL: ${{ env.SRC_URL }}
+      - run: pnpm db:seed --profile acceptance
+        env:
+          MIGRATION_DATABASE_URL: ${{ env.SRC_URL }}
+          DATABASE_URL: ${{ env.SRC_URL }}
+      - run: pnpm data:export --out drill.zip
+        env:
+          MIGRATION_DATABASE_URL: ${{ env.SRC_URL }}
+      - run: pnpm db:migrate
+        env:
+          MIGRATION_DATABASE_URL: ${{ env.DST_URL }}
+      - run: pnpm data:restore drill.zip --yes
+        env:
+          MIGRATION_DATABASE_URL: ${{ env.DST_URL }}
+      - run: mkdir -p test-results/acceptance && pnpm data:verify drill.zip | tee test-results/acceptance/restore-drill.txt
+        shell: bash -o pipefail {0}
+        env:
+          MIGRATION_DATABASE_URL: ${{ env.DST_URL }}
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: docker build -f .neander/Dockerfile -t "$NEANDER_TEMPLATE_IMAGE" .
+      - run: pnpm acceptance:timings
+      - run: pnpm acceptance:report
+        if: always()
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: restore-drill
+          path: |
+            test-results/acceptance/restore-drill.txt
+            test-results/timings.json
+            docs/ACCEPTANCE-REPORT.md
+          retention-days: 30

@@ -7,6 +7,7 @@ import { UserMenu } from "@/components/app/user-menu";
 import { approvalCount } from "@/features/approvals/queries";
 import { navFor, ROLE_LABELS } from "@/features/nav";
 import { requireUser } from "@/lib/authz/viewer";
+import { getEnv } from "@/lib/env";
 
 export default async function AppLayout({ children }: { children: ReactNode }) {
   const viewer = await requireUser();
@@ -30,6 +31,11 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
             <UserMenu name={viewer.name} email={viewer.email} roleLabel={ROLE_LABELS[viewer.role]} />
           </div>
         </header>
+        {getEnv().MAINTENANCE_MODE === "1" ? (
+          <p role="status" className="border-b bg-amber-50 px-4 py-2 text-sm text-amber-950 dark:bg-amber-950 dark:text-amber-50">
+            Roster is read-only for maintenance. You can look things up, but changes are paused.
+          </p>
+        ) : null}
         <main id="main" tabIndex={-1} className="mx-auto w-full max-w-[1200px] flex-1 px-4 py-6 sm:px-6">
           {children}
         </main>

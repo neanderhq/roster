@@ -78,20 +78,35 @@ export async function buildReport(viewer: Viewer, name: ReportName, get: (key: s
 }
 
 /**
- * Counts this download against the viewer's budget and writes its audit row, in one
- * transaction. Returns false when the viewer is over the limit (30 in 10 minutes).
+ * Counts this download against the viewer's budget for `key` and writes its audit row, in
+ * one transaction. Returns false when the viewer is over `limit` within the window.
  */
-export async function recordExport(viewer: Viewer, name: ReportName, parameters: Record<string, unknown>): Promise<boolean> {
+export async function recordDownload(
+  viewer: Viewer,
+  { key, limit, windowMinutes, action, entityType, entityId, after }: { key: string; limit: number; windowMinutes: number; action: string; entityType: string; entityId: string; after: Record<string, unknown> },
+): Promise<boolean> {
   const now = getClock().now();
-  const since = new Date(now.getTime() - EXPORT_WINDOW_MINUTES * 60_000).toISOString();
-  const key = `export:${viewer.userId}`;
+  const since = new Date(now.getTime() - windowMinutes * 60_000).toISOString();
+  const throttleKey = `${key}:${viewer.userId}`;
   return withTransaction(async (tx) => {
     const result = await tx.execute<{ count: string }>(
-      sql`SELECT count(*) AS count FROM throttle_events WHERE key = ${key} AND created_at > ${since}::timestamptz`,
+      sql`SELECT count(*) AS count FROM throttle_events WHERE key = ${throttleKey} AND created_at > ${since}::timestamptz`,
     );
-    if (Number(result.rows[0]?.count ?? 0) >= EXPORT_LIMIT) return false;
-    await tx.insert(throttleEvents).values({ key, createdAt: now.toISOString() });
-    await writeAudit(tx, { actorId: viewer.userId, action: "export.downloaded", entityType: "report", entityId: name, after: { report: name, ...parameters } });
+    if (Number(result.rows[0]?.count ?? 0) >= limit) return false;
+    await tx.insert(throttleEvents).values({ key: throttleKey, createdAt: now.toISOString() });
+    await writeAudit(tx, { actorId: viewer.userId, action, entityType, entityId, after });
     return true;
   });
 }
+
+/** A CSV report download: 30 in 10 minutes per viewer, audited with its parameters. */
+export const recordExport = (viewer: Viewer, name: ReportName, parameters: Record<string, unknown>): Promise<boolean> =>
+  recordDownload(viewer, {
+    key: "export",
+    limit: EXPORT_LIMIT,
+    windowMinutes: EXPORT_WINDOW_MINUTES,
+    action: "export.downloaded",
+    entityType: "report",
+    entityId: name,
+    after: { report: name, ...parameters },
+  });

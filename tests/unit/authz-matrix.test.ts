@@ -28,6 +28,7 @@ describe("capabilities that depend only on role", () => {
     ["downloadReport my-history", (v) => policies.downloadReport.check(v, "my-history"), all(true, true, true)],
     ["downloadReport unknown", (v) => policies.downloadReport.check(v, "everything"), all(false, false, false)],
     ["exportBusinessData", (v) => policies.exportBusinessData.check(v), all(false, false, true)],
+    ["viewAdminArea", (v) => policies.viewAdminArea.check(v), all(false, false, true)],
     ["manageStaff", (v) => policies.manageStaff.check(v), all(false, false, true)],
     ["manageLeaveSettings", (v) => policies.manageLeaveSettings.check(v), all(false, false, true)],
     ["viewAudit", (v) => policies.viewAudit.check(v), all(false, false, true)],

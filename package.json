@@ -26,12 +26,19 @@
     "fixtures:snapshot": "tsx scripts/write-company-snapshot.ts",
     "email:preview": "email dev --dir lib/email/templates",
     "email:test": "tsx --import ./scripts/register-server-only.mjs --env-file-if-exists=.env.local scripts/email-test.ts",
-    "admin:bootstrap": "tsx --import ./scripts/register-server-only.mjs --env-file-if-exists=.env.local scripts/admin-bootstrap.ts"
+    "admin:bootstrap": "tsx --import ./scripts/register-server-only.mjs --env-file-if-exists=.env.local scripts/admin-bootstrap.ts",
+    "data:export": "tsx --import ./scripts/register-server-only.mjs --env-file-if-exists=.env.local scripts/export-business-data.ts",
+    "data:restore": "tsx --import ./scripts/register-server-only.mjs --env-file-if-exists=.env.local scripts/restore-from-export.ts",
+    "data:verify": "tsx --import ./scripts/register-server-only.mjs --env-file-if-exists=.env.local scripts/verify-restore.ts",
+    "test:acceptance": "node scripts/e2e-container.mjs --acceptance",
+    "acceptance:timings": "node scripts/e2e-container.mjs --timings",
+    "acceptance:report": "tsx scripts/acceptance-report.ts"
   },
   "dependencies": {
     "@hookform/resolvers": "7.0.9",
     "@react-email/components": "1.0.12",
     "@tailwindcss/postcss": "4.3.5",
+    "archiver": "7.0.1",
     "better-auth": "1.7.27",
     "class-variance-authority": "0.7.1",
     "clsx": "2.1.1",
@@ -57,11 +64,13 @@
   "devDependencies": {
     "@axe-core/playwright": "4.14.0",
     "@playwright/test": "1.65.1",
+    "@types/archiver": "6.0.3",
     "@types/node": "24.13.3",
     "@types/papaparse": "5.5.2",
     "@types/pg": "8.23.1",
     "@types/react": "19.2.18",
     "@types/react-dom": "19.2.7",
+    "@types/yauzl": "2.10.3",
     "drizzle-kit": "0.31.11",
     "eslint": "10.15.0",
     "eslint-config-next": "16.4.6",
@@ -69,7 +78,8 @@
     "react-email": "6.11.16",
     "tsx": "4.23.15",
     "typescript": "6.0.3",
-    "vitest": "5.1.1"
+    "vitest": "5.1.1",
+    "yauzl": "3.2.0"
   },
   "type": "module"
 }

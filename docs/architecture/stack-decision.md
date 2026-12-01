@@ -13,6 +13,19 @@ DML-limited `roster_app` role, and the initial foundation tables.
 
 At startup, `instrumentation.ts` applies migrations with the direct owner
 connection and a PostgreSQL advisory lock. The application uses a separate
-pooled URL and cannot run DDL. Better Auth is the planned authentication layer;
-it is not installed yet. Runtime and package versions stay pinned in
+pooled URL and cannot run DDL. Runtime and package versions stay pinned in
 `mise.toml` and the lockfile.
+
+The final stack, as released:
+
+| Concern | Choice |
+| --- | --- |
+| Framework | Next.js 16 App Router, React 19, TypeScript, standalone output |
+| Data | PostgreSQL 17 (Neon in production), Drizzle ORM on `pg`, drizzle-kit SQL migrations applied at start |
+| Authentication | Better Auth (email and password, admin plugin), invitation-only, database sessions |
+| Authorization | Pure policies in `lib/authz/policies.ts`, enforced by `authorizedAction`, `authorizedRoute` and `authorizePage` |
+| Email | Transactional outbox in PostgreSQL, React Email templates, Resend in production, a fake sender in tests |
+| UI | Tailwind CSS 4, Radix primitives (shadcn/ui), Inter |
+| Files | Own CSV writer (`lib/csv.ts`); `archiver` writes the business export ZIP, `yauzl` reads it for restore |
+| Tests | Vitest (unit, database and acceptance projects), Playwright with axe, fast-check |
+| Hosting | Neander Publish to Cloud Run, from `.neander/Dockerfile` |

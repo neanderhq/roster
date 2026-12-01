@@ -12,7 +12,7 @@ import { loadLeaveSummary, teamAbsences } from "@/features/leave/queries";
 import { requireUser } from "@/lib/authz/viewer";
 import { monthOf, weekOf } from "@/lib/dates/format";
 import { cn } from "@/lib/utils";
-import { BalanceCards } from "./balance-cards";
+import { BalanceCards } from "../balance-cards";
 
 export const metadata = { title: "Dashboard" };
 

@@ -1,6 +1,6 @@
 # Roster runbook
 
-This runbook grows with the project. Recovery procedures are added in Phase 10.
+Operating notes for Roster. The recovery procedure is under [Recovery](#recovery).
 
 ## Database roles
 
@@ -222,3 +222,97 @@ The engine (no screens yet; see `docs/adr/0008-leave-engine.md`) is `features/le
   that still has its content. "Payload expired" means the content was already removed and the
   email cannot be sent again; ask the person to repeat the action that caused it.
 - **HR dashboard**: pending invitations, failed or dead emails, and negative balances to review.
+
+## Recovery
+
+There are two independent safety nets: Neon point-in-time restore (Path A) recovers the whole
+database quickly; the HR business export (Path B) is a portable copy that rebuilds the company
+in a fresh installation. Never restore into the live database. Drills always use a disposable one.
+
+### Contacts
+
+| Role | Who |
+| --- | --- |
+| Incident owner | The HR admin who holds Neander project access |
+| Maintainer | The repository maintainer (code, migrations, CI) |
+
+### Business export
+
+- **Download:** `/admin/exports` → "Download full business export" (HR only, 5 per hour per
+  person, audited as `export.business_downloaded`). Download one a month and keep it in the
+  company's own storage; it contains leave notes, so store it as carefully as the app.
+- **From a shell:** `MIGRATION_DATABASE_URL=… pnpm data:export --out roster-export.zip`.
+- **Contents:** `manifest.json` (format, schema version = latest migration hash, app version,
+  time, who, and a row count and SHA-256 per file), `company_settings.json`, `departments.csv`,
+  `staff.csv`, `holidays.csv`, `entitlements.csv`, `balance_adjustments.csv`,
+  `leave_requests.csv`, `leave_request_events.csv`, `balances_summary.csv`
+  (`v_balance_summary`, every year) and `audit_log.csv`. All files are read in one snapshot.
+- **Never included:** `account`, `session`, `verification`, `rate_limit`, `invitations`,
+  `email_outbox`, `import_batches`, `import_rows`, `throttle_events`.
+
+### 1. Decide and pause
+
+- **Bad deploy:** roll back to the previous Cloud Run revision through Neander and stop here.
+- **Bad or lost data:** set `MAINTENANCE_MODE=1` in the Neander environment secret and
+  redeploy. Every Server Action then returns "Roster is read-only for maintenance" and pages
+  show a banner; reading still works.
+
+### 2a. Path A: Neon point-in-time restore
+
+History window configured for the project: **record it here before go-live** (Neon project
+settings → restore window; it depends on the Neon plan).
+
+1. In Neon, restore into a **new branch** at the last known-good time inside the window.
+2. Take a fresh export of the restored branch (`pnpm data:export` with
+   `MIGRATION_DATABASE_URL` pointing at the branch) and compare it with the last good export:
+   `pnpm data:verify <last-good-export.zip>` against the branch. Explain every difference
+   (changes made between that export and the restore point are expected).
+3. Continue at [Verify before reopening](#3-verify-before-reopening).
+
+### 2b. Path B: business export
+
+1. Create an empty database (a new Neon branch or project, or a local one for a drill).
+2. `MIGRATION_DATABASE_URL=<empty db> pnpm db:migrate` with the **same release** that made
+   the export (the restore refuses a different schema version).
+3. `MIGRATION_DATABASE_URL=<empty db> pnpm data:restore roster-export-YYYY-MM-DD.zip`.
+   It checks every file's checksum and row count, refuses a database that already has staff,
+   prints the target host and database, and asks you to type the database name (or pass
+   `--yes`). Everything is inserted in one transaction; a broken rule fails the whole restore.
+4. `MIGRATION_DATABASE_URL=<empty db> pnpm data:verify roster-export-YYYY-MM-DD.zip` must
+   print `0 differences`.
+5. Restored people have no passwords: active and invited staff come back as `invited`,
+   deactivated staff keep their dates. Send fresh invitations, HR admins first:
+   `pnpm data:restore … --send-invites` (only on an empty target, so normally steps 3 and 5
+   are one command). With `EMAIL_TRANSPORT` and the Resend settings of the target environment.
+6. The fallback approver is cleared (it must be an active HR admin). Set it again under
+   Settings once an HR admin has accepted their invitation.
+
+### 3. Verify before reopening
+
+- `pnpm data:verify` reports **0 differences**.
+- Sign in as one employee, one manager and one HR admin; spot-check that each sees only their
+  own navigation, and that an unrelated person's request or profile URL gives 404.
+
+### 4. Switch and reopen
+
+1. Update `DATABASE_URL` (pooled, `roster_app`) and `MIGRATION_DATABASE_URL` (direct, owner)
+   in the Neander environment secret to the restored database. For a new database, create
+   `roster_app` first (see [Database roles](#database-roles)).
+2. Deploy, then clear `MAINTENANCE_MODE` and deploy again.
+3. Notify the owner.
+
+### 5. Record
+
+| Date | Cause | Path | Source (time or export) | Duration | Verify output |
+| --- | --- | --- | --- | --- | --- |
+| _none yet_ | | | | | |
+
+A manual Path A drill on a disposable branch is due before go-live and then quarterly; log it
+in the table above.
+
+### Nightly drill
+
+The `nightly-restore-drill` job in `.github/workflows/check.yml` runs every night (02:17 UTC)
+and on manual dispatch: it migrates and seeds the acceptance company into `src`, exports it,
+restores into an empty `dst` and verifies. The verify output is kept as the
+`restore-drill` artifact. The job is not a required check.
