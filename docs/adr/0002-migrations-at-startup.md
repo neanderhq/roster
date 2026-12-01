@@ -1,6 +1,10 @@
 # 0002 — Migrations at server start
 
-Status: accepted
+Status: superseded by ADR 0012 (`docs/adr/0012-migrations-as-a-deploy-step.md`)
+
+The decision below is kept as history. The server no longer migrates at start: the
+deployment contract forbids schema changes at application startup, and migrations are
+now a deliberate `pnpm db:migrate` step run before the rollout that needs them.
 
 ## Context
 

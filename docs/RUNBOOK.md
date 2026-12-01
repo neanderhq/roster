@@ -27,7 +27,12 @@ pnpm db:migrate
    includes migration `0003`: `CREATE ROLE roster_app LOGIN PASSWORD '…';`
 2. Put the pooled `roster_app` connection string in `DATABASE_URL` and the direct owner
    connection string in `MIGRATION_DATABASE_URL` in the Neander environment secret.
-3. Deploy. The server applies pending migrations at start.
+3. Apply pending migrations from a machine with the owner connection string, **before**
+   deploying: `MIGRATION_DATABASE_URL=<direct owner URL> pnpm db:migrate`. The server
+   does not migrate at start (see `docs/adr/0012-migrations-as-a-deploy-step.md`), and
+   the command fails with exit code 1 instead of skipping when no database is
+   configured, so a run that applied nothing cannot look like a success.
+4. Deploy. A release that needs new schema must be migrated first.
 
 If the role is created after migration `0003` has run, re-run the grants by hand as the
 owner (the statements are in `drizzle/0003_app_role_grants.sql`).

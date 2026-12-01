@@ -29,6 +29,12 @@ the database is not configured or unavailable. `/api/health` remains an
 application liveness check and does not require PostgreSQL. For deployment, provide
 `DATABASE_URL` through the existing Neander environment secret.
 
+In production the same `pnpm db:migrate` is the deliberate pre-deploy step: run it with
+`MIGRATION_DATABASE_URL` (the direct owner connection) against the target database
+**before** deploying the release that needs the new schema. The application no longer
+migrates on boot, and the command exits 1 rather than skipping when no database is
+configured. See `docs/RUNBOOK.md` and `docs/adr/0012-migrations-as-a-deploy-step.md`.
+
 ## Synthetic company
 
 `pnpm db:seed --profile dev|acceptance` loads a deterministic synthetic company (100 people,
