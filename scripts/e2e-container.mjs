@@ -112,7 +112,7 @@ try {
     database: postgres,
     env: (origin) => ({
       DATABASE_URL: postgres.containerUrl,
-      MIGRATION_DATABASE_URL: postgres.containerUrl,
+      MIGRATION_DATABASE_URL: 'invalid-migration-only-url',
       APP_URL: origin,
       BETTER_AUTH_SECRET: 'e2e-secret-e2e-secret-e2e-secret-123',
       EMAIL_TRANSPORT: 'fake',
