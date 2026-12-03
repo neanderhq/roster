@@ -1,16 +1,17 @@
-# Technical kickoff
+# Working on Roster
 
-1. Create the project from the private starter using `scripts/repository.py create`.
-   The tool applies repository settings explicitly; GitHub templates copy files,
-   not branch protection. The reusable starter remains private.
-2. Verify `main` requires policy/app/production checks and zero approvals.
-   Keep CODEOWNERS free of active owner rules; confirm green CI.
-3. Connect the existing GitHub repository as the canonical source in Neander.
-   Verify the actual account can fetch, push a feature branch and open a PR.
-4. Confirm a failing required check blocks merging; fix it before merging.
-   Automatic review requests and required approvals are disabled. Add application tests as code is implemented.
-5. Verify Neander Publish from verified main. The desktop can merge/push source
-   into main; report any protected-branch incompatibility instead of bypassing it.
-6. Keep the repository private. Public release uses docs/acceptance.md.
+Roster is an accepted application adapted as a reusable MIT template. Its
+original private starter provenance is retained in `starter-provenance.json`;
+the starter's private distribution policy does not override Roster's license.
 
-Project scope and commercial terms are managed outside this technical repository.
+Use the pinned Node/pnpm versions and local isolated setup in `README.md`.
+Work in a feature branch, preserve the existing design and business permissions,
+and run `pnpm verify` plus the applicable database/production/browser checks.
+Use generated fictional template credentials or explicitly isolated acceptance
+fixtures. Never run fixture loading against a customer database.
+
+Keep required PR/CI/security/conversation protections and zero required human
+approvals. `.github/CODEOWNERS` intentionally has no active rules. Do not add
+automatic review assignments. Public-source visibility, immutable template
+promotion and an ordinary user's Publish are separate maintainer operations;
+see `acceptance.md` and `TEMPLATE.md`.

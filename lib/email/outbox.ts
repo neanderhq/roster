@@ -6,6 +6,7 @@ import type { Tx } from "../db/tx";
 import { emailOutbox } from "../db/schema";
 import { logger } from "../logger";
 import { getEmailSender } from "./index";
+import { ensureOutboxSchedule } from "./schedule";
 import { renderEmail } from "./render";
 import { SendError, sanitizeErrorMessage } from "./sender";
 import { isEmailKind, registry, type EmailKind } from "./templates/registry";
@@ -16,6 +17,14 @@ export const BACKOFF_MINUTES = [1, 5, 30, 120, 720] as const;
 export const MAX_ATTEMPTS = BACKOFF_MINUTES.length + 1;
 const LOCK_MINUTES = 2;
 const RETENTION_DAYS = 90;
+let scheduleReady: Promise<void> | undefined;
+
+/** Lazy product initialization keeps health/sign-in probes free of provider calls. */
+async function prepareSchedule(): Promise<void> {
+  scheduleReady ??= ensureOutboxSchedule();
+  try { await scheduleReady; }
+  catch (error) { scheduleReady = undefined; throw error; }
+}
 
 const addMinutes = (from: Date, minutes: number) => new Date(from.getTime() + minutes * 60_000);
 
@@ -76,6 +85,7 @@ export async function drainOutbox({
   budgetMs = 4000,
   ids,
 }: { limit?: number; budgetMs?: number; ids?: string[] } = {}): Promise<DrainResult> {
+  await prepareSchedule();
   const clock = getClock();
   const started = Date.now();
   const result: DrainResult = { sent: 0, failed: 0, dead: 0, remaining: 0 };

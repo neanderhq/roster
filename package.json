@@ -32,9 +32,14 @@
     "data:verify": "tsx --import ./scripts/register-server-only.mjs --env-file-if-exists=.env.local scripts/verify-restore.ts",
     "test:acceptance": "node scripts/e2e-container.mjs --acceptance",
     "acceptance:timings": "node scripts/e2e-container.mjs --timings",
-    "acceptance:report": "tsx scripts/acceptance-report.ts"
+    "acceptance:report": "tsx scripts/acceptance-report.ts",
+    "template:seed": "tsx --import ./scripts/register-server-only.mjs scripts/seed-template.ts",
+    "test:template": "node scripts/template-smoke.mjs",
+    "test:template-db": "node scripts/template-tests.mjs"
   },
   "dependencies": {
+    "@aws-sdk/client-scheduler": "3.1183.0",
+    "@aws-sdk/client-sesv2": "3.1183.0",
     "@hookform/resolvers": "7.0.9",
     "@react-email/components": "1.0.12",
     "@tailwindcss/postcss": "4.3.5",
@@ -54,7 +59,6 @@
     "react-day-picker": "10.0.2",
     "react-dom": "19.3.1",
     "react-hook-form": "7.92.0",
-    "resend": "6.39.0",
     "server-only": "0.0.1",
     "sonner": "2.0.8",
     "tailwind-merge": "3.7.1",
@@ -81,5 +85,6 @@
     "vitest": "5.1.1",
     "yauzl": "3.2.0"
   },
-  "type": "module"
+  "type": "module",
+  "license": "MIT"
 }

@@ -8,4 +8,6 @@
 - Update `.neander/compose.yaml` with any new runtime requirements; keep migrations
   explicit and use isolated test data when persistence is added.
 - Publish approved source through Neander without bypassing protected-main rules.
-- Keep the repository private until its owner authorizes release after acceptance.
+- Owner has accepted delivery and authorized MIT template release. Keep public source free of credentials and real personnel data.
+- Preserve the existing Roster design. This onboarding changes runtime/initialization, not its visual system.
+- Use `template:seed` for new reusable installations; `db:seed` profiles are mutable isolated test fixtures only.

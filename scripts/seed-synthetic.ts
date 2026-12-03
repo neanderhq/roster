@@ -32,6 +32,7 @@ export async function seedCompany(
   client: Client,
   company: Company,
   profile: SeedProfile = "dev",
+  password: string = SEED_PASSWORD,
 ): Promise<{ loaded: string[]; skipped: string[] }> {
   const tables = await existingTables(client, ["company_settings", "departments", "holidays", "user", "staff", "account", "leave_entitlements", "balance_adjustments", "leave_requests", "email_outbox"]);
   const loaded: string[] = [];
@@ -74,7 +75,7 @@ export async function seedCompany(
   if (tables.has("user") && tables.has("staff")) {
     // Credential accounts exist only in the two test profiles.
     const withAccounts = tables.has("account") && (profile === "dev" || profile === "acceptance");
-    await seedPeople(client, company, withAccounts, tables.has("departments"));
+    await seedPeople(client, company, withAccounts, tables.has("departments"), password);
     loaded.push("user", "staff");
     if (tables.has("account")) loaded.push("account");
   } else skipped.push("user", "staff");
@@ -138,6 +139,7 @@ async function seedPeople(
   company: Company,
   withAccounts: boolean,
   withDepartments: boolean,
+  password: string,
 ): Promise<void> {
   const departments = withDepartments
     ? await client.query<{ id: string; name: string }>("SELECT id, name FROM departments")
@@ -145,7 +147,7 @@ async function seedPeople(
   const departmentId = new Map(departments.rows.map((row) => [row.name, row.id]));
   // One salted hash for every account: the password is public test data, and hashing 100
   // times would only slow the seed down.
-  const passwordHash = withAccounts ? await hashPassword(SEED_PASSWORD) : null;
+  const passwordHash = withAccounts ? await hashPassword(password) : null;
 
   for (const person of company.people) {
     const id = seedUserId(person.key);

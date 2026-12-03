@@ -2,7 +2,7 @@ import "server-only";
 import { emailTransport, getEnv } from "../env";
 import { ConsoleSender } from "./console-sender";
 import { FakeSender } from "./fake-sender";
-import { ResendSender } from "./resend-sender";
+import { SesSender } from "./ses-sender";
 import type { EmailSender } from "./sender";
 
 const globalForEmail = globalThis as typeof globalThis & { rosterEmailSender?: EmailSender };
@@ -12,10 +12,10 @@ export function getEmailSender(): EmailSender {
   if (globalForEmail.rosterEmailSender) return globalForEmail.rosterEmailSender;
   const transport = emailTransport();
   let sender: EmailSender;
-  if (transport === "resend") {
-    const { RESEND_API_KEY, EMAIL_FROM } = getEnv();
-    if (!RESEND_API_KEY || !EMAIL_FROM) throw new Error("RESEND_API_KEY and EMAIL_FROM are required for resend");
-    sender = new ResendSender(RESEND_API_KEY, EMAIL_FROM);
+  if (transport === "ses") {
+    const { AWS_REGION, AWS_SES_CONFIGURATION_SET, NEANDER_EMAIL_FROM } = getEnv();
+    if (!AWS_REGION || !AWS_SES_CONFIGURATION_SET || !NEANDER_EMAIL_FROM) throw new Error("Managed email bindings are not configured");
+    sender = new SesSender(AWS_REGION, NEANDER_EMAIL_FROM, AWS_SES_CONFIGURATION_SET);
   } else if (transport === "fake") {
     sender = new FakeSender();
   } else {

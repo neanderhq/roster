@@ -1,7 +1,9 @@
 # Acceptance and public release
 
-The starter is always private. Project repositories stay private until the user
-accepts delivery. A separate explicit user authorization selects whether and when
+The original reusable Neander starter remains private. Roster is a separate
+application: its owner accepted delivery and authorized MIT template onboarding
+on 3 December 2026. The recorded approval in `project.json` reflects that
+authorization. Project repositories stay private until the user accepts delivery. A separate explicit user authorization selects whether and when
 the accepted project becomes public. No scheduled or PR workflow performs this.
 
 Before public release, a maintainer must:

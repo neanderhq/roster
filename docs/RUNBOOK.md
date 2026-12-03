@@ -48,31 +48,58 @@ owner (the statements are in `drizzle/0003_app_role_grants.sql`).
 
 ## Email
 
-Outbound email goes through the `email_outbox` table (see `docs/adr/0003-email-outbox.md`).
+Messages are transactionally queued in `email_outbox` and drained after the
+business change commits. Ordinary runtimes use Neander-managed native SES;
+`console` and `fake` are isolated development/CI fixtures only. There is no
+standalone mail-provider selection or shared API key.
 
-| Variable | Purpose |
+| Managed binding | Purpose |
 | --- | --- |
-| `EMAIL_TRANSPORT` | `resend` sends for real, `console` logs a redacted line, `fake` is for tests. Defaults to `console` outside tests. |
-| `RESEND_API_KEY`, `EMAIL_FROM` | Required when the transport is `resend`. |
-| `APP_URL` | HTTPS origin without a trailing slash. Every link in an email is built from it. |
-| `JOBS_SECRET` | At least 32 characters. Bearer token for `POST /api/jobs/outbox`. |
+| `AWS_REGION` | Native SES and Scheduler region |
+| `AWS_SES_CONFIGURATION_SET`, `NEANDER_EMAIL_FROM` | Assigned sending configuration and sender |
+| Native AWS runtime credentials | Default SDK credential chain; never browser state |
+| `APP_URL` | Bound application origin used for email links |
+| `JOBS_SECRET` | Generated bearer secret for `POST /api/jobs/outbox` |
+| `AWS_SCHEDULER_GROUP`, `AWS_SCHEDULER_EXECUTION_ROLE_ARN` | Runtime-scoped private schedule and invocation role |
+| `ROSTER_OUTBOX_FUNCTION_ARN` | Bound app-owned handler from `functions/outbox` |
 
-### Sending domain
+Before the first real HTTPS outbox drain in a process, Roster creates or updates `roster-outbox` within its
+assigned schedule group. Every five minutes Scheduler invokes the versioned
+handler. Its destination comes only from the bound `ROSTER_APP_URL`; private
+schedule input carries the generated `JOBS_SECRET`, and the handler calls the
+existing authenticated job endpoint. Neither secret nor arbitrary callback URLs
+are committed. The drain surfaces missing managed schedule bindings or provider
+errors. The first drain after a restart updates the target and token after rotation. No manual Lambda
+or IAM deployment is part of application setup.
 
-Before switching production to `EMAIL_TRANSPORT=resend`, verify the sending domain in
-Resend: add its SPF, DKIM and DMARC records and wait for Resend to show the domain as
-verified. **Status: not yet verified.** Until then production runs with
-`EMAIL_TRANSPORT=console`, which sends nothing. Record the verified domain here when done.
+Loopback previews cannot receive AWS callbacks and do not register schedules.
+Private cloud preview gateways require viewer authorization; an unattended
+callback must be qualified against the normally published HTTPS app rather than
+claiming that gateway access is available. Fixture tests prove request shape and
+authorization behavior, not deployed IAM, recipient delivery or callback reachability.
 
-### Operating the outbox
+- Immediate drains are awaited before the app response completes.
+- Definitive SES 4xx rejection is permanent; throttling/server/transport errors
+  retry with the existing 1/5/30/120/720-minute backoff, then become dead.
+- SDK retries are disabled so the application owns attempts. Row locking and
+  stable outbox keys prevent ordinary concurrent duplicate drains. Direct SES
+  has no idempotency key API: an ambiguous accepted submission or crash before
+  saving its ID can be duplicated on retry. A `sent` row means SES accepted the
+  submission, not that an inbox received it. This is not exactly-once delivery.
+- HR can inspect masked recipients, retry failed mail and investigate dead rows
+  at `/admin/email`; discarded payloads cannot be retried.
+- `pnpm email:test --to <authorized-test-recipient>` uses the configured transport.
+  Never infer real delivery from a fake sender or console output.
 
-- `pnpm email:test --to you@example.com` enqueues and sends a test email with the
-  configured transport.
-- `pnpm email:preview` opens the template previewer.
-- `curl -X POST -H "Authorization: Bearer $JOBS_SECRET" "$APP_URL/api/jobs/outbox"` drains
-  due emails and clears old rows. A scheduler may call it every 5 minutes.
-- Rows in status `dead` need a person: read `last_error`, fix the cause, and enqueue the
-  email again with a new idempotency key.
+## Template initialization
+
+`pnpm template:seed` requires the migrated database and a generated
+`DEMO_PASSWORD` of at least 24 characters. It runs in one transaction under a
+PostgreSQL advisory lock, initializes only an empty installation, and writes
+`template_initialization` on completion. Retries leave every later edit intact.
+Failed initialization rolls back. Never run the mutable `dev`/`acceptance` fixture
+profiles on a user installation. The template creates no provider resources or
+emails and includes only `.test` addresses.
 
 ## Accounts
 

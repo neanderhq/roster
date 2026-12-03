@@ -21,7 +21,7 @@ afterEach(() => {
   delete process.env.DATABASE_URL;
   delete process.env.MIGRATION_DATABASE_URL;
   delete process.env.MAINTENANCE_MODE;
-  for (const name of ["APP_URL", "EMAIL_TRANSPORT", "RESEND_API_KEY", "EMAIL_FROM", "JOBS_SECRET"]) {
+  for (const name of ["APP_URL", "EMAIL_TRANSPORT", "AWS_REGION", "NEANDER_EMAIL_FROM", "JOBS_SECRET"]) {
     delete process.env[name];
   }
   resetEnvCache();
@@ -143,13 +143,12 @@ describe("email environment", () => {
     expect(emailTransport()).toBe("console");
   });
 
-  it("requires the API key and sender address for resend", () => {
+  it("uses native SES outside isolated tests", () => {
+    vi.stubEnv("NODE_ENV", "production");
+    expect(emailTransport()).toBe("ses");
     process.env.EMAIL_TRANSPORT = "resend";
-    expect(() => getEnv()).toThrow(/RESEND_API_KEY/);
-    process.env.RESEND_API_KEY = "re_key";
-    process.env.EMAIL_FROM = "Roster <leave@mail.roster.test>";
     resetEnvCache();
-    expect(getEnv().EMAIL_TRANSPORT).toBe("resend");
+    expect(() => getEnv()).toThrow(/EMAIL_TRANSPORT/);
   });
 
   it("rejects an APP_URL with a trailing slash or a relative value", () => {
