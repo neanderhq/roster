@@ -1,0 +1,40 @@
+contract_version: 1
+id: roster
+title: Roster
+description: |
+  **Keep your team directory and leave approvals together.**
+
+  Roster gives HR administrators, managers and employees a shared staff directory,
+  full-day leave requests, approval history and a privacy-aware team calendar.
+  Configure allowances and holidays, import staff from CSV, reconcile balances,
+  and export or restore business data.
+
+  Start with a fictional 100-person company and three role-based sign-ins.
+  Email uses Neander-managed SES with an authenticated scheduled outbox retry.
+  Real delivery and scheduling require provisioned managed bindings; local fixtures
+  demonstrate application behavior only.
+category: HR & Leave
+best_for: Small companies coordinating people and full-day leave
+features:
+  - Role-based staff directory and CSV import
+  - Leave requests, approval history and balances
+  - Holidays and private team calendar
+  - Transactional email outbox and audit history
+  - Business-data export and recovery
+included:
+  - Next.js application and PostgreSQL migrations
+  - Fictional 100-person company with generated sign-in password
+  - HR, manager and employee workflows
+  - Native email sender and scheduled outbox handler
+  - Automated production, browser and acceptance tests
+thumbnail: template/thumbnail.png
+screenshots:
+  - template/screenshots/directory.png
+  - template/screenshots/calendar.png
+commands:
+  install: [pnpm, install, --frozen-lockfile]
+  check: [pnpm, verify]
+  test: [pnpm, test:template-db]
+  verify: [pnpm, test:template]
+seed:
+  command: [pnpm, template:seed]

@@ -44,7 +44,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
     isHr ? db().select({ id: departments.id, name: departments.name }).from(departments).orderBy(departments.name) : Promise.resolve([]),
   ]);
 
-  const nav = cn(buttonVariants({ variant: "outline", size: "sm" }));
+  const nav = cn(buttonVariants({ variant: "outline", size: "sm" }), "max-sm:min-h-11 max-sm:min-w-11");
   return (
     <>
       <PageHeader title="Calendar" description={isHr ? "Who is away, company-wide. Approved leave only." : "Who is away on your team. Approved leave only."} />
@@ -72,7 +72,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
                 <select
                   name="dept"
                   defaultValue={dept ?? ""}
-                  className="h-9 rounded-md border border-input bg-background px-3 text-sm outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                  className="h-9 max-sm:min-h-11 rounded-md border border-input bg-background px-3 text-sm outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
                 >
                   <option value="">All departments</option>
                   {departmentOptions.map((department) => (
@@ -106,7 +106,7 @@ function Grid({ view }: { view: CalendarView }) {
   const holidays = new Set(view.holidays);
   const shade = (day: IsoDate) => (holidays.has(day) ? "bg-status-pending-bg" : isWeekend(day) ? "bg-muted" : "");
   return (
-    <div role="region" aria-label={`Calendar for ${monthTitle(view.month)}`} tabIndex={0} className="hidden overflow-x-auto rounded-lg border sm:block">
+    <div role="region" aria-label={`Calendar for ${monthTitle(view.month)}`} tabIndex={0} className="relative hidden overflow-x-auto rounded-lg border sm:block">
       <table className="min-w-max table-fixed border-collapse text-sm">
         <caption className="sr-only">Approved leave in {monthTitle(view.month)}. Grey columns are weekends, amber columns are company holidays.</caption>
         <thead>

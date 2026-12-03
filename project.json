@@ -1,8 +1,9 @@
 {
   "slug": "roster",
   "name": "Roster",
-  "lifecycle": "in_development",
+  "lifecycle": "template",
   "initialRepositoryVisibility": "private",
-  "deliveryAccepted": false,
-  "publicReleaseApproved": false
+  "deliveryAccepted": true,
+  "publicReleaseApproved": true,
+  "acceptanceReference": "Owner accepted delivery and authorized MIT template onboarding on 2026-12-03"
 }

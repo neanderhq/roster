@@ -1,0 +1,31 @@
+import { randomBytes } from "node:crypto";
+import { afterAll, beforeAll, expect, it } from "vitest";
+import { hashPassword, verifyPassword } from "better-auth/crypto";
+import { applyMigrations } from "../../lib/db/migrate";
+import { initializeTemplate } from "../../scripts/seed-template";
+import { createTestDatabase, dropTestDatabase, type DirectDatabase } from "./helpers";
+let database: DirectDatabase;
+const password = randomBytes(32).toString("base64url");
+beforeAll(async () => { database = await createTestDatabase("roster_template"); await applyMigrations(database.url); });
+afterAll(async () => { await dropTestDatabase(database); });
+it("initializes 100 fictional staff and useful history; a retry preserves edits, roles, status and passwords", async () => {
+  expect(await initializeTemplate(database.client, password)).toBe(true);
+  expect((await database.client.query("SELECT count(*)::int AS n FROM staff")).rows[0].n).toBe(100);
+  expect((await database.client.query("SELECT count(*)::int AS n FROM leave_requests")).rows[0].n).toBe(3);
+  const initial = (await database.client.query("SELECT password FROM account WHERE user_id = 'seed-ana'")).rows[0].password as string;
+  expect(await verifyPassword({ hash: initial, password })).toBe(true);
+  const changed = await hashPassword(randomBytes(32).toString("base64url"));
+  await database.client.query("UPDATE company_settings SET company_name = 'Edited company'");
+  await database.client.query('UPDATE "user" SET name = $1, role = $2 WHERE id = $3', ["Edited name", "manager", "seed-ana"]);
+  await database.client.query("UPDATE staff SET status = 'deactivated', deactivation_reason = 'Template retry test' WHERE user_id = 'seed-ben'");
+  await database.client.query("UPDATE account SET password = $1 WHERE user_id = 'seed-ana'", [changed]);
+  expect(await initializeTemplate(database.client, randomBytes(32).toString("base64url"))).toBe(false);
+  expect((await database.client.query("SELECT company_name FROM company_settings")).rows[0].company_name).toBe("Edited company");
+  expect((await database.client.query('SELECT name, role FROM "user" WHERE id = $1', ["seed-ana"])).rows[0]).toMatchObject({ name: "Edited name", role: "manager" });
+  expect((await database.client.query("SELECT status FROM staff WHERE user_id = 'seed-ben'")).rows[0].status).toBe("deactivated");
+  expect((await database.client.query("SELECT password FROM account WHERE user_id = 'seed-ana'")).rows[0].password).toBe(changed);
+  expect((await database.client.query("SELECT count(*)::int AS n FROM leave_requests")).rows[0].n).toBe(3);
+});
+it("refuses public fixture passwords", async () => {
+  await expect(initializeTemplate(database.client, "Roster-Test-Password-1")).rejects.toThrow(/generated/);
+});

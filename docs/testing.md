@@ -80,7 +80,7 @@ the 390 px layout. The shell suite also asserts the newly visible directory and 
 navigation items for each persona.
 
 Not covered by automation: the Neon point-in-time restore (Path A in `docs/RUNBOOK.md`) is a
-manual drill on a disposable branch; real email delivery through Resend is a manual check
+manual drill on a disposable branch; real email delivery through Neander-managed SES is a manual check
 recorded in the acceptance report's "Live email" table; screen-reader use beyond axe and the
 keyboard journey is not tested. All test data is synthetic.
 
@@ -88,3 +88,25 @@ CI uses Linux/amd64 GitHub-hosted runners and read-only repository permissions.
 No private publisher, cloud credentials or real email/service accounts are used.
 Local container tests prove local behavior; CI validates native Linux/amd64.
 Neither proves managed Neon, Cloud Run or the desktop Neander Publish workflow.
+
+## Template-specific regression coverage
+
+`tests/db/template-seed.test.ts` proves 100 staff and request history are created
+with a generated password, and a repeat initializer preserves changed names,
+roles, deactivation state, company settings and password hashes. The initializer
+is transactionally serialized and refuses the public test-fixture password.
+`tests/unit/ses-sender.test.ts` verifies managed sender/configuration bindings,
+UTF-8 bodies and permanent/retryable SES response handling using isolated unit
+fixtures. `tests/unit/outbox-schedule.test.ts` verifies native group/function/role
+selection, private callback input, updates and fail-fast provider errors.
+`tests/outbox-handler.test.mjs` checks callback destination and token rejection.
+Existing DB and acceptance tests retain transactional outbox, authorization,
+backoff, retry concurrency and all transactional email template coverage.
+
+`pnpm test:template` exercises the exact image selected by the shared verifier:
+production sign-in, seeded directory/calendar, denied unauthenticated jobs,
+a settings edit, repeat initialization and container restart. Local fake transport
+and actual managed-provider qualification are distinct; see `docs/TEMPLATE.md`.
+Runtime builds preserve Node 24.22.3 and Alpine 3.24/musl. Local Apple Silicon
+runs are ARM64 evidence; required GitHub production tests run natively on
+Linux/amd64. No physical-phone or screen-reader validation is claimed.

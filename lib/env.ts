@@ -36,11 +36,14 @@ export const envSchema = z.object({
   MAINTENANCE_MODE: z.preprocess(emptyToUndefined, z.literal("1").optional()),
   /** Canonical origin; email links are built from it. HTTPS in production, never a trailing slash. */
   APP_URL: z.preprocess(emptyToUndefined, z.string().optional()),
-  /** `resend` sends for real, `console` logs a redacted line, `fake` keeps messages in memory. */
-  EMAIL_TRANSPORT: z.preprocess(emptyToUndefined, z.enum(["resend", "console", "fake"]).optional()),
-  RESEND_API_KEY: z.preprocess(emptyToUndefined, z.string().optional()),
-  /** Sender header, for example `Roster <leave@mail.example.com>`. */
-  EMAIL_FROM: z.preprocess(emptyToUndefined, z.string().optional()),
+  /** Explicitly isolated fixture transports. Ordinary runtimes use managed SES. */
+  EMAIL_TRANSPORT: z.preprocess(emptyToUndefined, z.enum(["ses", "console", "fake"]).optional()),
+  AWS_REGION: z.preprocess(emptyToUndefined, z.string().optional()),
+  AWS_SES_CONFIGURATION_SET: z.preprocess(emptyToUndefined, z.string().optional()),
+  NEANDER_EMAIL_FROM: z.preprocess(emptyToUndefined, z.string().optional()),
+  AWS_SCHEDULER_GROUP: z.preprocess(emptyToUndefined, z.string().optional()),
+  AWS_SCHEDULER_EXECUTION_ROLE_ARN: z.preprocess(emptyToUndefined, z.string().optional()),
+  ROSTER_OUTBOX_FUNCTION_ARN: z.preprocess(emptyToUndefined, z.string().optional()),
   /** Signs session and token material for Better Auth. At least 32 characters. */
   BETTER_AUTH_SECRET: z.preprocess(emptyToUndefined, z.string().min(32).optional()),
   /** Bearer secret for `POST /api/jobs/outbox`. */
@@ -64,13 +67,6 @@ export const envSchema = z.object({
       const local = ["localhost", "127.0.0.1", "[::1]"].includes(origin.hostname);
       if (env.NODE_ENV === "production" && origin.protocol !== "https:" && !local) {
         context.addIssue({ code: "custom", path: ["APP_URL"], message: "must use https in production" });
-      }
-    }
-  }
-  if (env.EMAIL_TRANSPORT === "resend") {
-    for (const name of ["RESEND_API_KEY", "EMAIL_FROM"] as const) {
-      if (!env[name]) {
-        context.addIssue({ code: "custom", path: [name], message: "required when EMAIL_TRANSPORT=resend" });
       }
     }
   }
@@ -137,12 +133,12 @@ export function requireJobsSecret(): string {
   return JOBS_SECRET;
 }
 
-export type EmailTransportName = "resend" | "console" | "fake";
+export type EmailTransportName = "ses" | "console" | "fake";
 
-/** `fake` under test, `console` otherwise, unless EMAIL_TRANSPORT says so. */
+/** `fake` under test, managed SES otherwise, unless EMAIL_TRANSPORT says so. */
 export function emailTransport(): EmailTransportName {
   const { EMAIL_TRANSPORT, NODE_ENV } = getEnv();
-  return EMAIL_TRANSPORT ?? (NODE_ENV === "test" ? "fake" : "console");
+  return EMAIL_TRANSPORT ?? (NODE_ENV === "test" ? "fake" : "ses");
 }
 
 /** Connection string for application queries. */
