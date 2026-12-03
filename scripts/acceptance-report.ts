@@ -98,7 +98,7 @@ function render(): string {
     const rows = outcomes.filter((o) => o.gate === gate);
     push(`### Gate ${gate}: ${title}`, "", "| Scenario | Result | File |", "| --- | --- | --- |");
     if (rows.length === 0) push("| _no results_ | – | – |");
-    for (const row of rows) push(`| ${row.title.replace(/\|/g, "\\|")} | ${row.status === "passed" ? "pass" : row.status === "skipped" ? "skipped" : "**fail**"} | \`${row.file.replace(/^.*tests\//, "tests/")}\` |`);
+    for (const row of rows) push(`| ${row.title.replace(/\\/g, "\\\\").replace(/\|/g, "\\|")} | ${row.status === "passed" ? "pass" : row.status === "skipped" ? "skipped" : "**fail**"} | \`${row.file.replace(/^.*tests\//, "tests/")}\` |`);
     push("");
   }
   push("### Restore drill", "", "```", drill, "```", "");
@@ -117,7 +117,7 @@ function render(): string {
     push("", "Cold runs are reported, not held to the targets.", "");
   }
 
-  push("## Live email", "", "Sent by hand through Resend on the deployed preview (CI has no real email account).", "", "| Kind | Date | Recipient domain | Outcome |", "| --- | --- | --- | --- |");
+  push("## Live email", "", "CI uses fictional mail. Real Neander-managed SES delivery and scheduled callbacks require a separate published-app qualification.", "", "| Kind | Date | Recipient domain | Outcome |", "| --- | --- | --- | --- |");
   push("| _not yet run_ | | | |", "");
 
   push("## Known issues", "");
