@@ -22,6 +22,7 @@ function walk(dir: string, match: (path: string) => boolean): string[] {
 export const ALLOWED: Record<string, string> = {
   "app/api/health/route.ts": "public liveness probe",
   "app/api/db/route.ts": "public readiness probe",
+  "app/ready/route.ts": "public Cloud Run startup probe",
   "app/api/auth/[...all]/route.ts": "Better Auth handler, which authenticates itself",
   "app/api/jobs/outbox/route.ts": "bearer JOBS_SECRET",
   "app/api/test/mailbox/route.ts": "E2E only: 404 unless the fixed-clock test gate is on",
