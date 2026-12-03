@@ -11,7 +11,7 @@ Use Node **24.22.3** and pnpm **11.18.0** (`mise.toml`).
 pnpm install --frozen-lockfile
 cp .env.example .env.local
 # Set DATABASE_URL and POSTGRES_PASSWORD in .env.local.
-docker compose --env-file .env.local -f .neander/compose.yaml --profile local up -d postgres
+docker compose --env-file .env.local -f .neander/compose.local.yaml up -d postgres
 # Create the DML-only application role once (use the password from DATABASE_URL):
 psql "$MIGRATION_DATABASE_URL" -v app_password='<local app password>' -f scripts/db-create-app-role.sql
 pnpm db:migrate
@@ -129,12 +129,35 @@ pnpm data:verify roster-export.zip           # 0 differences, or exit 1
 HR can also download the export from `/admin/exports`. The full procedure, including
 maintenance mode and the Neon point-in-time path, is in [the runbook](docs/RUNBOOK.md#recovery).
 
+## Publishing in Neander
+
+Publish from checked, merged `main`. Neander provisions the production PostgreSQL
+database and binds `DATABASE_URL`; no separate Neon or Supabase account is needed.
+The `nextjs-drizzle` migration profile applies the versioned Drizzle migrations as a
+deployment step. Web startup does not run migrations.
+
+The production recipe declares the public origin and generated authentication/job
+secrets. Existing user-provided email settings remain optional configuration; real
+email delivery still requires the agreed sender/provider setup. Never paste database
+URLs or secrets into a chat, source file or screenshot.
+
+The pre-provider publish checks use synthetic environment values: they verify startup,
+the sign-in route and `/api/health`. They cannot prove a live database connection.
+After publication, `/api/db` must return HTTP 200 with
+`{"status":"ok","database":"connected"}`. A 503 there requires diagnosis of the
+managed database binding or migration logs, rather than repeatedly publishing unchanged
+source. In the version logs, inspect the first failed check and its container output.
+
+Local PostgreSQL is isolated in `.neander/compose.local.yaml`; it is not a production
+service. Advanced self-managed database roles and manual recovery procedures remain
+documented in the runbook.
+
 ## Deployment and contributions
 
 `.neander/compose.yaml` and `.neander/Dockerfile` define normal Neander Publish.
-Work in feature branches and submit PRs; `main` requires passing CI and maintainer
-review. Neander's current Publish flow can push to `main`, so verify it works from
-an approved main revision without bypassing branch protection.
+Work in feature branches and submit PRs. `main` requires the existing CI checks;
+human review is optional. If Publish generates new recipe files, land them through
+a passing PR and publish the merged revision. Keep branch protection enabled.
 
 This repository remains private. Public release is a maintainer action after
 acceptance; see [release procedure](docs/acceptance.md).

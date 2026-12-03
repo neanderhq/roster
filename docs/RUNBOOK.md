@@ -21,7 +21,16 @@ psql "$MIGRATION_DATABASE_URL" -v app_password='<local app password>' -f scripts
 pnpm db:migrate
 ```
 
-### Neon (production)
+### Neander-managed production
+
+Normal Neander Publish provisions PostgreSQL, binds `DATABASE_URL` and applies the
+versioned migrations through the `nextjs-drizzle` deployment profile. No separate
+Neon account or manual database deployment is needed. See
+[Publishing in Neander](../README.md#publishing-in-neander) for checks and failure
+diagnosis. The manual role/connection procedure below is for an explicitly
+self-managed database, not a prerequisite for this managed publishing workflow.
+
+### Self-managed PostgreSQL (advanced)
 
 1. An owner creates the role once in the Neon console, before the first deploy that
    includes migration `0003`: `CREATE ROLE roster_app LOGIN PASSWORD '…';`
