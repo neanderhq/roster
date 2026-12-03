@@ -7,41 +7,28 @@ services:
     secrets: [neander_environment]
     x-google-cloudrun:
       ingress-container: true
-  postgres:
-    image: postgres:17-alpine
-    profiles: [local]
-    restart: unless-stopped
-    environment:
-      POSTGRES_DB: roster
-      POSTGRES_USER: roster_owner
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-}
-    ports: ["127.0.0.1:5432:5432"]
-    volumes: ["postgres_data:/var/lib/postgresql/data"]
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U roster_owner -d roster"]
-      interval: 5s
-      timeout: 5s
-      retries: 10
-volumes:
-  postgres_data:
 secrets:
   neander_environment:
     file: /run/neander/secrets/neander_environment
 x-neander:
+  contract_version: 2
   ingress:
     service: web
     port: 8080
     root_probe: /
+  migration: nextjs-drizzle
   environment:
-    - DATABASE_URL
-    - MIGRATION_DATABASE_URL
-    - MAINTENANCE_MODE
-    - APP_URL
-    - EMAIL_TRANSPORT
-    - RESEND_API_KEY
-    - EMAIL_FROM
-    - JOBS_SECRET
-    - BETTER_AUTH_SECRET
+    - {service: web, name: DATABASE_URL, required: true, source: provisioned, provider: Neon}
+    - {service: web, name: MIGRATION_DATABASE_URL, required: false, source: user, provider: null}
+    - {service: web, name: MAINTENANCE_MODE, required: false, source: user, provider: null}
+    - {service: web, name: APP_URL, required: true, source: provisioned, provider: Neander, binding: public_origin}
+    - {service: web, name: EMAIL_TRANSPORT, required: false, source: user, provider: null}
+    - {service: web, name: RESEND_API_KEY, required: false, source: user, provider: null}
+    - {service: web, name: EMAIL_FROM, required: false, source: user, provider: null}
+    - {service: web, name: JOBS_SECRET, required: true, source: generated, provider: null, generator: opaque-random}
+    - {service: web, name: BETTER_AUTH_SECRET, required: true, source: generated, provider: null, generator: opaque-random}
+  # Synthetic-secret startup proves liveness and browser routing, not database availability.
+  # The repository's production smoke explicitly expects /api/db to return 503 without a live connection.
   probes:
-    - path: /api/health
-      success_status_range: 2xx
+    - {path: /api/health, success_status_range: 2xx}
+    - {path: /sign-in, success_status_range: 2xx}
