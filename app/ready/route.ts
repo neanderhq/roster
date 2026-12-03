@@ -15,7 +15,7 @@ async function checkStartup() {
     await database.connect();
     // Verify the application's migrated schema without reading records.
     await database.query(`
-      SELECT staff.id, template_initialization.completed_at
+      SELECT staff.user_id, template_initialization.completed_at
       FROM staff, template_initialization
       LIMIT 0
     `);
