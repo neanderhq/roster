@@ -1,5 +1,5 @@
 ARG NEANDER_RUNTIME_BASE=alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf
-FROM node:24.22.3-alpine3.24@sha256:116b800c3754b440ee0aa3ed2f20f5bf3d99a554bfd9adeea09ea8017f6e85f5 AS build
+FROM node:26.13.1-alpine3.24@sha256:6bd9ab43c0ec0190ca7b2d193906cb8b7edf6e7f4afa43ddeccd6452710bffb5 AS build
 WORKDIR /app
 RUN npm install -g pnpm@11.18.0
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
@@ -9,7 +9,7 @@ ENV NEXT_TELEMETRY_DISABLED=1
 RUN pnpm build
 
 FROM ${NEANDER_RUNTIME_BASE}
-RUN apk upgrade --no-cache && apk add --no-cache ca-certificates libstdc++ \
+RUN apk upgrade --no-cache && apk add --no-cache ca-certificates libstdc++ libatomic \
     && addgroup -g 1000 node && adduser -D -u 1000 -G node node
 COPY --from=build /usr/local/bin/node /usr/local/bin/node
 WORKDIR /app
