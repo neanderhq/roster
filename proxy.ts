@@ -1,7 +1,7 @@
 import { getSessionCookie } from "better-auth/cookies";
 import { NextResponse, type NextRequest } from "next/server";
 
-const PUBLIC_EXACT = new Set(["/sign-in", "/forgot-password", "/reset-password", "/api/health", "/api/db"]);
+const PUBLIC_EXACT = new Set(["/sign-in", "/forgot-password", "/reset-password", "/api/health", "/api/db", "/ready"]);
 const PUBLIC_PREFIXES = ["/invite/", "/api/auth/", "/api/jobs/", "/_next/"];
 
 function isPublic(pathname: string): boolean {

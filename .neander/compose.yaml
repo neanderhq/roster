@@ -16,6 +16,7 @@ x-neander:
     service: web
     port: 8080
     root_probe: /
+    startup_probe: /ready
   migration: nextjs-drizzle
   managed_services:
     web: [email, scheduling]
