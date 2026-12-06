@@ -49,7 +49,7 @@
     "clsx": "2.1.1",
     "date-fns": "4.4.0",
     "drizzle-orm": "0.45.4",
-    "lucide-react": "1.84.0",
+    "lucide-react": "1.87.0",
     "next": "16.4.6",
     "papaparse": "5.7.1",
     "pg": "8.23.1",
