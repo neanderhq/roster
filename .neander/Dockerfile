@@ -9,7 +9,7 @@ ENV NEXT_TELEMETRY_DISABLED=1
 RUN pnpm build
 
 FROM ${NEANDER_RUNTIME_BASE}
-RUN apk upgrade --no-cache && apk add --no-cache ca-certificates libstdc++ \
+RUN apk upgrade --no-cache && apk add --no-cache ca-certificates libstdc++ libatomic \
     && addgroup -g 1000 node && adduser -D -u 1000 -G node node
 COPY --from=build /usr/local/bin/node /usr/local/bin/node
 WORKDIR /app
