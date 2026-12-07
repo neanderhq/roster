@@ -1,0 +1,44 @@
+import { afterEach, expect, it, vi } from "vitest";
+import { GET as getDatabaseReadiness } from "@/app/api/db/route";
+import { GET as getHealth } from "@/app/api/health/route";
+import { GET as getStartupReadiness } from "@/app/ready/route";
+
+const { connect, query, end, pool } = vi.hoisted(() => ({
+  connect: vi.fn().mockResolvedValue(undefined),
+  query: vi.fn().mockResolvedValue(undefined),
+  end: vi.fn().mockResolvedValue(undefined),
+  pool: vi.fn(),
+}));
+
+vi.mock("pg", () => ({
+  Client: class {
+    connect = connect;
+    query = query;
+    end = end;
+  },
+  Pool: pool,
+}));
+
+afterEach(() => vi.unstubAllEnvs());
+
+it("keeps concurrent public probes off the application pool", async () => {
+  vi.stubEnv("DATABASE_URL", "postgresql://localhost/roster");
+
+  const responses = await Promise.all(Array.from({ length: 4 }, async () => ({
+    health: getHealth(),
+    startup: getStartupReadiness(),
+    database: await getDatabaseReadiness(),
+  })));
+
+  for (const { health, startup, database } of responses) {
+    expect(health.status).toBe(200);
+    expect(startup.status).toBe(503);
+    expect(database.status).toBe(200);
+    expect(await database.json()).toEqual({ status: "ok", database: "connected" });
+  }
+  expect(getStartupReadiness().status).toBe(200);
+  expect(pool).not.toHaveBeenCalled();
+  expect(connect).toHaveBeenCalledTimes(1);
+  expect(query).toHaveBeenCalledTimes(1);
+  expect(end).toHaveBeenCalledTimes(1);
+});
