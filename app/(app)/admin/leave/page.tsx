@@ -97,7 +97,7 @@ export default async function CompanyLeavePage({ searchParams }: { searchParams:
       />
       <div className="flex flex-col gap-4">
         <form method="get" action="/admin/leave" className="flex flex-col gap-3 rounded-lg border p-4" aria-label="Filter requests">
-          <fieldset className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          <fieldset className="flex flex-wrap items-center gap-x-4 gap-y-6 sm:gap-y-2">
             <legend className="mb-1 text-sm font-medium">Status</legend>
             {REQUEST_STATUSES.map((status) => (
               <label key={status} className="flex items-center gap-2 text-sm capitalize">
@@ -106,7 +106,7 @@ export default async function CompanyLeavePage({ searchParams }: { searchParams:
               </label>
             ))}
           </fieldset>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-6">
+          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-6">
             <label className="flex flex-col gap-1 text-sm">
               Department
               <select name="dept" defaultValue={filter.departmentId ?? ""} className={field}>
@@ -166,7 +166,7 @@ export default async function CompanyLeavePage({ searchParams }: { searchParams:
           </div>
           {REQUEST_STATUSES.map((status) => (
             <div key={status}>
-              <dt className="text-muted-foreground capitalize">{status} days</dt>
+              <dt className="text-muted-foreground first-letter:uppercase">{status} days</dt>
               <dd className="text-lg font-semibold tabular-nums">{totals.days[status]}</dd>
             </div>
           ))}

@@ -32,7 +32,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
           </div>
         </header>
         {getEnv().MAINTENANCE_MODE === "1" ? (
-          <p role="status" className="border-b bg-amber-50 px-4 py-2 text-sm text-amber-950 dark:bg-amber-950 dark:text-amber-50">
+          <p role="status" className="border-b bg-status-pending-bg px-4 py-2 text-sm text-status-pending-fg">
             Roster is read-only for maintenance. You can look things up, but changes are paused.
           </p>
         ) : null}

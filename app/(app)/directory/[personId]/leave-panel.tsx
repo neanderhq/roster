@@ -32,7 +32,7 @@ export function LeavePanel({ balance, recent }: { balance: BalanceView | null; r
       ) : (
         <ul aria-label="Recent requests" className="flex flex-col gap-2">
           {recent.map((row) => (
-            <li key={row.id} className="flex flex-wrap items-center gap-3 text-sm">
+            <li key={row.id} className="flex min-h-11 flex-wrap items-center gap-3 text-sm sm:min-h-0">
               <Link href={`/leave/${row.id}`} className="underline underline-offset-4">
                 {formatRange(row.startDate, row.endDate)} {row.startDate.slice(0, 4)}
               </Link>
