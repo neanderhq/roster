@@ -30,7 +30,7 @@ export default async function ExportsPage() {
           </h2>
           <p className="text-sm text-muted-foreground">Every request that matches the filters, with its days, status and who decided it.</p>
           <form method="get" action="/api/exports/requests" className="flex flex-col gap-3">
-            <fieldset className="flex flex-wrap items-center gap-x-4 gap-y-2">
+            <fieldset className="flex flex-wrap items-center gap-x-4 gap-y-6 sm:gap-y-2">
               <legend className="mb-1 text-sm font-medium">Status</legend>
               {REQUEST_STATUSES.map((status) => (
                 <label key={status} className="flex items-center gap-2 text-sm capitalize">
