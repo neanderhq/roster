@@ -151,7 +151,7 @@ export default async function Dashboard() {
         ) : null}
         {attention ? (
           <Section title="Needs attention">
-            <ul className="flex flex-col gap-1 text-sm">
+            <ul className="flex flex-col gap-0 text-sm sm:gap-1 [&>li]:flex [&>li]:min-h-11 [&>li]:items-center sm:[&>li]:min-h-0">
               <li>
                 <Link href="/admin/staff?status=invited" className="font-medium underline underline-offset-4">
                   Pending invitations: {attention.pendingInvites}

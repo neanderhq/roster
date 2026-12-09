@@ -130,6 +130,24 @@
     outline: 2px solid var(--ring);
     outline-offset: 2px;
   }
+  /*
+   * Phones: every control gets at least a 44 px touch area. Buttons and links keep their
+   * look and gain an invisible hit area; checkbox labels become the checkbox's hit area;
+   * form fields grow to 44 px. Calendar days are 44 px cells (see components/ui/calendar.tsx).
+   */
+  @media (max-width: 639.98px) {
+    :is(button, a, summary, label:has(> input[type="checkbox"], > input[type="radio"])):not(.absolute, .fixed, .sticky, [data-slot="calendar"] *) {
+      position: relative;
+    }
+    :is(button, a, summary, label:has(> input[type="checkbox"], > input[type="radio"])):not(.absolute, .fixed, .sticky, [data-slot="calendar"] *)::before {
+      content: "";
+      position: absolute;
+      inset: min(0px, calc((100% - 44px) / 2));
+    }
+    :is(input:not([type="checkbox"], [type="radio"], [type="hidden"]), select, textarea) {
+      min-height: 44px;
+    }
+  }
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after {
       animation-duration: 0.01ms !important;

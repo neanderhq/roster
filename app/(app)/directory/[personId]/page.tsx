@@ -66,9 +66,9 @@ export default async function DirectoryPersonPage({ params }: { params: Promise<
           {reports.length === 0 ? (
             <p className="text-sm text-muted-foreground">No direct reports</p>
           ) : (
-            <ul className="flex flex-col gap-2">
+            <ul className="flex flex-col gap-0 sm:gap-2">
               {reports.map((report) => (
-                <li key={report.id}>
+                <li key={report.id} className="flex min-h-11 items-center sm:min-h-0">
                   <Link href={`/directory/${report.id}`} className="text-sm underline underline-offset-4">
                     {report.name}
                   </Link>

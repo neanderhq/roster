@@ -61,14 +61,14 @@ export default async function MyLeavePage({ searchParams }: { searchParams: Prom
         }
       />
       <div className="flex flex-col gap-4">
-        <nav aria-label="Filter by status" className="flex flex-wrap gap-1">
+        <nav aria-label="Filter by status" className="flex flex-wrap gap-x-1 gap-y-3 sm:gap-y-1">
           {LEAVE_TABS.map((item) => (
             <Link key={item.id} href={withParams("/leave", params, { tab: item.id === "all" ? null : item.id })} aria-current={item.id === tab ? "page" : undefined} className={link}>
               {item.label}
             </Link>
           ))}
         </nav>
-        <nav aria-label="Filter by year" className="flex flex-wrap gap-1">
+        <nav aria-label="Filter by year" className="flex flex-wrap gap-x-1 gap-y-3 sm:gap-y-1">
           {years.map((item) => (
             <Link key={item} href={withParams("/leave", params, { year: item === currentYear ? null : String(item) })} aria-current={item === year ? "page" : undefined} className={link}>
               {item}
