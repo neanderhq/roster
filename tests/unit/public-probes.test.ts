@@ -38,7 +38,15 @@ it("keeps concurrent public probes off the application pool", async () => {
   }
   expect(getStartupReadiness().status).toBe(200);
   expect(pool).not.toHaveBeenCalled();
-  expect(connect).toHaveBeenCalledTimes(1);
-  expect(query).toHaveBeenCalledTimes(1);
-  expect(end).toHaveBeenCalledTimes(1);
+  expect(connect).toHaveBeenCalledTimes(2);
+  expect(query).toHaveBeenCalledTimes(2);
+  expect(end).toHaveBeenCalledTimes(2);
+
+  query.mockRejectedValueOnce(new Error("fixture database unavailable"));
+  const unavailable = await getDatabaseReadiness();
+  expect(unavailable.status).toBe(503);
+  expect(await unavailable.json()).toEqual({ status: "unavailable", database: "unavailable" });
+  expect(getStartupReadiness().status).toBe(200);
+  expect(pool).not.toHaveBeenCalled();
+  expect(query).toHaveBeenLastCalledWith("SELECT 1");
 });

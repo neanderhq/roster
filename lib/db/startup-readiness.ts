@@ -8,10 +8,13 @@ type StartupState = {
 };
 
 // Share startup state across route bundles in this process.
-const processState = globalThis as typeof globalThis & { rosterStartup?: StartupState };
+const processState = globalThis as typeof globalThis & {
+  rosterStartup?: StartupState;
+  rosterDatabaseCheck?: Promise<boolean>;
+};
 const state = (processState.rosterStartup ??= { ready: false, retryAfter: 0 });
 
-async function checkStartup(connectionString: string) {
+async function queryProbe(connectionString: string, statement: string) {
   const database = new Client({
     connectionString,
     connectionTimeoutMillis: 2000,
@@ -20,12 +23,7 @@ async function checkStartup(connectionString: string) {
   });
   try {
     await database.connect();
-    // Verify the application's migrated schema without reading records.
-    await database.query(`
-      SELECT staff.user_id, template_initialization.completed_at
-      FROM staff, template_initialization
-      LIMIT 0
-    `);
+    await database.query(statement);
   } finally {
     await database.end();
   }
@@ -38,11 +36,25 @@ export function startupReadiness(): boolean | Promise<boolean> {
   const connectionString = process.env.DATABASE_URL;
   if (!connectionString || Date.now() < state.retryAfter) return false;
 
-  state.checking = checkStartup(connectionString)
+  state.checking = queryProbe(connectionString, `
+    SELECT staff.user_id, template_initialization.completed_at
+    FROM staff, template_initialization
+    LIMIT 0
+  `)
     .then(
       () => { state.ready = true; return true; },
       () => { state.retryAfter = Date.now() + 1000; return false; },
     )
     .finally(() => { state.checking = undefined; });
   return state.checking;
+}
+
+
+/** Coalesce concurrent liveness probes without retaining a previous success. */
+export function databaseReadiness(): boolean | Promise<boolean> {
+  const connectionString = process.env.DATABASE_URL;
+  if (!connectionString) return false;
+  return (processState.rosterDatabaseCheck ??= queryProbe(connectionString, "SELECT 1")
+    .then(() => true, () => false)
+    .finally(() => { processState.rosterDatabaseCheck = undefined; }));
 }
