@@ -1,15 +1,14 @@
-import { query } from "../../../lib/db/client";
+import { databaseReadiness } from "@/lib/db/startup-readiness";
 
 export const runtime = "nodejs";
 
 export async function GET() {
-  try {
-    await query("SELECT $1::text", ["connected"]);
-    return Response.json({ status: "ok", database: "connected" });
-  } catch {
-    return Response.json(
-      { status: "unavailable", database: "unavailable" },
-      { status: 503 },
-    );
+  const headers = { "Cache-Control": "no-store" };
+  if (await databaseReadiness()) {
+    return Response.json({ status: "ok", database: "connected" }, { headers });
   }
+  return Response.json(
+    { status: "unavailable", database: "unavailable" },
+    { status: 503, headers },
+  );
 }
