@@ -21,12 +21,15 @@ async function queryProbe(connectionString: string, statement: string) {
     statement_timeout: 2000,
     query_timeout: 2500,
   });
+  let connectionError: Error | undefined;
+  database.on("error", error => { connectionError = error; });
   try {
     await database.connect();
     await database.query(statement);
   } finally {
     await database.end();
   }
+  if (connectionError) throw connectionError;
 }
 
 /** Returns a known readiness result or the shared in-flight startup check. */

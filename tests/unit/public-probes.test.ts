@@ -3,21 +3,29 @@ import { GET as getDatabaseReadiness } from "@/app/api/db/route";
 import { GET as getHealth } from "@/app/api/health/route";
 import { GET as getStartupReadiness } from "@/app/ready/route";
 
-const { connect, query, end, pool } = vi.hoisted(() => ({
+const { connect, query, end, pool, clients } = vi.hoisted(() => ({
   connect: vi.fn().mockResolvedValue(undefined),
   query: vi.fn().mockResolvedValue(undefined),
   end: vi.fn().mockResolvedValue(undefined),
   pool: vi.fn(),
+  clients: [] as import("node:events").EventEmitter[],
 }));
 
-vi.mock("pg", () => ({
-  Client: class {
-    connect = connect;
-    query = query;
-    end = end;
-  },
-  Pool: pool,
-}));
+vi.mock("pg", async () => {
+  const { EventEmitter } = await import("node:events");
+  return {
+    Client: class extends EventEmitter {
+      connect = connect;
+      query = query;
+      end = end;
+      constructor() {
+        super();
+        clients.push(this);
+      }
+    },
+    Pool: pool,
+  };
+});
 
 afterEach(() => vi.unstubAllEnvs());
 
@@ -49,4 +57,13 @@ it("keeps concurrent public probes off the application pool", async () => {
   expect(getStartupReadiness().status).toBe(200);
   expect(pool).not.toHaveBeenCalled();
   expect(query).toHaveBeenLastCalledWith("SELECT 1");
+
+  query.mockImplementationOnce(async () => {
+    clients.at(-1)!.emit("error", new Error("fixture connection dropped after connect"));
+  });
+  const interrupted = await getDatabaseReadiness();
+  expect(interrupted.status).toBe(503);
+  expect(await interrupted.json()).toEqual({ status: "unavailable", database: "unavailable" });
+  expect((await getDatabaseReadiness()).status).toBe(200);
+  expect(pool).not.toHaveBeenCalled();
 });
