@@ -1,5 +1,6 @@
 import "server-only";
 import { Client } from "pg";
+import { requireDatabaseUrl } from "../env";
 
 type StartupState = {
   ready: boolean;
@@ -55,9 +56,8 @@ export function startupReadiness(): boolean | Promise<boolean> {
 
 /** Coalesce concurrent liveness probes without retaining a previous success. */
 export function databaseReadiness(): boolean | Promise<boolean> {
-  const connectionString = process.env.DATABASE_URL;
-  if (!connectionString) return false;
-  return (processState.rosterDatabaseCheck ??= queryProbe(connectionString, "SELECT 1")
+  return (processState.rosterDatabaseCheck ??= Promise.resolve()
+    .then(() => queryProbe(requireDatabaseUrl(), "SELECT 1"))
     .then(() => true, () => false)
     .finally(() => { processState.rosterDatabaseCheck = undefined; }));
 }

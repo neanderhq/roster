@@ -2,6 +2,7 @@ import { afterEach, expect, it, vi } from "vitest";
 import { GET as getDatabaseReadiness } from "@/app/api/db/route";
 import { GET as getHealth } from "@/app/api/health/route";
 import { GET as getStartupReadiness } from "@/app/ready/route";
+import { resetEnvCache } from "@/lib/env";
 
 const { connect, query, end, pool, clients } = vi.hoisted(() => ({
   connect: vi.fn().mockResolvedValue(undefined),
@@ -27,7 +28,10 @@ vi.mock("pg", async () => {
   };
 });
 
-afterEach(() => vi.unstubAllEnvs());
+afterEach(() => {
+  vi.unstubAllEnvs();
+  resetEnvCache();
+});
 
 it("keeps concurrent public probes off the application pool", async () => {
   vi.stubEnv("DATABASE_URL", "postgresql://localhost/roster");
@@ -66,4 +70,14 @@ it("keeps concurrent public probes off the application pool", async () => {
   expect(await interrupted.json()).toEqual({ status: "unavailable", database: "unavailable" });
   expect((await getDatabaseReadiness()).status).toBe(200);
   expect(pool).not.toHaveBeenCalled();
+});
+
+it("rejects invalid application database configuration before opening a connection", async () => {
+  vi.stubEnv("DATABASE_URL", "postgresql://localhost/roster");
+  vi.stubEnv("MAINTENANCE_MODE", "invalid");
+  const opened = connect.mock.calls.length;
+  const unavailable = await getDatabaseReadiness();
+  expect(unavailable.status).toBe(503);
+  expect(await unavailable.json()).toEqual({ status: "unavailable", database: "unavailable" });
+  expect(connect).toHaveBeenCalledTimes(opened);
 });
