@@ -54,7 +54,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
             <Link href={withParams("/calendar", params, { month: shiftMonth(month, -1) })} className={nav} aria-label="Previous month">
               ‹
             </Link>
-            <h2 className="min-w-40 text-center text-lg font-semibold" aria-live="polite">
+            <h2 className="min-w-40 text-center text-base font-semibold" aria-live="polite">
               {monthTitle(month)}
             </h2>
             <Link href={withParams("/calendar", params, { month: shiftMonth(month, 1) })} className={nav} aria-label="Next month">
@@ -106,7 +106,7 @@ function Grid({ view }: { view: CalendarView }) {
   const holidays = new Set(view.holidays);
   const shade = (day: IsoDate) => (holidays.has(day) ? "bg-status-pending-bg" : isWeekend(day) ? "bg-muted" : "");
   return (
-    <div role="region" aria-label={`Calendar for ${monthTitle(view.month)}`} tabIndex={0} className="relative hidden overflow-x-auto rounded-lg border sm:block">
+    <div role="region" aria-label={`Calendar for ${monthTitle(view.month)}`} tabIndex={0} className="relative hidden overflow-x-auto rounded-xl border sm:block">
       <table className="min-w-max table-fixed border-collapse text-sm">
         <caption className="sr-only">Approved leave in {monthTitle(view.month)}. Grey columns are weekends, amber columns are company holidays.</caption>
         <thead>

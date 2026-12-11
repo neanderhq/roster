@@ -10,7 +10,7 @@ export function InvitePanel({ userId, name, expires }: { userId: string; name: s
   const router = useRouter();
   const report = useActionResult();
   return (
-    <section aria-labelledby="invite-heading" className="flex max-w-xl flex-col gap-3 rounded-lg border p-4">
+    <section aria-labelledby="invite-heading" className="flex max-w-xl flex-col gap-3 rounded-xl border bg-card p-6">
       <h2 id="invite-heading" className="font-semibold">
         Invitation
       </h2>

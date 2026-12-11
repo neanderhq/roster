@@ -44,8 +44,8 @@ export function AccessPanel({
 
   if (deactivated) {
     return (
-      <section aria-labelledby="access-heading" className="flex max-w-xl flex-col gap-3 rounded-lg border p-4">
-        <h2 id="access-heading" className="font-semibold">
+      <section aria-labelledby="access-heading" className="flex max-w-xl flex-col gap-3 rounded-xl border bg-card p-6">
+        <h2 id="access-heading" className="text-base font-semibold">
           Access
         </h2>
         <p className="text-sm text-muted-foreground">{name} is deactivated and cannot sign in. Their history is kept.</p>
@@ -68,8 +68,8 @@ export function AccessPanel({
   }
 
   return (
-    <section aria-labelledby="access-heading" className="flex max-w-xl flex-col gap-3 rounded-lg border p-4">
-      <h2 id="access-heading" className="font-semibold">
+    <section aria-labelledby="access-heading" className="flex max-w-xl flex-col gap-3 rounded-xl border bg-card p-6">
+      <h2 id="access-heading" className="text-base font-semibold">
         Access
       </h2>
       <p className="text-sm text-muted-foreground">Deactivating blocks sign-in at once. Requests, balances and history stay.</p>

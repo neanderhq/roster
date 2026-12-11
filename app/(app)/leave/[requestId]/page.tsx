@@ -39,7 +39,7 @@ export default async function LeaveDetailPage({ params }: { params: Promise<{ re
       <PageHeader title={datesLabel} description={`${detail.employeeName} · ${plural(detail.workingDays, "working day")} · ${detail.startDate.slice(0, 4)}`} />
       <div className="flex max-w-2xl flex-col gap-8">
         <section aria-labelledby="summary-heading" className="flex flex-col gap-3">
-          <h2 id="summary-heading" className="text-lg font-semibold">
+          <h2 id="summary-heading" className="text-base font-semibold">
             Summary
           </h2>
           <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -92,7 +92,7 @@ export default async function LeaveDetailPage({ params }: { params: Promise<{ re
         </section>
 
         <section aria-labelledby="timeline-heading" className="flex flex-col gap-3">
-          <h2 id="timeline-heading" className="text-lg font-semibold">
+          <h2 id="timeline-heading" className="text-base font-semibold">
             Timeline
           </h2>
           <ol className="flex flex-col gap-3 border-l pl-4">

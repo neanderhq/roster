@@ -142,7 +142,7 @@ export function LeaveForm({
           }}
           disabled={{ before: toDate(today) }}
           modifiers={{ weekend: { dayOfWeek: [0, 6] }, holiday: holidays.map(toDate) }}
-          modifiersClassNames={{ weekend: "bg-muted text-muted-foreground", holiday: "bg-status-pending-bg text-status-pending-fg" }}
+          modifiersClassNames={{ weekend: "bg-muted text-[#6b6b6b] dark:text-muted-foreground", holiday: "bg-status-pending-bg text-status-pending-fg" }}
           className="rounded-lg border"
         />
         <p className="text-xs text-muted-foreground">Grey days are weekends and amber days are company holidays. You can select them, but they are not counted.</p>

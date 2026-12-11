@@ -29,7 +29,7 @@ export default async function DirectoryPersonPage({ params }: { params: Promise<
       />
       <div className="flex flex-col gap-8">
         <section aria-labelledby="work-heading" className="flex max-w-xl flex-col gap-3">
-          <h2 id="work-heading" className="text-lg font-semibold">
+          <h2 id="work-heading" className="text-base font-semibold">
             Work
           </h2>
           <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -60,7 +60,7 @@ export default async function DirectoryPersonPage({ params }: { params: Promise<
           </dl>
         </section>
         <section aria-labelledby="reports-heading" className="flex max-w-xl flex-col gap-3">
-          <h2 id="reports-heading" className="text-lg font-semibold">
+          <h2 id="reports-heading" className="text-base font-semibold">
             Direct reports
           </h2>
           {reports.length === 0 ? (
