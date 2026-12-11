@@ -38,39 +38,40 @@ export function SignInForm({ next, passwordReset, setupComplete, setupAvailable 
 
   return (
     <>
-      <h1 ref={title} id="sign-in" tabIndex={-1} className="text-2xl font-semibold tracking-tight">Sign in to Roster</h1>
-      {setupComplete && <p role="status" className="text-sm text-muted-foreground">
+      <h1 ref={title} id="sign-in" tabIndex={-1} className="auth-title">Welcome back</h1>
+      <p className="auth-description">Sign in to your Roster workspace.</p>
+      {setupComplete && <p role="status" className="auth-description">
         Your HR administrator account is ready. Sign in with your new password.
       </p>}
       {passwordReset ? (
-        <p role="status" className="text-sm text-muted-foreground">
+        <p role="status" className="auth-description">
           Your password was changed. Sign in with the new one.
         </p>
       ) : null}
-      <form onSubmit={onSubmit} className="flex flex-col gap-4" noValidate>
-        <div className="flex flex-col gap-2">
+      <form onSubmit={onSubmit} className="auth-form" noValidate>
+        <div className="auth-field">
           <Label htmlFor="email">Email</Label>
-          <Input id="email" name="email" type="email" autoComplete="username" required />
+          <Input id="email" name="email" type="email" autoComplete="username" required className="auth-input" />
         </div>
-        <div className="flex flex-col gap-2">
-          <Label htmlFor="password">Password</Label>
-          <Input id="password" name="password" type="password" autoComplete="current-password" required />
+        <div className="auth-field">
+          <div className="auth-label-row">
+            <Label htmlFor="password">Password</Label>
+            <Link href="/forgot-password" className="auth-inline-link">Forgot password?</Link>
+          </div>
+          <Input id="password" name="password" type="password" autoComplete="current-password" required className="auth-input" />
         </div>
         {error ? (
           <p role="alert" className="text-sm text-destructive">
             {error}
           </p>
         ) : null}
-        <Button type="submit" disabled={pending}>
+        <Button type="submit" disabled={pending} className="auth-submit">
           {pending ? "Signing in…" : "Sign in"}
         </Button>
       </form>
-      <Link href="/forgot-password" className="text-sm text-muted-foreground underline-offset-4 hover:underline">
-        Forgot password?
-      </Link>
-      {setupAvailable && <Link href="/setup" className="text-sm text-muted-foreground underline-offset-4 hover:underline">
-        Set up Roster
-      </Link>}
+      {setupAvailable && <div className="auth-alt">
+        <Button asChild variant="secondary"><Link href="/setup">Set up Roster</Link></Button>
+      </div>}
     </>
   );
 }

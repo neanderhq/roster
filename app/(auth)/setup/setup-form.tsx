@@ -48,36 +48,38 @@ export function SetupForm() {
   }
 
   return <>
-    <h1 ref={heading} tabIndex={-1} className="text-2xl font-semibold tracking-tight">
+    <h1 ref={heading} tabIndex={-1} className="auth-title">
       {code ? "Create your HR administrator account" : "Set up Roster"}
     </h1>
-    <p className="text-sm text-muted-foreground">
+    <p className="auth-description">
       {code ? "Enter the email that received the link and choose a password." : "Use the email address you published with in Neander."}
     </p>
-    <form onSubmit={submit} className="flex flex-col gap-4">
-      <div className="flex flex-col gap-2">
+    <form onSubmit={submit} className="auth-form">
+      <div className="auth-field">
         <Label htmlFor="publisher-email">Email</Label>
-        <Input id="publisher-email" name="email" type="email" autoComplete="email" maxLength={254} required />
+        <Input id="publisher-email" name="email" type="email" autoComplete="email" maxLength={254} required className="auth-input" />
       </div>
       {code && <>
-        <div className="flex flex-col gap-2">
+        <div className="auth-field">
           <Label htmlFor="publisher-name">Your name</Label>
-          <Input id="publisher-name" name="name" autoComplete="name" maxLength={120} required />
+          <Input id="publisher-name" name="name" autoComplete="name" maxLength={120} required className="auth-input" />
         </div>
-        <div className="flex flex-col gap-2">
+        <div className="auth-field">
           <Label htmlFor="publisher-password">Password</Label>
-          <Input id="publisher-password" name="password" type="password" autoComplete="new-password" minLength={12} maxLength={128} required />
+          <Input id="publisher-password" name="password" type="password" autoComplete="new-password" minLength={12} maxLength={128} required className="auth-input" />
         </div>
       </>}
       {message && <p ref={feedback} tabIndex={-1} role={message.error ? "alert" : "status"}
         className={message.error ? "text-sm text-destructive" : "text-sm text-muted-foreground"}>{message.text}</p>}
-      <Button type="submit" disabled={pending}>
+      <Button type="submit" disabled={pending} className="auth-submit">
         {pending ? "Working…" : code ? "Create account" : "Send sign-in link"}
       </Button>
-      {code && <Button type="button" variant="link" onClick={() => { setCode(""); setMessage(null); }}>
+    </form>
+    <div className="auth-alt">
+      {code && <Button type="button" variant="secondary" onClick={() => { setCode(""); setMessage(null); }}>
         Request a new sign-in link
       </Button>}
-    </form>
-    <Link href="/sign-in#sign-in" className="text-sm text-muted-foreground underline-offset-4 hover:underline">Back to sign in</Link>
+      <Button asChild variant={code ? "ghost" : "secondary"}><Link href="/sign-in#sign-in">Back to sign in</Link></Button>
+    </div>
   </>;
 }
