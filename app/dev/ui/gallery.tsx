@@ -97,7 +97,7 @@ export function Gallery() {
             </Button>
           </State>
           <State label="Hover and keyboard focus">
-            <p className="text-sm">Hover or Tab onto any control: focus shows a 2 px indigo ring.</p>
+            <p className="text-sm">Hover or Tab onto any control: focus shows a 2 px grey ring.</p>
           </State>
         </div>
       </Section>

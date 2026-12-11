@@ -16,7 +16,7 @@ export function BalanceCards({ year, cards, children }: { year: number; cards: C
             <button
               type="button"
               onClick={() => setOpen(true)}
-              className="flex h-full w-full flex-col gap-1 rounded-lg border p-4 text-left hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2"
+              className="flex h-full w-full flex-col gap-1 rounded-xl border bg-card p-6 text-left hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2"
             >
               <span className="text-sm text-muted-foreground">{card.label}</span>
               <span className={card.large ? "text-4xl font-semibold tabular-nums" : "text-2xl font-semibold tabular-nums"}>{card.value}</span>

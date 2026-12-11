@@ -83,7 +83,7 @@ export default async function AuditPage({ searchParams }: { searchParams: Promis
     <>
       <PageHeader title="Audit log" description="Who changed what, newest first. Only the fields that changed are shown." />
       <div className="flex flex-col gap-4">
-        <form method="get" action="/admin/audit" className="grid gap-3 rounded-lg border p-4 sm:grid-cols-2 xl:grid-cols-6" aria-label="Filter the audit log">
+        <form method="get" action="/admin/audit" className="grid gap-4 rounded-xl border bg-card p-6 sm:grid-cols-2 xl:grid-cols-6" aria-label="Filter the audit log">
           <label className="flex flex-col gap-1 text-sm">
             Who
             <select name="actor" defaultValue={filter.actorId ?? ""} className={field}>

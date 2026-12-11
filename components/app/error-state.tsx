@@ -12,7 +12,7 @@ export function ErrorState({
   onRetry?: () => void;
 }) {
   return (
-    <div role="alert" className="flex flex-col items-center gap-2 rounded-lg border p-10 text-center">
+    <div role="alert" className="flex flex-col items-center gap-2 rounded-xl border p-10 text-center">
       <p className="font-medium">{title}</p>
       <p className="max-w-prose text-sm text-muted-foreground">{description}</p>
       {onRetry ? (

@@ -96,7 +96,7 @@ export default async function CompanyLeavePage({ searchParams }: { searchParams:
         }
       />
       <div className="flex flex-col gap-4">
-        <form method="get" action="/admin/leave" className="flex flex-col gap-3 rounded-lg border p-4" aria-label="Filter requests">
+        <form method="get" action="/admin/leave" className="flex flex-col gap-4 rounded-xl border bg-card p-6" aria-label="Filter requests">
           <fieldset className="flex flex-wrap items-center gap-x-4 gap-y-6 sm:gap-y-2">
             <legend className="mb-1 text-sm font-medium">Status</legend>
             {REQUEST_STATUSES.map((status) => (
@@ -159,7 +159,7 @@ export default async function CompanyLeavePage({ searchParams }: { searchParams:
           </div>
         </form>
 
-        <dl aria-label="Totals for this filter" className="flex flex-wrap gap-x-6 gap-y-2 rounded-lg bg-muted/50 p-4 text-sm">
+        <dl aria-label="Totals for this filter" className="flex flex-wrap gap-x-6 gap-y-2 rounded-xl bg-muted/50 p-6 text-sm">
           <div>
             <dt className="text-muted-foreground">Requests</dt>
             <dd className="text-lg font-semibold tabular-nums">{totals.count}</dd>

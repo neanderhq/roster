@@ -45,7 +45,7 @@ export default async function EmailAdminPage() {
         action={<RetryAll count={rows.filter((row) => row.status === "failed" && row.retryable).length} />}
       />
       <div className="flex flex-col gap-6">
-        <dl aria-label="Emails by status" className="flex flex-wrap gap-x-8 gap-y-2 rounded-lg bg-muted/50 p-4 text-sm">
+        <dl aria-label="Emails by status" className="flex flex-wrap gap-x-8 gap-y-2 rounded-xl bg-muted/50 p-6 text-sm">
           {(Object.keys(LABELS) as Array<keyof typeof LABELS>).map((status) => (
             <div key={status}>
               <dt className="text-muted-foreground">{LABELS[status]}</dt>

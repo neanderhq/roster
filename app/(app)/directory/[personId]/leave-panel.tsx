@@ -8,7 +8,7 @@ import type { LeaveListRow } from "@/features/leave/queries";
 export function LeavePanel({ balance, recent }: { balance: BalanceView | null; recent: LeaveListRow[] }) {
   return (
     <section aria-labelledby="leave-heading" className="flex max-w-xl flex-col gap-3">
-      <h2 id="leave-heading" className="text-lg font-semibold">
+      <h2 id="leave-heading" className="text-base font-semibold">
         Leave
       </h2>
       {balance ? (

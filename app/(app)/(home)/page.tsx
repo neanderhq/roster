@@ -20,7 +20,7 @@ function Section({ title, children }: { title: string; children: React.ReactNode
   const id = `${title.toLowerCase().replace(/[^a-z]+/g, "-")}-heading`;
   return (
     <section aria-labelledby={id} className="flex flex-col gap-3">
-      <h2 id={id} className="text-lg font-semibold">
+      <h2 id={id} className="text-base font-semibold">
         {title}
       </h2>
       {children}

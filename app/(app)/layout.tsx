@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
+import { Brand } from "@/components/app/brand";
 import { MobileMenu } from "@/components/app/mobile-menu";
 import { NavLinks } from "@/components/app/nav-links";
 import { SkipLink } from "@/components/app/skip-link";
@@ -17,16 +18,16 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
   return (
     <div className="flex min-h-dvh">
       <SkipLink />
-      <aside className="hidden w-60 shrink-0 flex-col gap-6 border-r p-4 lg:flex">
-        <Link href="/" className="px-3 text-lg font-semibold tracking-tight">
-          Roster
+      <aside className="hidden w-60 shrink-0 flex-col gap-4 border-r px-4 pb-4 lg:flex">
+        <Link href="/" className="-mx-4 flex h-14 shrink-0 items-center border-b px-6">
+          <Brand />
         </Link>
         <NavLinks sections={sections} badges={badges} />
       </aside>
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex h-14 items-center gap-2 border-b px-4">
+        <header className="flex h-14 items-center gap-2 border-b px-4 sm:px-6">
           <MobileMenu sections={sections} badges={badges} />
-          <span className="font-semibold lg:hidden">Roster</span>
+          <Brand className="lg:hidden" />
           <div className="ml-auto">
             <UserMenu name={viewer.name} email={viewer.email} roleLabel={ROLE_LABELS[viewer.role]} />
           </div>

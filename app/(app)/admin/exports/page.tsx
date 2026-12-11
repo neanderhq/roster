@@ -24,8 +24,8 @@ export default async function ExportsPage() {
     <>
       <PageHeader title="Exports" description="CSV files for spreadsheets. The last row is a TOTAL that matches the screen it comes from." />
       <div className="flex flex-col gap-6">
-        <section aria-labelledby="export-requests" className="flex flex-col gap-3 rounded-lg border p-4">
-          <h2 id="export-requests" className="text-lg font-semibold">
+        <section aria-labelledby="export-requests" className="flex flex-col gap-3 rounded-xl border bg-card p-6">
+          <h2 id="export-requests" className="text-base font-semibold">
             Leave requests
           </h2>
           <p className="text-sm text-muted-foreground">Every request that matches the filters, with its days, status and who decided it.</p>
@@ -77,8 +77,8 @@ export default async function ExportsPage() {
           </form>
         </section>
 
-        <section aria-labelledby="export-balances" className="flex flex-col gap-3 rounded-lg border p-4">
-          <h2 id="export-balances" className="text-lg font-semibold">
+        <section aria-labelledby="export-balances" className="flex flex-col gap-3 rounded-xl border bg-card p-6">
+          <h2 id="export-balances" className="text-base font-semibold">
             Balances
           </h2>
           <p className="text-sm text-muted-foreground">Allowance, opening balance, adjustments, taken, upcoming and pending days, and what is available, for everyone.</p>
@@ -99,8 +99,8 @@ export default async function ExportsPage() {
           </form>
         </section>
 
-        <section aria-labelledby="export-business" className="flex flex-col gap-3 rounded-lg border p-4">
-          <h2 id="export-business" className="text-lg font-semibold">
+        <section aria-labelledby="export-business" className="flex flex-col gap-3 rounded-xl border bg-card p-6">
+          <h2 id="export-business" className="text-base font-semibold">
             Download full business export
           </h2>
           <p className="text-sm text-muted-foreground">

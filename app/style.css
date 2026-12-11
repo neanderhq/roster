@@ -4,31 +4,33 @@
 @custom-variant dark (@media (prefers-color-scheme: dark));
 
 /*
- * Design tokens. One neutral palette, one accent (indigo 600), status colours that are
- * always paired with a text label. Spacing uses Tailwind's 4 px scale; the type scale
- * is 12 / 14 / 16 / 20 / 24 / 30 (text-xs, sm, base, xl, 2xl, 3xl).
+ * Design tokens: the Neander template family spec (stock shadcn neutral). Near-black
+ * primary, neutral greys, status colours always paired with a text label. Indigo, the
+ * product colour, appears only in the logo mark (--brand). Spacing uses Tailwind's 4 px
+ * scale; type is 12/16 small, 14/20 body, 16/24 section title, 24/32 page title.
  */
 :root {
-  --radius: 0.5rem; /* 8 px */
+  --radius: 0.625rem; /* 10 px: buttons and inputs 8, cards 14, dialogs 16 */
 
-  --background: #fafafa;
-  --foreground: #18181b;
+  --background: #ffffff;
+  --foreground: #171717;
   --surface: #ffffff;
-  --surface-foreground: #18181b;
-  --muted: #f4f4f5;
-  --muted-foreground: #52525b; /* >= 4.5:1 on background, surface and muted */
-  --border: #d4d4d8;
-  --input: #a1a1aa; /* form-control borders need 3:1 against the surface */
-  --ring: #4f46e5;
+  --surface-foreground: #171717;
+  --muted: #f5f5f5;
+  --muted-foreground: #737373;
+  --border: #e5e5e5;
+  --input: #e5e5e5;
+  --ring: #a3a3a3;
 
-  --accent-brand: #4f46e5; /* indigo 600 */
-  --primary: #4f46e5;
+  --brand: #4f46e5; /* indigo 600, logo mark only */
+  --brand-foreground: #ffffff;
+  --primary: #171717;
   --primary-foreground: #ffffff;
-  --secondary: #f4f4f5;
-  --secondary-foreground: #18181b;
-  --accent: #eef2ff; /* hover surface */
-  --accent-foreground: #3730a3;
-  --destructive: #b91c1c;
+  --secondary: #f5f5f5;
+  --secondary-foreground: #171717;
+  --accent: #f5f5f5; /* hover and current-item surface */
+  --accent-foreground: #171717;
+  --destructive: #dc2626;
   --destructive-foreground: #ffffff;
 
   --card: var(--surface);
@@ -42,31 +44,32 @@
   --status-approved-fg: #14532d;
   --status-rejected-bg: #fee2e2;
   --status-rejected-fg: #7f1d1d;
-  --status-neutral-bg: #f4f4f5;
-  --status-neutral-fg: #3f3f46;
+  --status-neutral-bg: #f5f5f5;
+  --status-neutral-fg: #404040;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #09090b;
+    --background: #0a0a0a;
     --foreground: #fafafa;
-    --surface: #18181b;
+    --surface: #171717;
     --surface-foreground: #fafafa;
-    --muted: #27272a;
-    --muted-foreground: #a1a1aa;
-    --border: #3f3f46;
-    --input: #71717a;
-    --ring: #818cf8;
+    --muted: #262626;
+    --muted-foreground: #a3a3a3;
+    --border: #2e2e2e;
+    --input: #404040;
+    --ring: #737373;
 
-    --accent-brand: #818cf8;
-    --primary: #6366f1;
-    --primary-foreground: #ffffff;
-    --secondary: #27272a;
+    --brand: #6366f1;
+    --brand-foreground: #ffffff;
+    --primary: #e5e5e5;
+    --primary-foreground: #171717;
+    --secondary: #262626;
     --secondary-foreground: #fafafa;
-    --accent: #1e1b4b;
-    --accent-foreground: #c7d2fe;
+    --accent: #262626;
+    --accent-foreground: #fafafa;
     --destructive: #ef4444;
-    --destructive-foreground: #18181b;
+    --destructive-foreground: #171717;
 
     --status-pending-bg: #422006;
     --status-pending-fg: #fde68a;
@@ -74,8 +77,8 @@
     --status-approved-fg: #bbf7d0;
     --status-rejected-bg: #450a0a;
     --status-rejected-fg: #fecaca;
-    --status-neutral-bg: #27272a;
-    --status-neutral-fg: #d4d4d8;
+    --status-neutral-bg: #262626;
+    --status-neutral-fg: #d4d4d4;
   }
 }
 
@@ -90,6 +93,8 @@
   --color-card-foreground: var(--card-foreground);
   --color-popover: var(--popover);
   --color-popover-foreground: var(--popover-foreground);
+  --color-brand: var(--brand);
+  --color-brand-foreground: var(--brand-foreground);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
   --color-secondary: var(--secondary);
@@ -254,10 +259,11 @@
 .auth-footer {
   text-align: center;
   font-size: 12px;
-  color: var(--muted-foreground);
+  color: #6b6b6b; /* #737373 is 4.35:1 on the grey page; this keeps 4.5:1 */
 }
 @media (prefers-color-scheme: dark) {
   .auth-page { background: var(--background); }
+  .auth-footer { color: var(--muted-foreground); }
   .auth-input { background: var(--card); }
   .auth-submit { background: var(--foreground); color: var(--background); }
   .auth-submit:hover { background: #d4d4d8; }

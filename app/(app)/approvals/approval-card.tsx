@@ -76,7 +76,7 @@ export function ApprovalCard({ row }: { row: QueueRow }) {
 
   return (
     <li>
-      <article aria-label={`Leave request from ${row.employeeName}`} className="flex flex-col gap-3 rounded-lg border p-4">
+      <article aria-label={`Leave request from ${row.employeeName}`} className="flex flex-col gap-3 rounded-xl border bg-card p-6">
         <div className="flex flex-wrap items-start gap-3">
           <span aria-hidden className="flex size-10 shrink-0 items-center justify-center rounded-full bg-muted text-sm font-medium">
             {initials(row.employeeName)}
