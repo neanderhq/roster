@@ -30,20 +30,20 @@ export function ForgotPasswordForm() {
 
   return (
     <>
-      <h1 className="text-2xl font-semibold tracking-tight">Forgot your password?</h1>
-      <form onSubmit={onSubmit} className="flex flex-col gap-4" noValidate>
-        <div className="flex flex-col gap-2">
+      <h1 className="auth-title">Forgot your password?</h1>
+      <form onSubmit={onSubmit} className="auth-form" noValidate>
+        <div className="auth-field">
           <Label htmlFor="email">Email</Label>
-          <Input id="email" name="email" type="email" autoComplete="username" required />
+          <Input id="email" name="email" type="email" autoComplete="username" required className="auth-input" />
         </div>
         {message ? <p role="status" className="text-sm">{message}</p> : null}
-        <Button type="submit" disabled={pending}>
+        <Button type="submit" disabled={pending} className="auth-submit">
           {pending ? "Sending…" : "Send reset link"}
         </Button>
       </form>
-      <Link href="/sign-in" className="text-sm text-muted-foreground underline-offset-4 hover:underline">
-        Back to sign in
-      </Link>
+      <div className="auth-alt">
+        <Button asChild variant="secondary"><Link href="/sign-in">Back to sign in</Link></Button>
+      </div>
     </>
   );
 }

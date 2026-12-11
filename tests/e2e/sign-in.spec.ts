@@ -18,7 +18,7 @@ async function signIn(page: import("@playwright/test").Page, email: string, pass
 test("an anonymous visit to / redirects to sign-in", async ({ page }) => {
   await page.goto("/");
   await expect(page).toHaveURL(/\/sign-in$/);
-  await expect(page.getByRole("heading", { name: "Sign in to Roster" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Welcome back" })).toBeVisible();
 });
 
 test("a wrong password shows the generic message", async ({ page }) => {

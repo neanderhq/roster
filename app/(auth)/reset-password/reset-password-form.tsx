@@ -40,25 +40,25 @@ export function ResetPasswordForm({ token }: { token: string | null }) {
 
   return (
     <>
-      <h1 className="text-2xl font-semibold tracking-tight">Choose a new password</h1>
-      <form onSubmit={onSubmit} className="flex flex-col gap-4" noValidate>
-        <div className="flex flex-col gap-2">
+      <h1 className="auth-title">Choose a new password</h1>
+      <form onSubmit={onSubmit} className="auth-form" noValidate>
+        <div className="auth-field">
           <Label htmlFor="password">New password</Label>
-          <Input id="password" name="password" type="password" autoComplete="new-password" required />
+          <Input id="password" name="password" type="password" autoComplete="new-password" required className="auth-input" />
           <p className="text-xs text-muted-foreground">12 to 128 characters.</p>
         </div>
-        <div className="flex flex-col gap-2">
+        <div className="auth-field">
           <Label htmlFor="confirmation">Confirm password</Label>
-          <Input id="confirmation" name="confirmation" type="password" autoComplete="new-password" required />
+          <Input id="confirmation" name="confirmation" type="password" autoComplete="new-password" required className="auth-input" />
         </div>
         {error ? <p role="alert" className="text-sm text-destructive">{error}</p> : null}
-        <Button type="submit" disabled={pending || !token}>
+        <Button type="submit" disabled={pending || !token} className="auth-submit">
           {pending ? "Saving…" : "Change password"}
         </Button>
       </form>
-      <Link href="/forgot-password" className="text-sm text-muted-foreground underline-offset-4 hover:underline">
-        Request a new link
-      </Link>
+      <div className="auth-alt">
+        <Button asChild variant="secondary"><Link href="/forgot-password">Request a new link</Link></Button>
+      </div>
     </>
   );
 }

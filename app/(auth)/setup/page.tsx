@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Button } from "@/components/ui/button";
 import { publisherSetupAvailable } from "@/lib/auth/publisher-admin";
 import { SetupForm } from "./setup-form";
 
@@ -9,10 +10,12 @@ export default async function SetupPage() {
   const available = await publisherSetupAvailable().catch(() => null);
   if (available) return <SetupForm />;
   return <>
-    <h1 className="text-2xl font-semibold tracking-tight">Set up Roster</h1>
-    <p className="text-sm text-muted-foreground">
+    <h1 className="auth-title">Set up Roster</h1>
+    <p className="auth-description">
       {available === null ? "Roster setup is temporarily unavailable." : "This workspace already has an HR administrator."}
     </p>
-    <Link href="/sign-in" className="text-sm underline">Sign in</Link>
+    <div className="auth-alt">
+      <Button asChild variant="secondary"><Link href="/sign-in">Sign in</Link></Button>
+    </div>
   </>;
 }
