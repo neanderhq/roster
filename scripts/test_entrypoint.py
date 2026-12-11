@@ -12,14 +12,15 @@ class StarterEntrypointTests(unittest.TestCase):
         value = "$(touch /tmp/neander-entrypoint-executed) equals= quote'\" # dollar$"
         with tempfile.TemporaryDirectory() as tmp:
             bundle = Path(tmp) / "environment"
-            bundle.write_text(f"JOBS_SECRET={value}\n")
+            publisher_url = "https://fixture.example.test/cloud/auth/first-publisher"
+            bundle.write_text(f"JOBS_SECRET={value}\nNEANDER_AUTH_FIRST_PUBLISHER_URL={publisher_url}\n")
             bundle.chmod(0o644)  # Fake sentinel readable by each non-root image user.
-            command = ["node", "-e", "if(require('fs').existsSync('/tmp/neander-entrypoint-executed'))process.exit(2);process.stdout.write(process.env.JOBS_SECRET)"]
+            command = ["node", "-e", "if(require('fs').existsSync('/tmp/neander-entrypoint-executed'))process.exit(2);process.stdout.write([process.env.JOBS_SECRET,process.env.NEANDER_AUTH_FIRST_PUBLISHER_URL].join('\\n'))"]
             result = subprocess.run([
                 "docker", "run", "--rm", "-v", f"{bundle}:/run/secrets/neander_environment:ro",
                 os.environ.get('NEANDER_TEMPLATE_IMAGE', 'neander-app-starter:ci'), *command,
             ], capture_output=True, text=True, timeout=30, check=True)
-            self.assertEqual(result.stdout, value)
+            self.assertEqual(result.stdout, f"{value}\n{publisher_url}")
 
     def test_unknown_key_is_refused(self):
         with tempfile.TemporaryDirectory() as tmp:

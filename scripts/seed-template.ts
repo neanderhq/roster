@@ -50,6 +50,10 @@ async function main() {
   const client = new Client({ connectionString: requireDatabaseUrl() });
   await client.connect();
   try {
+    if (process.argv.includes("--initial-publish")) {
+      await client.query('SELECT id FROM "user" LIMIT 0');
+      return;
+    }
     const created = await initializeTemplate(client, process.env.DEMO_PASSWORD ?? "");
     console.log(created ? "Fictional Roster workspace initialized" : "Workspace already initialized; existing data preserved");
   } finally { await client.end(); }

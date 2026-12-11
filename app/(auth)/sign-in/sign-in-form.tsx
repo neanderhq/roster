@@ -1,16 +1,22 @@
 "use client";
 
 import Link from "next/link";
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { authClient } from "@/lib/auth/client";
 import { safeNextPath } from "@/lib/auth/next-path";
 
-export function SignInForm({ next, passwordReset }: { next?: string; passwordReset: boolean }) {
+export function SignInForm({ next, passwordReset, setupComplete, setupAvailable }: {
+  next?: string; passwordReset: boolean; setupComplete: boolean; setupAvailable: boolean;
+}) {
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
+  const title = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (setupComplete || location.hash === "#sign-in") title.current?.focus();
+  }, [setupComplete]);
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -32,7 +38,10 @@ export function SignInForm({ next, passwordReset }: { next?: string; passwordRes
 
   return (
     <>
-      <h1 className="text-2xl font-semibold tracking-tight">Sign in to Roster</h1>
+      <h1 ref={title} id="sign-in" tabIndex={-1} className="text-2xl font-semibold tracking-tight">Sign in to Roster</h1>
+      {setupComplete && <p role="status" className="text-sm text-muted-foreground">
+        Your HR administrator account is ready. Sign in with your new password.
+      </p>}
       {passwordReset ? (
         <p role="status" className="text-sm text-muted-foreground">
           Your password was changed. Sign in with the new one.
@@ -59,6 +68,9 @@ export function SignInForm({ next, passwordReset }: { next?: string; passwordRes
       <Link href="/forgot-password" className="text-sm text-muted-foreground underline-offset-4 hover:underline">
         Forgot password?
       </Link>
+      {setupAvailable && <Link href="/setup" className="text-sm text-muted-foreground underline-offset-4 hover:underline">
+        Set up Roster
+      </Link>}
     </>
   );
 }

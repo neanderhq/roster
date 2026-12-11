@@ -17,24 +17,17 @@ native scheduling and an app-owned outbox callback function. Neander supplies
 the origin, sender, runtime credentials, function ARN and generated secrets;
 no standalone provider account or cloud deployment script is required.
 
-Versioned migrations run before the release, never during web startup. The
-initializer runs once with the generated `DEMO_PASSWORD` and creates **Northstar
-Studio**, a fictional 100-person company with six departments, holidays,
-allowances and three illustrative leave requests. Use the project's generated
-password with these fictional personas:
+Versioned migrations run before startup. Publish in Neander, open the app and
+choose **Set up Roster**. Enter the email you published with and follow the
+sign-in link to create the first HR administrator. Sign in to configure leave
+rules and invite your staff.
 
-| Email | Role |
-| --- | --- |
-| `hana@roster.test` | HR administrator |
-| `mia@roster.test` | Manager |
-| `ana@roster.test` | Employee |
-
-The generated password is private project configuration; never put it in source,
-logs, screenshots or public documentation. These `.test` addresses cannot receive
-mail. Change fictional records or invite real colleagues through HR when ready.
-`pnpm template:seed` takes a transaction lock and records completion; repeating it
-preserves later names, roles, statuses, company settings and password changes.
-It refuses an uninitialized installation containing existing accounts.
+For an explicit fictional development workspace, set a local `DEMO_PASSWORD`
+and run `pnpm template:seed` on a disposable database. This adds **Northstar
+Studio** and fictional accounts such as `hana@roster.test` (HR),
+`mia@roster.test` (manager) and `ana@roster.test` (employee). Reruns preserve
+later changes. A new published workspace starts with its verified publisher
+and staff invited through the app.
 
 Template preparation and gallery assets do not prove catalog registration or
 managed runtime availability. Read [the limits](docs/TEMPLATE.md#qualification-limits)
@@ -76,9 +69,13 @@ NEANDER_TEMPLATE_IMAGE=roster-template:local pnpm test:e2e
 NEANDER_TEMPLATE_IMAGE=roster-template:local pnpm test:acceptance
 ```
 
-`pnpm test:template` uses `NEANDER_TEMPLATE_IMAGE`, the disposable seeded
-`DATABASE_URL` and its generated `DEMO_PASSWORD`. It exercises real sign-in,
+`pnpm test:template` uses `NEANDER_TEMPLATE_IMAGE` and a disposable `DATABASE_URL`.
+It explicitly creates fictional data on an empty test database and exercises sign-in,
 populated pages and a settings edit surviving initialization retry and restart.
+After `pnpm build`, `pnpm test:publisher` exercises the email-link setup with an
+isolated Firebase emulator and an empty loopback PostgreSQL database provided in
+`TEST_PUBLISHER_DATABASE_URL` and named `roster_publisher_*`. `--sample` also checks
+that an existing sample administrator retains access.
 See [test coverage](docs/testing.md) and [the template contract](docs/TEMPLATE.md).
 All fixtures are fictional; never point these commands at a customer database.
 

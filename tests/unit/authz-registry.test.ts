@@ -24,6 +24,7 @@ export const ALLOWED: Record<string, string> = {
   "app/api/db/route.ts": "public readiness probe",
   "app/ready/route.ts": "public Cloud Run startup probe",
   "app/api/auth/[...all]/route.ts": "Better Auth handler, which authenticates itself",
+  "app/api/publisher-setup/route.ts": "first admin only: same-origin request and verified publisher email link",
   "app/api/jobs/outbox/route.ts": "bearer JOBS_SECRET",
   "app/api/test/mailbox/route.ts": "E2E only: 404 unless the fixed-clock test gate is on",
   "app/sign-out/route.ts": "ends the caller's own session; works for any cookie, with an origin check",

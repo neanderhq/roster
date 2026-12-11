@@ -16,8 +16,8 @@ pinned Alpine build stage. It installs distro updates, certificates and native
 libraries and runs as UID 1000 without a shipped Node package manager.
 
 The shared verifier installs, runs `pnpm verify`, executes the existing database
-suite, builds the recipe, runs normal versioned migrations, initializes fictional
-data and runs `pnpm test:template` against its exact image. Gallery captures use
+suite, builds the recipe and runs normal versioned migrations. `pnpm test:template`
+explicitly initializes fictional data in the disposable test database and tests its exact image. Gallery captures use
 `ROSTER_CAPTURE_TEMPLATE=1` only against the same isolated generated-password
 workspace. The cover shows the HR dashboard, followed by directory and calendar.
 Never include a sign-in password, invite token or live personnel record in a capture.
