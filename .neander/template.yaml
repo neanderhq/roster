@@ -10,7 +10,7 @@ description: |
   Configure allowances and holidays, import staff from CSV, reconcile balances,
   and export or restore business data.
 
-  Start with a fictional 100-person company and three role-based sign-ins.
+  Set up the first HR administrator with the email used to publish in Neander.
   Email uses Neander-managed SES with an authenticated scheduled outbox retry.
   Real delivery and scheduling require provisioned managed bindings; local fixtures
   demonstrate application behavior only.
@@ -24,7 +24,7 @@ features:
   - Business-data export and recovery
 included:
   - Next.js application and PostgreSQL migrations
-  - Fictional 100-person company with generated sign-in password
+  - Verified publisher setup and optional fictional company for development
   - HR, manager and employee workflows
   - Native email sender and scheduled outbox handler
   - Automated production, browser and acceptance tests
@@ -38,4 +38,4 @@ commands:
   test: [pnpm, test:template-db]
   verify: [pnpm, test:template]
 seed:
-  command: [pnpm, template:seed]
+  command: [pnpm, template:seed, --initial-publish]

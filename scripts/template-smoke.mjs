@@ -1,15 +1,15 @@
 // Exercise the shared verifier's exact image and already initialized disposable database.
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { randomUUID } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import { mkdirSync } from 'node:fs';
 import { chromium } from '@playwright/test';
 import { Client } from 'pg';
 import { freePort, waitReady } from './test-server.mjs';
 const image = process.env.NEANDER_TEMPLATE_IMAGE;
 const database = process.env.DATABASE_URL;
-const password = process.env.DEMO_PASSWORD;
-assert.ok(image && database && password, 'Built image, disposable DATABASE_URL and generated DEMO_PASSWORD are required');
+const password = process.env.DEMO_PASSWORD || randomBytes(32).toString('base64url');
+assert.ok(image && database, 'Built image and disposable DATABASE_URL are required');
 if (process.env.NEANDER_TEMPLATE_IMAGES) assert.equal(JSON.parse(process.env.NEANDER_TEMPLATE_IMAGES).web, image);
 const name = `roster-template-${randomUUID()}`, port = await freePort(), origin = `http://127.0.0.1:${port}`;
 const containerDatabase = new URL(database);
@@ -19,6 +19,10 @@ let browser;
 const db = new Client({ connectionString: database });
 try {
   await db.connect();
+  if ((await db.query('SELECT 1 FROM "user" LIMIT 1')).rowCount === 0) {
+    const seed = spawnSync('pnpm', ['template:seed'], { stdio: 'inherit', env: { ...process.env, DEMO_PASSWORD: password } });
+    assert.equal(seed.status, 0, 'The verifier seeds an explicit fictional fixture only on an empty test database');
+  }
   assert.equal((await db.query('SELECT count(*)::int AS n FROM staff')).rows[0].n, 100);
   assert.equal((await db.query('SELECT count(*)::int AS n FROM leave_requests')).rows[0].n, 3);
   execFileSync('docker', ['run', '--detach', '--name', name, ...network,
@@ -79,7 +83,7 @@ try {
   await page.getByLabel('Company name', { exact: true }).fill(changed);
   await page.getByRole('button', { name: 'Save settings', exact: true }).click();
   await page.getByText('Settings saved', { exact: true }).waitFor();
-  const seed = spawnSync('pnpm', ['template:seed'], { stdio: 'inherit', env: process.env });
+  const seed = spawnSync('pnpm', ['template:seed'], { stdio: 'inherit', env: { ...process.env, DEMO_PASSWORD: password } });
   assert.equal(seed.status, 0);
   execFileSync('docker', ['restart', name], { stdio: 'pipe' });
   await waitReady(origin); await page.reload();

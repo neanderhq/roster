@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
 import { writeFile } from 'node:fs/promises';
 import { setTimeout as pause } from 'node:timers/promises';
 
@@ -59,12 +60,37 @@ const ready = await app('/ready');
 assert.equal(await ready.text(), '');
 assert.equal(ready.headers.has('set-cookie'), false);
 
-const password = process.env.NEANDER_CERTIFICATION_DEMO_PASSWORD;
-assert.ok(password, 'Require the disposable HR credential');
+const password = `Roster-${randomUUID()}`;
 const database = await (await app('/api/db')).json();
 assert.equal(database.database, 'connected');
+const seen = new Set((await mailbox('/messages'))['hydra:member'].map(message => message.id));
+await app('/api/publisher-setup', { method: 'POST', body: { action: 'send-link', email: inbox } });
+const deadline = Date.now() + 150_000;
+let code;
+while (!code && Date.now() < deadline) {
+  for (const listed of (await mailbox('/messages'))['hydra:member']) {
+    if (seen.has(listed.id)) continue;
+    const message = await mailbox(`/messages/${encodeURIComponent(listed.id)}`);
+    seen.add(listed.id);
+    if (!message.to.some(item => item.address === inbox)) continue;
+    for (const raw of message.text?.match(/https:\/\/[^\s<>]+/g) || []) {
+      const url = URL.parse(raw);
+      const link = url && URL.parse(url.searchParams.get('link') ?? raw);
+      const next = link && URL.parse(link.searchParams.get('continueUrl') ?? '');
+      if (next?.origin !== origin.origin || next.pathname !== '/setup') continue;
+      code = link.searchParams.get('oobCode');
+      if (code) break;
+    }
+    if (code) break;
+  }
+  if (!code) await pause(3_000);
+}
+assert.ok(code, 'The verified publisher receives the staging sign-in link');
+await app('/api/publisher-setup', { status: 201, method: 'POST', body: {
+  name: 'Fictional Roster HR administrator', email: inbox, password, code,
+} });
 cookie = session(await app('/api/auth/sign-in/email', {
-  method: 'POST', body: { email: 'hana@roster.test', password },
+  method: 'POST', body: { email: inbox, password },
 }));
 const identity = await (await app('/api/auth/get-session')).json();
 assert.ok(identity?.user?.id);
@@ -84,6 +110,7 @@ try {
 }
 
 await writeFile(process.argv[2], JSON.stringify({
+  auth: { status: 'passed', reference: `member:${identity.user.id}` },
   database: { status: 'passed', reference: `outbox-row:${deliveryId}` },
   email: { status: 'passed', reference: `message:${messageId}` },
   scheduling: { status: 'passed', reference: `scheduled-email:${deliveryId}` },

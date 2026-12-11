@@ -245,6 +245,22 @@ async function throttled(ip: string): Promise<boolean> {
   });
 }
 
+export async function activateStaffPassword(tx: Tx, staffId: string, passwordHash: string, now: Date) {
+  await tx.insert(account).values({
+    id: crypto.randomUUID(),
+    accountId: staffId,
+    providerId: "credential",
+    userId: staffId,
+    password: passwordHash,
+    createdAt: now,
+    updatedAt: now,
+  });
+  await tx.update(user).set({ emailVerified: true, updatedAt: now }).where(eq(user.id, staffId));
+  await tx.update(staff)
+    .set({ status: "active", activatedAt: now, version: sql`${staff.version} + 1` })
+    .where(eq(staff.userId, staffId));
+}
+
 /**
  * Sets the password and activates the account. The caller signs the person in afterwards
  * (through Better Auth, so the cookie is set) using the returned email.
@@ -290,20 +306,7 @@ export async function acceptInvitation({
     const row = locked.rows[0];
     const now = getClock().now();
     if (!isUsable(row, now)) return null;
-    await tx.insert(account).values({
-      id: crypto.randomUUID(),
-      accountId: row.staff_id,
-      providerId: "credential",
-      userId: row.staff_id,
-      password: passwordHash,
-      createdAt: now,
-      updatedAt: now,
-    });
-    await tx.update(user).set({ emailVerified: true, updatedAt: now }).where(eq(user.id, row.staff_id));
-    await tx
-      .update(staff)
-      .set({ status: "active", activatedAt: now, version: sql`${staff.version} + 1` })
-      .where(eq(staff.userId, row.staff_id));
+    await activateStaffPassword(tx, row.staff_id, passwordHash, now);
     await tx.update(invitations).set({ acceptedAt: now }).where(eq(invitations.id, row.id));
     await writeAudit(tx, {
       actorId: row.staff_id,
