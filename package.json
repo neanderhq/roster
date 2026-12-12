@@ -40,7 +40,7 @@
   },
   "dependencies": {
     "@aws-sdk/client-scheduler": "3.1183.0",
-    "@aws-sdk/client-sesv2": "3.1183.0",
+    "@aws-sdk/client-sesv2": "3.1186.0",
     "@hookform/resolvers": "7.0.9",
     "@react-email/components": "1.0.12",
     "@tailwindcss/postcss": "4.3.5",
