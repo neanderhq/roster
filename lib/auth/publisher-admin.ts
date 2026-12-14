@@ -63,13 +63,14 @@ export async function claimPublisherAdmin(input: Record<string, unknown>, ip: st
     throw new PublisherSetupError("Open the sign-in link sent to your email.", 401);
   }
   await reserveSetupAttempt(ip, "claim");
+  if (!await publisherSetupAvailable()) throw alreadySetUp();
   const context = await getAuth().$context;
   const passwordHash = await context.password.hash(password.data);
+  await verifyPublisher(email, code);
   await withTransaction(async (tx) => {
     // Coordinate with the explicit sample initializer and any other setup request.
     await tx.execute(sql`SELECT pg_advisory_xact_lock(727002)`);
     if (!await publisherSetupAvailable(tx)) throw alreadySetUp();
-    await verifyPublisher(email, code);
     const staffId = crypto.randomUUID();
     const now = getClock().now();
     await tx.insert(user).values({
