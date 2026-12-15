@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { AuthForm } from "@/components/auth-form";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -48,7 +49,7 @@ export function SignInForm({ next, passwordReset, setupComplete, setupAvailable 
           Your password was changed. Sign in with the new one.
         </p>
       ) : null}
-      <form onSubmit={onSubmit} className="auth-form" noValidate>
+      <AuthForm onSubmit={onSubmit} className="auth-form">
         <div className="auth-field">
           <Label htmlFor="email">Email</Label>
           <Input id="email" name="email" type="email" autoComplete="username" required className="auth-input" />
@@ -68,7 +69,7 @@ export function SignInForm({ next, passwordReset, setupComplete, setupAvailable 
         <Button type="submit" disabled={pending} className="auth-submit">
           {pending ? "Signing in…" : "Sign in"}
         </Button>
-      </form>
+      </AuthForm>
       {setupAvailable && <div className="auth-alt">
         <Button asChild variant="secondary"><Link href="/setup">Set up Roster</Link></Button>
       </div>}

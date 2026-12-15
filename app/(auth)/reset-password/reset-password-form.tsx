@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
+import { AuthForm } from "@/components/auth-form";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -41,7 +42,7 @@ export function ResetPasswordForm({ token }: { token: string | null }) {
   return (
     <>
       <h1 className="auth-title">Choose a new password</h1>
-      <form onSubmit={onSubmit} className="auth-form" noValidate>
+      <AuthForm onSubmit={onSubmit} className="auth-form">
         <div className="auth-field">
           <Label htmlFor="password">New password</Label>
           <Input id="password" name="password" type="password" autoComplete="new-password" required className="auth-input" />
@@ -55,7 +56,7 @@ export function ResetPasswordForm({ token }: { token: string | null }) {
         <Button type="submit" disabled={pending || !token} className="auth-submit">
           {pending ? "Saving…" : "Change password"}
         </Button>
-      </form>
+      </AuthForm>
       <div className="auth-alt">
         <Button asChild variant="secondary"><Link href="/forgot-password">Request a new link</Link></Button>
       </div>
