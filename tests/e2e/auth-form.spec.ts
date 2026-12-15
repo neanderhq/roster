@@ -23,8 +23,13 @@ for (const { path, button, fields } of cases) {
 
     await page.goto(path);
     await expect(page).toHaveURL(expectedURL.href);
-    const submit = page.getByRole("button", { name: button, exact: true });
-    const form = page.locator("form").filter({ has: submit });
+    // The account loading boundary can stream the form into a hidden segment.
+    const form = page.locator("form").filter({
+      has: path === "/account"
+        ? page.locator('input[name="currentPassword"]')
+        : page.getByRole("button", { name: button, exact: true }),
+    });
+    const submit = form.locator('button[type="submit"]');
     const inputs = form.locator("input");
     await expect(inputs).toHaveCount(fields);
     await expect(submit).toBeDisabled();
