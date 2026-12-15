@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
+import { AuthForm } from "@/components/auth-form";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -31,7 +32,7 @@ export function ForgotPasswordForm() {
   return (
     <>
       <h1 className="auth-title">Forgot your password?</h1>
-      <form onSubmit={onSubmit} className="auth-form" noValidate>
+      <AuthForm onSubmit={onSubmit} className="auth-form">
         <div className="auth-field">
           <Label htmlFor="email">Email</Label>
           <Input id="email" name="email" type="email" autoComplete="username" required className="auth-input" />
@@ -40,7 +41,7 @@ export function ForgotPasswordForm() {
         <Button type="submit" disabled={pending} className="auth-submit">
           {pending ? "Sending…" : "Send reset link"}
         </Button>
-      </form>
+      </AuthForm>
       <div className="auth-alt">
         <Button asChild variant="secondary"><Link href="/sign-in">Back to sign in</Link></Button>
       </div>

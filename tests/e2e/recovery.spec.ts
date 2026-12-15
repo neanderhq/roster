@@ -8,7 +8,7 @@ test.use({ extraHTTPHeaders: { "x-forwarded-for": "203.0.113.12" } });
 const OLD_PASSWORD = "Roster-Test-Password-1";
 const NEW_PASSWORD = "A-completely-new-password-7";
 
-test("forgot password, follow the emailed link, reset, then sign in with the new password", async ({ page, request }) => {
+test("reset a forgotten password, sign in, then change the password from the account page", async ({ page, request }) => {
   await page.goto("/forgot-password");
   await page.getByLabel("Email").fill("dana@roster.test");
   await page.getByRole("button", { name: "Send reset link" }).click();
@@ -38,6 +38,13 @@ test("forgot password, follow the emailed link, reset, then sign in with the new
   await page.getByLabel("Password").fill(NEW_PASSWORD);
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Hello, Dana" })).toBeVisible();
+
+  await page.goto("/account");
+  await page.getByLabel("Current password", { exact: true }).fill(NEW_PASSWORD);
+  await page.getByLabel("New password", { exact: true }).fill(OLD_PASSWORD);
+  await page.getByLabel("Confirm new password", { exact: true }).fill(OLD_PASSWORD);
+  await page.getByRole("button", { name: "Change password" }).click();
+  await expect(page.getByText("Password changed. You were signed out everywhere else.")).toBeVisible();
 });
 
 test("an unknown email gets the same message", async ({ page }) => {
