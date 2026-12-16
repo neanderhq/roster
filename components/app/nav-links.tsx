@@ -28,7 +28,7 @@ export function NavLinks({ sections, onNavigate, badges = {} }: { sections: NavS
             const current = item.href === "/" ? pathname === "/" : pathname === item.href || pathname.startsWith(`${item.href}/`);
             return (
               <Link
-                key={item.href} title={item.label} aria-label={item.label}
+                key={item.href} title={item.label}
                 href={item.href}
                 onClick={onNavigate}
                 aria-current={current ? "page" : undefined}
