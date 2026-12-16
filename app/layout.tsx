@@ -1,4 +1,5 @@
 import "./style.css";
+import "./family-controls.css";
 import type { ReactNode } from "react";
 import { connection } from "next/server";
 import localFont from "next/font/local";
