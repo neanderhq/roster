@@ -12,6 +12,7 @@ export type Column<Row> = {
   cell: (row: Row) => ReactNode;
   /** Shown as the card title below 640 px instead of a labelled line. */
   primary?: boolean;
+  numeric?: boolean;
 };
 
 export type SortState = { key: string; dir: "asc" | "desc" };
@@ -48,7 +49,7 @@ export function DataTable<Row>({
                 const active = sort?.key === column.key;
                 const nextDir = active && sort.dir === "asc" ? "desc" : "asc";
                 return (
-                  <TableHead key={column.key} aria-sort={active ? (sort.dir === "asc" ? "ascending" : "descending") : undefined}>
+                  <TableHead key={column.key} className={column.numeric ? "text-right" : undefined} aria-sort={active ? (sort.dir === "asc" ? "ascending" : "descending") : undefined}>
                     {column.sortable ? (
                       <Link
                         href={withParams(path, params, { sort: column.key, dir: nextDir, page: null })}
@@ -69,7 +70,7 @@ export function DataTable<Row>({
             {rows.map((row) => (
               <TableRow key={rowKey(row)}>
                 {columns.map((column) => (
-                  <TableCell key={column.key}>{column.cell(row)}</TableCell>
+                  <TableCell key={column.key} className={column.numeric ? "text-right tabular-nums" : undefined}>{column.cell(row) ?? "—"}</TableCell>
                 ))}
               </TableRow>
             ))}

@@ -21,7 +21,7 @@ export function NavLinks({ sections, onNavigate, badges = {} }: { sections: NavS
       {sections.map((section) => (
         <div key={section.label ?? "main"} className="flex flex-col gap-1">
           {section.label ? (
-            <p className="px-3 pb-1 text-xs font-medium uppercase tracking-wide text-muted-foreground">{section.label}</p>
+            <p className="px-3 pb-1 text-xs font-medium text-muted-foreground">{section.label}</p>
           ) : null}
           {section.items.map((item) => {
             const Icon = icons[item.href] ?? Circle;
@@ -37,7 +37,7 @@ export function NavLinks({ sections, onNavigate, badges = {} }: { sections: NavS
                   current && "bg-accent text-accent-foreground",
                 )}
               >
-                <Icon size={16} aria-hidden />{item.label}
+                <Icon size={16} aria-hidden /><span>{item.label}</span>
                 {badges[item.href] ? (
                   <span data-badge className="ml-2 rounded-full bg-primary px-1.5 py-0.5 text-xs text-primary-foreground">
                     {badges[item.href]}

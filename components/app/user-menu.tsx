@@ -1,5 +1,6 @@
 "use client";
 
+import { LogOut } from "lucide-react";
 import Link from "next/link";
 import { ChevronDown } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -18,10 +19,10 @@ export function UserMenu({ name, email, roleLabel }: { name: string; email: stri
           <ChevronDown aria-hidden className="size-4" />
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-56">
+      <DropdownMenuContent align="end" sideOffset={8} collisionPadding={16} className="family-menu">
         <DropdownMenuLabel className="flex flex-col gap-1 font-normal">
-          <span className="font-medium">{name}</span>
-          <span className="truncate text-xs text-muted-foreground">{email}</span>
+          <strong data-account-name>{name}</strong>
+          <small data-account-email>{email}</small>
           <Badge variant="secondary" className="mt-1 w-fit">
             {roleLabel}
           </Badge>
@@ -30,10 +31,11 @@ export function UserMenu({ name, email, roleLabel }: { name: string; email: stri
         <DropdownMenuItem asChild>
           <Link href="/account">Account (change password)</Link>
         </DropdownMenuItem>
+        <DropdownMenuSeparator />
         <DropdownMenuItem
           onSelect={() => (document.getElementById("sign-out-form") as HTMLFormElement | null)?.requestSubmit()}
         >
-          Sign out
+          <LogOut size={16} aria-hidden="true" /><span>Sign out</span>
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

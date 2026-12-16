@@ -38,7 +38,7 @@ export default async function MyLeavePage({ searchParams }: { searchParams: Prom
         </Link>
       ),
     },
-    { key: "days", header: "Days", cell: (row) => row.workingDays },
+    { key: "days", numeric: true, header: "Days", cell: (row) => row.workingDays },
     { key: "status", header: "Status", cell: (row) => <StatusBadge status={row.status} /> },
     { key: "changed", header: "Last change", cell: (row) => formatInstant(row.updatedAt, timezone) },
   ];
