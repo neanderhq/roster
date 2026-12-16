@@ -17,8 +17,8 @@ export function MobileMenu({ sections, badges }: { sections: NavSection[]; badge
           <Menu aria-hidden />
         </Button>
       </SheetTrigger>
-      <SheetContent side="left" className="w-64 p-4">
-        <SheetTitle className="flex h-10 items-center px-3">
+      <SheetContent side="left" className="family-sidebar family-drawer [&>button]:size-11 [&>button]:top-1.5 [&>button]:right-2 [&>button]:grid [&>button]:place-items-center w-64 gap-3 px-2 py-0">
+        <SheetTitle className="flex h-14 items-center px-1.5">
           <Brand />
         </SheetTitle>
         <SheetDescription className="sr-only">Site navigation</SheetDescription>

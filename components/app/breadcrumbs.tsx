@@ -12,7 +12,7 @@ export function Breadcrumbs({ sections }: { sections: NavSection[] }) {
     <nav aria-label="Breadcrumb">
       <Link href="/">Roster</Link>
       <span aria-hidden>/</span>
-      <span aria-current="page">{page?.label ?? "Account"}</span>
+      <span aria-current="page">{page?.label ?? (path === "/admin/departments" ? "Departments" : "Account")}</span>
     </nav>
   );
 }

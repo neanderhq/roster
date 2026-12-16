@@ -50,11 +50,11 @@ export default async function BalancesPage({ searchParams }: { searchParams: Pro
       ),
     },
     { key: "department", header: "Department", cell: (row) => row.department ?? "—" },
-    { key: "allowance", header: "Allowance", cell: (row) => row.allowance },
-    { key: "opening", header: "Opening", cell: (row) => row.opening },
-    { key: "adjustments", header: "Adjustments", cell: (row) => row.adjustments },
-    { key: "used", header: "Used", cell: (row) => row.used },
-    { key: "pending", header: "Pending", cell: (row) => row.pending },
+    { key: "allowance", numeric: true, header: "Allowance", cell: (row) => row.allowance },
+    { key: "opening", numeric: true, header: "Opening", cell: (row) => row.opening },
+    { key: "adjustments", numeric: true, header: "Adjustments", cell: (row) => row.adjustments },
+    { key: "used", numeric: true, header: "Used", cell: (row) => row.used },
+    { key: "pending", numeric: true, header: "Pending", cell: (row) => row.pending },
     {
       key: "requests",
       header: "Requests",
@@ -65,7 +65,7 @@ export default async function BalancesPage({ searchParams }: { searchParams: Pro
       ),
     },
     {
-      key: "available",
+      key: "available", numeric: true,
       header: "Available",
       cell: (row) => (
         <span className={row.available < 0 ? "font-semibold text-destructive" : undefined}>
