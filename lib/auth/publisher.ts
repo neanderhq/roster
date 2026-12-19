@@ -1,5 +1,6 @@
 import "server-only";
-import { GoogleAuth } from "google-auth-library";
+import { createRequire } from "node:module";
+import { isAbsolute } from "node:path";
 import { applicationDefault, getApps, initializeApp } from "firebase-admin/app";
 import { getAuth } from "firebase-admin/auth";
 export class PublisherSetupError extends Error {
@@ -28,7 +29,9 @@ function managedAuth() {
   return { emulator, tenantId, auth, apiKey, root };
 }
 
-const google = new GoogleAuth();
+// The platform mounts these adapters after building the standalone server.
+const requireAdapter = createRequire(`${process.cwd()}/package.json`);
+const firstPublisherPath = "/cloud/auth/first-publisher";
 
 function unavailable() {
   return new PublisherSetupError("Publisher verification is temporarily unavailable. Try again in a moment.", 503);
@@ -36,22 +39,54 @@ function unavailable() {
 
 async function firstPublisherEmail() {
   const address = process.env.NEANDER_AUTH_FIRST_PUBLISHER_URL;
-  if (!address) throw new PublisherSetupError("Publish in Neander before setting up Roster.", 503);
+  if (!address) {
+    const helper = process.env.NEANDER_PREVIEW_ACCOUNT_LINK_HELPER;
+    if (!helper) throw new PublisherSetupError("Publish in Neander before setting up Roster.", 503);
+    if (!isAbsolute(helper)) throw unavailable();
+    let owner: unknown;
+    try {
+      const adapter = requireAdapter(helper) as { requestPreviewOwner(): Promise<unknown> };
+      owner = await adapter.requestPreviewOwner();
+    } catch { throw unavailable(); }
+    if (owner === null) throw unverifiedPublisher();
+    return publisherEmail(owner);
+  }
+
   const url = URL.parse(address);
-  const local = url?.protocol === "http:" && ["127.0.0.1", "host.docker.internal"].includes(url.hostname) && Boolean(managedAuth().emulator);
-  if (!url || (!local && url.protocol !== "https:") || url.pathname !== "/cloud/auth/first-publisher" ||
-      url.username || url.password || url.search || url.hash) throw unavailable();
+  if (!url || url.pathname !== firstPublisherPath || url.username || url.password || url.search || url.hash) {
+    throw unavailable();
+  }
+  const mode = process.env.NEANDER_AUTH_CREDENTIAL_MODE;
+  const local = mode === undefined && url.protocol === "http:" &&
+    ["127.0.0.1", "host.docker.internal"].includes(url.hostname) && Boolean(managedAuth().emulator);
+  if (!local) {
+    const origin = URL.parse(process.env.NEANDER_PUBLISHED_RUNTIME_URL ?? "");
+    if (mode !== "app-pass" || origin?.protocol !== "https:" || origin.href !== `${origin.origin}/` ||
+        url.href !== new URL(firstPublisherPath, origin).href) throw unavailable();
+  }
+
   let response: Response;
   try {
-    const token = local ? undefined : await (await google.getIdTokenClient(url.href)).idTokenProvider.fetchIdToken(url.href);
-    response = await fetch(url, { method: "POST", headers: token ? { authorization: `Bearer ${token}` } : undefined,
-      redirect: "error", cache: "no-store", signal: AbortSignal.timeout(8000) });
+    if (local) {
+      response = await fetch(url, { method: "POST", redirect: "error", cache: "no-store", signal: AbortSignal.timeout(8000) });
+    } else {
+      const adapter = requireAdapter("/run/secrets/publisher.cjs") as { requestFirstPublisher(): Promise<Response> };
+      response = await adapter.requestFirstPublisher();
+    }
   } catch { throw unavailable(); }
-  if (response.status === 409) throw new PublisherSetupError("The original publisher needs to verify their account in Neander.", 409);
+  if (response.status === 409) throw unverifiedPublisher();
   if (!response.ok) throw unavailable();
   const body = await response.json().catch(() => null);
-  if (typeof body?.email !== "string") throw unavailable();
-  return body.email as string;
+  return publisherEmail(body?.email);
+}
+
+function unverifiedPublisher() {
+  return new PublisherSetupError("The original publisher needs to verify their account in Neander.", 409);
+}
+
+function publisherEmail(email: unknown) {
+  if (typeof email !== "string" || !email.trim()) throw unavailable();
+  return email;
 }
 
 async function providerRequest(action: string, body: Record<string, unknown>) {
