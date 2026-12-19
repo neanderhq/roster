@@ -24,6 +24,8 @@ const baseHeaders = [
 const config: NextConfig = {
   output: "standalone",
   outputFileTracingRoot: process.cwd(),
+  // The managed runtime patches the native SDK before the server starts.
+  serverExternalPackages: ["@aws-sdk/client-scheduler"],
   experimental: {
     serverActions: {
       bodySizeLimit: "1mb",
