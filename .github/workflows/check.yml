@@ -91,6 +91,16 @@ jobs:
       - run: pnpm test:production
       - run: pnpm test:e2e
       - run: pnpm test:acceptance
+      - name: Verify the gallery renders identically twice
+        run: |
+          pnpm gallery
+          first_capture="$(mktemp -d)"
+          cp .neander/screenshots/{cover,directory,calendar}.png "$first_capture/"
+          rm -rf .next
+          pnpm gallery
+          for view in cover directory calendar; do
+            cmp "$first_capture/$view.png" ".neander/screenshots/$view.png"
+          done
       - run: pnpm db:migrate
         env:
           DATABASE_URL: postgresql://roster_owner:postgres@127.0.0.1:5432/roster
