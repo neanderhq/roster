@@ -7,31 +7,11 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { mkdirSync } from 'node:fs';
 import { freePort, waitReady } from './test-server.mjs';
+import { startPostgres } from './test-postgres.mjs';
 
 const image = process.env.NEANDER_TEMPLATE_IMAGE || 'neander-app-starter:ci';
 const acceptance = process.argv.includes('--acceptance');
 const timings = process.argv.includes('--timings');
-
-/** Starts a throwaway PostgreSQL container and returns the owner URL for the host and for the app container. */
-async function startPostgres() {
-  const name = 'roster-e2e-pg-' + randomUUID();
-  const port = await freePort();
-  execFileSync('docker', ['run', '--detach', '--rm', '--name', name, '--env', 'POSTGRES_USER=roster_owner',
-    '--env', 'POSTGRES_PASSWORD=e2e-only', '--env', 'POSTGRES_DB=roster', '--publish', `127.0.0.1:${port}:5432`, 'docker.io/library/postgres:17-alpine'], { stdio: 'pipe' });
-  for (let attempt = 0; attempt < 60; attempt++) {
-    // Over TCP: during first-start initialisation the image runs a socket-only server that
-    // answers pg_isready on the socket and then restarts.
-    const ready = spawnSync('docker', ['exec', name, 'pg_isready', '-h', '127.0.0.1', '-U', 'roster_owner', '-d', 'roster'], { stdio: 'pipe' });
-    if (ready.status === 0) break;
-    await new Promise((resolve) => setTimeout(resolve, 500));
-  }
-  const host = process.platform === 'linux' ? '127.0.0.1' : 'host.docker.internal';
-  return {
-    hostUrl: `postgresql://roster_owner:e2e-only@127.0.0.1:${port}/roster`,
-    containerUrl: `postgresql://roster_owner:e2e-only@${host}:${port}/roster`,
-    stop: () => spawnSync('docker', ['rm', '--force', name], { stdio: 'pipe' }),
-  };
-}
 
 /** Starts the image, runs `playwright test` against it, then removes the container. */
 /**

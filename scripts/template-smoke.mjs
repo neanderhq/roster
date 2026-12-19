@@ -42,11 +42,6 @@ try {
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
   await page.waitForURL(origin + '/');
   await page.getByRole('heading', { name: /Hello, Hana/ }).first().waitFor();
-  if (process.env.ROSTER_CAPTURE_TEMPLATE === '1') {
-    mkdirSync('template/screenshots', { recursive: true });
-    await page.evaluate(() => document.fonts.ready);
-    await page.screenshot({ path: 'template/thumbnail.png' });
-  }
   for (const [route, imageName] of [['/directory', 'directory'], ['/calendar', 'calendar']]) {
     await page.goto(origin + route); await page.getByRole('heading', { name: new RegExp(imageName, 'i') }).first().waitFor();
     await page.waitForLoadState("networkidle");
@@ -58,14 +53,6 @@ try {
       await page.screenshot({ path: `test-results/template/${imageName}-overflow.png`, fullPage: true });
     }
     assert.ok(fit.scrollWidth <= fit.width, JSON.stringify({ route, ...fit }));
-    if (process.env.ROSTER_CAPTURE_TEMPLATE === '1') {
-      if (imageName === 'calendar') {
-        await page.goto(`${origin}/calendar?month=${new Date().getUTCFullYear()}-02`);
-        await page.getByRole('heading', { name: 'Calendar', exact: true }).waitFor();
-        await page.waitForLoadState('networkidle'); await page.evaluate(() => document.fonts.ready);
-      }
-      await page.screenshot({ path: `template/screenshots/${imageName}.png` });
-    }
   }
   await page.goto(`${origin}/calendar`); await page.getByRole('heading', { name: 'Calendar', exact: true }).waitFor();
   for (const viewport of [{ width: 375, height: 812 }, { width: 375, height: 600 }]) {

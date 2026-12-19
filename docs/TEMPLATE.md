@@ -17,9 +17,11 @@ libraries and runs as UID 1000 without a shipped Node package manager.
 
 The shared verifier installs, runs `pnpm verify`, executes the existing database
 suite, builds the recipe and runs normal versioned migrations. `pnpm test:template`
-explicitly initializes fictional data in the disposable test database and tests its exact image. Gallery captures use
-`ROSTER_CAPTURE_TEMPLATE=1` only against the same isolated generated-password
-workspace. The cover shows the HR dashboard, followed by directory and calendar.
+explicitly initializes fictional data in the disposable test database and tests its exact image.
+After installing the locked dependencies and Playwright Chromium, run `pnpm gallery`
+with Docker running. It builds the app, seeds a disposable PostgreSQL container
+and captures the HR dashboard cover, directory and calendar in that order under
+`.neander/screenshots/`. Include all three validated PNGs on the application PR.
 Never include a sign-in password, invite token or live personnel record in a capture.
 
 The accepted app originally used Debian/glibc. The updated Debian 12.15 candidate produced 25 high/critical OS scanner findings.

@@ -28,10 +28,10 @@ included:
   - HR, manager and employee workflows
   - Native email sender and scheduled outbox handler
   - Automated production, browser and acceptance tests
-thumbnail: template/thumbnail.png
+thumbnail: .neander/screenshots/cover.png
 screenshots:
-  - template/screenshots/directory.png
-  - template/screenshots/calendar.png
+  - .neander/screenshots/directory.png
+  - .neander/screenshots/calendar.png
 commands:
   install: [pnpm, install, --frozen-lockfile]
   check: [pnpm, verify]
