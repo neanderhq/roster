@@ -17,6 +17,9 @@ process.once('SIGTERM', interrupt);
 
 // Do not inherit application bindings, auth settings or a developer's database URL.
 const toolEnv = {
+  // Use the same pnpm store as the locked install on hosted runners.
+  PNPM_HOME: process.env.PNPM_HOME,
+  CI: process.env.CI,
   PATH: process.env.PATH,
   HOME: process.env.HOME,
   SystemRoot: process.env.SystemRoot,
