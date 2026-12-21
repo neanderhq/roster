@@ -9,7 +9,7 @@ const footer = { fontSize: "12px", color: "#6b7280", margin: "24px 0 0" };
 /** Shared frame: company name on top, a plain footer, and no tracking pixels or remote images. */
 export function EmailLayout({
   preview,
-  companyName = "Roster",
+  companyName = "Staff & Leave",
   children,
 }: {
   preview: string;

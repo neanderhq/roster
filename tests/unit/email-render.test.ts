@@ -20,7 +20,7 @@ it("refuses to build a link without APP_URL", () => {
 
 it("renders html and plain text for the test kind, with no tracking pixel", async () => {
   const { subject, html, text } = await renderEmail("test", { link: "https://roster.example.com/" });
-  expect(subject).toBe("Roster test email");
+  expect(subject).toBe("Staff & Leave test email");
   expect(html).toContain('href="https://roster.example.com/"');
   expect(text).toContain("https://roster.example.com/");
   expect(html).not.toMatch(/<img/i);

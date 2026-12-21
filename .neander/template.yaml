@@ -1,11 +1,11 @@
 contract_version: 1
 minimum_neander_release: "2026.12.1796554755"
 id: roster
-title: Roster
+title: Staff & Leave
 description: |
   **Keep your team directory and leave approvals together.**
 
-  Roster gives HR administrators, managers and employees a shared staff directory,
+  Staff & Leave gives HR administrators, managers and employees a shared staff directory,
   full-day leave requests, approval history and a privacy-aware team calendar.
   Configure allowances and holidays, import staff from CSV, reconcile balances,
   and export or restore business data.

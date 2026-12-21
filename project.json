@@ -1,6 +1,6 @@
 {
   "slug": "roster",
-  "name": "Roster",
+  "name": "Staff & Leave",
   "lifecycle": "template",
   "initialRepositoryVisibility": "private",
   "deliveryAccepted": true,

@@ -26,7 +26,7 @@ function define<Schema extends z.ZodType>(definition: TemplateDefinition<Schema>
 export const registry = {
   test: define({
     payloadSchema: testPayloadSchema,
-    subject: () => "Roster test email",
+    subject: () => "Staff & Leave test email",
     component: (payload) => TestEmail(payload),
   }),
   invitation: define({
@@ -36,12 +36,12 @@ export const registry = {
   }),
   password_reset: define({
     payloadSchema: passwordResetPayloadSchema,
-    subject: () => "Reset your Roster password",
+    subject: () => "Reset your Staff & Leave password",
     component: (payload) => PasswordResetEmail(payload),
   }),
   password_changed: define({
     payloadSchema: passwordChangedPayloadSchema,
-    subject: () => "Your Roster password was changed",
+    subject: () => "Your Staff & Leave password was changed",
     component: () => PasswordChangedEmail(),
   }),
   request_submitted: define({
