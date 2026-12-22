@@ -10,7 +10,7 @@ export function RequestRejectedEmail(payload: RequestRejectedPayload) {
       lines={[`${payload.actorName ?? "Your approver"} did not approve your leave on ${range(payload)} (${dayWord(payload.days)}).`]}
       action="View your leave"
       link={payload.link}
-      footnote={"The reason is available in Staff & Leave."}
+      footnote={"The reason is available in Neander Staff & Leave."}
     />
   );
 }

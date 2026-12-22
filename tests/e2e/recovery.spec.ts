@@ -18,7 +18,7 @@ test("reset a forgotten password, sign in, then change the password from the acc
   const mailbox = await request.get("/api/test/mailbox?to=dana@roster.test");
   expect(mailbox.status(), await mailbox.text()).toBe(200);
   const { messages } = (await mailbox.json()) as { messages: { subject: string; text: string }[] };
-  const email = messages.find((message) => message.subject === "Reset your Staff & Leave password");
+  const email = messages.find((message) => message.subject === "Reset your Neander Staff & Leave password");
   expect(email).toBeDefined();
   const link = /(http:\/\/127\.0\.0\.1:\d+\/api\/auth\/reset-password\/[^\s\]\)"<]+)/.exec(email!.text)?.[1];
   expect(link).toBeTruthy();

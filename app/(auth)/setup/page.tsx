@@ -3,16 +3,16 @@ import { Button } from "@/components/ui/button";
 import { publisherSetupAvailable } from "@/lib/auth/publisher-admin";
 import { SetupForm } from "./setup-form";
 
-export const metadata = { title: "Set up Staff & Leave", referrer: "no-referrer" } as const;
+export const metadata = { title: "Set up Neander Staff & Leave", referrer: "no-referrer" } as const;
 export const dynamic = "force-dynamic";
 
 export default async function SetupPage() {
   const available = await publisherSetupAvailable().catch(() => null);
   if (available) return <SetupForm />;
   return <>
-    <h1 className="auth-title">Set up Staff & Leave</h1>
+    <h1 className="auth-title">Set up Neander Staff & Leave</h1>
     <p className="auth-description">
-      {available === null ? "Staff & Leave setup is temporarily unavailable." : "This workspace already has an HR administrator."}
+      {available === null ? "Neander Staff & Leave setup is temporarily unavailable." : "This workspace already has an HR administrator."}
     </p>
     <div className="auth-alt">
       <Button asChild variant="secondary"><Link href="/sign-in">Sign in</Link></Button>

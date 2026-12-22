@@ -74,7 +74,7 @@ try {
     browser = await chromium.launch();
     const page = await browser.newPage();
     await page.goto(origin + '/sign-in');
-    await page.getByRole('link', { name: 'Set up Staff & Leave' }).click();
+    await page.getByRole('link', { name: 'Set up Neander Staff & Leave' }).click();
     await page.getByLabel('Email').fill(publisherEmail);
     await page.getByRole('button', { name: 'Send sign-in link' }).click();
     const status = page.getByRole('status').filter({ hasText: 'receive a sign-in link' });

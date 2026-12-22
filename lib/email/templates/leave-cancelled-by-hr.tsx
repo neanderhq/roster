@@ -10,7 +10,7 @@ export function LeaveCancelledByHrEmail(payload: LeaveCancelledByHrPayload) {
       lines={[`HR cancelled the approved leave of ${payload.employeeName} on ${range(payload)} (${dayWord(payload.days)}).`]}
       action="View the details"
       link={payload.link}
-      footnote={"The reason is available in Staff & Leave."}
+      footnote={"The reason is available in Neander Staff & Leave."}
     />
   );
 }

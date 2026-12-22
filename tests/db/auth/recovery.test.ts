@@ -76,7 +76,7 @@ describe("resetting", () => {
     expect((await signIn("ana", SEED_PASSWORD)).response.ok).toBe(false);
     expect((await signIn("ana", NEW_PASSWORD)).response.status).toBe(200);
 
-    const changed = fake.sent.find((record) => record.message.subject === "Your Staff & Leave password was changed");
+    const changed = fake.sent.find((record) => record.message.subject === "Your Neander Staff & Leave password was changed");
     expect(changed?.message.to).toBe("ana@roster.test");
     expect(changed?.message.html).not.toContain("href=");
   });

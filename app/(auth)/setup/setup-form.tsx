@@ -37,11 +37,11 @@ export function SetupForm() {
         body: JSON.stringify(code ? { ...data, code } : { action: "send-link", email: data.email }),
       });
       const result = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(result.error ?? "Could not finish setting up Staff & Leave.");
+      if (!response.ok) throw new Error(result.error ?? "Could not finish setting up Neander Staff & Leave.");
       if (code) router.replace("/sign-in?setup=done");
       else setMessage({ error: false, text: result.message });
     } catch (error) {
-      setMessage({ error: true, text: error instanceof Error ? error.message : "Could not reach Staff & Leave." });
+      setMessage({ error: true, text: error instanceof Error ? error.message : "Could not reach Neander Staff & Leave." });
     } finally {
       setPending(false);
     }
@@ -49,7 +49,7 @@ export function SetupForm() {
 
   return <>
     <h1 ref={heading} tabIndex={-1} className="auth-title">
-      {code ? "Create your HR administrator account" : "Set up Staff & Leave"}
+      {code ? "Create your HR administrator account" : "Set up Neander Staff & Leave"}
     </h1>
     <p className="auth-description">
       {code ? "Enter the email that received the link and choose a password." : "Use the email address you published with in Neander."}

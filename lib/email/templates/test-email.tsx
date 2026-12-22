@@ -11,9 +11,9 @@ export type TestPayload = z.infer<typeof testPayloadSchema>;
 
 export function TestEmail({ link }: TestPayload) {
   return (
-    <EmailLayout preview="Staff & Leave test email">
-      <Text>This is a test email from Staff & Leave. If you can read it, delivery works.</Text>
-      <Link href={link}>Open Staff & Leave</Link>
+    <EmailLayout preview="Neander Staff & Leave test email">
+      <Text>This is a test email from Neander Staff & Leave. If you can read it, delivery works.</Text>
+      <Link href={link}>Open Neander Staff & Leave</Link>
     </EmailLayout>
   );
 }

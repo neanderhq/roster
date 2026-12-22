@@ -55,7 +55,7 @@ describe("inviting", () => {
     expect(outbox).toEqual({ idempotency_key: `invite:${created.invitationId}`, status: "sent" });
     expect(fake.sent).toHaveLength(1);
     expect(fake.sent[0]!.message.html).toContain(`http://localhost:3000/invite/${created.token}`);
-    expect(fake.sent[0]!.message.subject).toBe("Hana Tesfaye invited you to Roster");
+    expect(fake.sent[0]!.message.subject).toBe("Hana Tesfaye invited you to Neander Staff & Leave");
   });
 
   it("leaves nothing behind when the transaction rolls back", async () => {
