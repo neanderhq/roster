@@ -10,7 +10,7 @@ export function Breadcrumbs({ sections }: { sections: NavSection[] }) {
     .find(item => path === item.href || path.startsWith(item.href + "/"));
   return (
     <nav aria-label="Breadcrumb">
-      <Link href="/">Neander Staff & Leave</Link>
+      <Link href="/">Neander Employee Directory &amp; Leave</Link>
       <span aria-hidden>/</span>
       <span aria-current="page">{page?.label ?? (path === "/admin/departments" ? "Departments" : "Account")}</span>
     </nav>

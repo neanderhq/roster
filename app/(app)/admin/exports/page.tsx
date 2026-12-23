@@ -105,7 +105,7 @@ export default async function ExportsPage() {
           </h2>
           <p className="text-sm text-muted-foreground">
             A ZIP file with company settings, departments, staff, holidays, entitlements, adjustments, every leave request and its history, balances and the audit log, plus a
-            manifest with a checksum for each file. It can rebuild Neander Staff & Leave in a new installation.
+            manifest with a checksum for each file. It can rebuild Neander Employee Directory & Leave in a new installation.
           </p>
           <p className="text-sm text-muted-foreground">
             Never included: passwords, sign-in sessions, reset or invitation tokens, the email outbox and import working files. Leave notes are included, so store the file as

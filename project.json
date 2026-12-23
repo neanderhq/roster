@@ -1,6 +1,6 @@
 {
   "slug": "roster",
-  "name": "Neander Staff & Leave",
+  "name": "Neander Employee Directory & Leave",
   "lifecycle": "template",
   "initialRepositoryVisibility": "private",
   "deliveryAccepted": true,

@@ -55,7 +55,7 @@ describe("leave emails", () => {
 
   it("rejection and HR cancellation point to Roster for the reason", async () => {
     for (const kind of ["request_rejected", "leave_cancelled_by_hr"] as const) {
-      expect((await renderEmail(kind, payload)).text).toContain("The reason is available in Neander Staff & Leave");
+      expect((await renderEmail(kind, payload)).text).toContain("The reason is available in Neander Employee Directory & Leave");
     }
   });
 });

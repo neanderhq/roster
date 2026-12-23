@@ -1,6 +1,6 @@
-# Neander Staff & Leave
+# Neander Employee Directory & Leave
 
-Neander Staff & Leave is a staff directory and full-day leave application for one company.
+Neander Employee Directory & Leave is a staff directory and full-day leave application for one company.
 HR administrators manage people, CSV imports, allowances, holidays and recovery;
 managers approve their team's requests; employees request leave and see their own
 balances. Role checks, calendar privacy, append-only history and business-data
@@ -18,7 +18,7 @@ the origin, sender, runtime credentials, function ARN and generated secrets;
 no standalone provider account or cloud deployment script is required.
 
 Versioned migrations run before startup. Publish in Neander, open the app and
-choose **Set up Neander Staff & Leave**. Enter the email you published with and follow the
+choose **Set up Neander Employee Directory & Leave**. Enter the email you published with and follow the
 sign-in link to create the first HR administrator. Sign in to configure leave
 rules and invite your staff.
 

@@ -104,7 +104,7 @@ try {
   })).json();
   deliveryId = delivery.id;
   assert.ok(deliveryId && /^[a-f0-9-]{36}$/.test(delivery.reference));
-  messageId = await waitForMail(/^Neander Staff & Leave test email$/, `/admin/email?delivery=${delivery.reference}`, 420_000);
+  messageId = await waitForMail(/^Neander Employee Directory & Leave test email$/, `/admin/email?delivery=${delivery.reference}`, 420_000);
 } finally {
   await app('/api/auth/sign-out', { method: 'POST', body: {} });
 }

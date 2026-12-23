@@ -93,7 +93,7 @@ function checkManagerRoles(rows: InternalRow[], merged: Map<string, ExistingStaf
     if (row.action === "error" || !row.row?.manager_email) continue;
     const manager = mergedByEmail.get(row.row.manager_email);
     if (!manager) {
-      addError(row, "manager_email", "This manager is not in Neander Staff & Leave or the file");
+      addError(row, "manager_email", "This manager is not in Neander Employee Directory & Leave or the file");
     } else if (manager.role !== "manager" && manager.role !== "hr_admin") {
       addError(row, "manager_email", "A manager must have the manager or HR admin role");
     } else if (manager.status === "deactivated") {

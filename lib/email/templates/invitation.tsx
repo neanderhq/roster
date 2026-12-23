@@ -12,8 +12,8 @@ export type InvitationPayload = z.infer<typeof invitationPayloadSchema>;
 
 export function InvitationEmail({ inviter, link }: InvitationPayload) {
   return (
-    <EmailLayout preview={`${inviter} invited you to Neander Staff & Leave`}>
-      <Text>{inviter} invited you to Neander Staff & Leave.</Text>
+    <EmailLayout preview={`${inviter} invited you to Neander Employee Directory & Leave`}>
+      <Text>{inviter} invited you to Neander Employee Directory & Leave.</Text>
       <Button
         href={link}
         style={{ backgroundColor: "#111827", color: "#ffffff", padding: "10px 16px", borderRadius: "6px", textDecoration: "none" }}

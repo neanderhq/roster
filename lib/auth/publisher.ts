@@ -41,7 +41,7 @@ async function firstPublisherEmail() {
   const address = process.env.NEANDER_AUTH_FIRST_PUBLISHER_URL;
   if (!address) {
     const helper = process.env.NEANDER_PREVIEW_ACCOUNT_LINK_HELPER;
-    if (!helper) throw new PublisherSetupError("Publish in Neander before setting up Neander Staff & Leave.", 503);
+    if (!helper) throw new PublisherSetupError("Publish in Neander before setting up Neander Employee Directory & Leave.", 503);
     if (!isAbsolute(helper)) throw unavailable();
     let owner: unknown;
     try {

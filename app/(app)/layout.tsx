@@ -32,7 +32,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
         </header>
         {getEnv().MAINTENANCE_MODE === "1" ? (
           <p role="status" className="border-b bg-status-pending-bg px-4 py-2 text-sm text-status-pending-fg">
-            Neander Staff & Leave is read-only for maintenance. You can look things up, but changes are paused.
+            Neander Employee Directory & Leave is read-only for maintenance. You can look things up, but changes are paused.
           </p>
         ) : null}
         <main id="main" tabIndex={-1} className="mx-auto w-full max-w-[1200px] flex-1 px-4 py-6 sm:px-6">
