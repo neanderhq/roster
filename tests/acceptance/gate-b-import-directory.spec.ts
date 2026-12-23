@@ -9,10 +9,10 @@ type Counts = Record<(typeof LABELS)[number], number>;
 
 async function preview(page: Page, file: string): Promise<Counts> {
   await page.goto("/admin/import");
-  await expect(async () => {
-    await page.locator("#import-file").setInputFiles(`${FIXTURES}/${file}`);
-    await expect(page.getByText(`Review ${file}`)).toBeVisible({ timeout: 5_000 });
-  }).toPass();
+  const input = page.locator("#import-file");
+  await expect(input).toBeEnabled();
+  await input.setInputFiles(`${FIXTURES}/${file}`);
+  await expect(page.getByText(`Review ${file}`)).toBeVisible();
   const counts = {} as Counts;
   for (const label of LABELS) {
     const tab = await page.getByRole("tab", { name: new RegExp(`^${label} \\(\\d+\\)$`) }).innerText();
