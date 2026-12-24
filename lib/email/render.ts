@@ -1,5 +1,4 @@
 import { DomUtils, parseDocument } from "htmlparser2";
-import { renderToStaticMarkup } from "react-dom/server";
 import { isEmailKind, registry, type EmailKind } from "./templates/registry";
 
 export type RenderedEmail = { subject: string; html: string; text: string };
@@ -22,6 +21,8 @@ export async function renderEmail(kind: EmailKind, payload: unknown): Promise<Re
   const parsed = template.payloadSchema.parse(payload);
   const element = template.component(parsed as never);
   const doctype = '<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">';
+  // Load the server renderer only when the outbox actually renders a message.
+  const { renderToStaticMarkup } = await import("react-dom/server");
   const html = doctype + renderToStaticMarkup(element);
   return { subject: template.subject(parsed as never), html, text: plainText(html) };
 }
