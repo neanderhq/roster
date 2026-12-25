@@ -29,3 +29,17 @@ it("renders html and plain text for the test kind, with no tracking pixel", asyn
 it("rejects a payload that fails the kind's schema", async () => {
   await expect(renderEmail("test", {})).rejects.toThrow();
 });
+
+it("keeps invitation copy and the exact action URL without duplicating the hidden preview", async () => {
+  const link = "https://roster.example.com/invite/token?next=%2Fteam&lang=en";
+  const { html, text } = await renderEmail("invitation", { inviter: "A & B <HR>", link });
+  expect(html).toContain("A &amp; B &lt;HR&gt;");
+  expect(html).toContain('href="https://roster.example.com/invite/token?next=%2Fteam&amp;lang=en"');
+  expect(text.split("\n\n")).toEqual([
+    "Neander Employee Directory & Leave",
+    "A & B <HR> invited you to Neander Employee Directory & Leave.",
+    `Set up your account ${link}`,
+    "This invitation expires in 7 days.",
+    "This is an automated message from Neander Employee Directory & Leave. Please do not reply.",
+  ]);
+});
