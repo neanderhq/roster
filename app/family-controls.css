@@ -218,3 +218,6 @@ body [data-ui="shell-header"] {
 }
 
 input[type="checkbox"] { width: 16px; height: 16px; flex: none; }
+
+/* Product identity */
+[data-ui="brand-mark"] { background: #9a3412; color: #fff; }
