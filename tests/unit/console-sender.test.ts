@@ -13,7 +13,7 @@ it("logs the kind, the recipient's domain and the subject, and nothing else", as
   await new ConsoleSender().send({
     kind: "test",
     to: "hana@roster.test",
-    subject: "Roster test email",
+    subject: "Neander Employee Directory & Leave test email",
     html: '<a href="https://app.example.com/reset?token=abc">Reset</a>',
     text: "https://app.example.com/reset?token=abc",
   });

@@ -26,22 +26,22 @@ function define<Schema extends z.ZodType>(definition: TemplateDefinition<Schema>
 export const registry = {
   test: define({
     payloadSchema: testPayloadSchema,
-    subject: () => "Roster test email",
+    subject: () => "Neander Employee Directory & Leave test email",
     component: (payload) => TestEmail(payload),
   }),
   invitation: define({
     payloadSchema: invitationPayloadSchema,
-    subject: (payload) => `${payload.inviter} invited you to Roster`,
+    subject: (payload) => `${payload.inviter} invited you to Neander Employee Directory & Leave`,
     component: (payload) => InvitationEmail(payload),
   }),
   password_reset: define({
     payloadSchema: passwordResetPayloadSchema,
-    subject: () => "Reset your Roster password",
+    subject: () => "Reset your Neander Employee Directory & Leave password",
     component: (payload) => PasswordResetEmail(payload),
   }),
   password_changed: define({
     payloadSchema: passwordChangedPayloadSchema,
-    subject: () => "Your Roster password was changed",
+    subject: () => "Your Neander Employee Directory & Leave password was changed",
     component: () => PasswordChangedEmail(),
   }),
   request_submitted: define({

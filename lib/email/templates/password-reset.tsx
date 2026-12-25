@@ -12,8 +12,8 @@ export type PasswordResetPayload = z.infer<typeof passwordResetPayloadSchema>;
 
 export function PasswordResetEmail({ link }: PasswordResetPayload) {
   return (
-    <EmailLayout preview="Reset your Roster password">
-      <Text>We received a request to reset the password for your Roster account.</Text>
+    <EmailLayout preview="Reset your Neander Employee Directory & Leave password">
+      <Text>We received a request to reset the password for your Neander Employee Directory &amp; Leave account.</Text>
       <Button
         href={link}
         style={{ backgroundColor: "#111827", color: "#ffffff", padding: "10px 16px", borderRadius: "6px", textDecoration: "none" }}

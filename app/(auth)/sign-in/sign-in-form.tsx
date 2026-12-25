@@ -40,7 +40,7 @@ export function SignInForm({ next, passwordReset, setupComplete, setupAvailable 
   return (
     <>
       <h1 ref={title} id="sign-in" tabIndex={-1} className="auth-title">Welcome back</h1>
-      <p className="auth-description">Sign in to your Roster workspace.</p>
+      <p className="auth-description">Sign in to your Neander Employee Directory &amp; Leave workspace.</p>
       {setupComplete && <p role="status" className="auth-description">
         Your HR administrator account is ready. Sign in with your new password.
       </p>}
@@ -71,7 +71,7 @@ export function SignInForm({ next, passwordReset, setupComplete, setupAvailable 
         </Button>
       </AuthForm>
       {setupAvailable && <div className="auth-alt">
-        <Button asChild variant="secondary"><Link href="/setup">Set up Roster</Link></Button>
+        <Button asChild variant="secondary"><Link href="/setup">Set up Neander Employee Directory &amp; Leave</Link></Button>
       </div>}
     </>
   );

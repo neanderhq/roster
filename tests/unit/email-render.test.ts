@@ -20,7 +20,7 @@ it("refuses to build a link without APP_URL", () => {
 
 it("renders html and plain text for the test kind, with no tracking pixel", async () => {
   const { subject, html, text } = await renderEmail("test", { link: "https://roster.example.com/" });
-  expect(subject).toBe("Roster test email");
+  expect(subject).toBe("Neander Employee Directory & Leave test email");
   expect(html).toContain('href="https://roster.example.com/"');
   expect(text).toContain("https://roster.example.com/");
   expect(html).not.toMatch(/<img/i);
@@ -36,10 +36,10 @@ it("keeps invitation copy and the exact action URL without duplicating the hidde
   expect(html).toContain("A &amp; B &lt;HR&gt;");
   expect(html).toContain('href="https://roster.example.com/invite/token?next=%2Fteam&amp;lang=en"');
   expect(text.split("\n\n")).toEqual([
-    "Roster",
-    "A & B <HR> invited you to Roster.",
+    "Neander Employee Directory & Leave",
+    "A & B <HR> invited you to Neander Employee Directory & Leave.",
     `Set up your account ${link}`,
     "This invitation expires in 7 days.",
-    "This is an automated message from Roster. Please do not reply.",
+    "This is an automated message from Neander Employee Directory & Leave. Please do not reply.",
   ]);
 });

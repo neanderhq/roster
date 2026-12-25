@@ -99,7 +99,7 @@ export default async function LeaveDetailPage({ params }: { params: Promise<{ re
             {detail.events.map((event) => (
               <li key={event.id} className="flex flex-col gap-0.5 text-sm">
                 <p>
-                  <span className="font-medium">{event.actorName ?? "Roster"}</span> {describe(event)}
+                  <span className="font-medium">{event.actorName ?? "Neander Employee Directory & Leave"}</span> {describe(event)}
                 </p>
                 {event.note ? <p className="whitespace-pre-wrap break-words text-muted-foreground">“{event.note}”</p> : null}
                 <p className="text-xs text-muted-foreground">

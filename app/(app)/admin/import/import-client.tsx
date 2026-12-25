@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, useSyncExternalStore } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -13,7 +13,11 @@ import type { ValidatedImportRow } from "@/features/imports/service";
 
 type Counts = Record<"create" | "update" | "unchanged" | "error", number>;
 
+const subscribe = () => () => {};
+
 export function ImportClient() {
+  // A file chosen before hydration would never reach the upload handler.
+  const ready = useSyncExternalStore(subscribe, () => true, () => false);
   const report = useActionResult();
   const [preview, setPreview] = useState<{ batchId: string; counts: Counts; rows: ValidatedImportRow[]; filename: string } | null>(null);
   const [outcome, setOutcome] = useState<Counts | null>(null);
@@ -57,7 +61,7 @@ export function ImportClient() {
               id="import-file"
               type="file"
               accept=".csv,text/csv"
-              disabled={uploading || applying}
+              disabled={!ready || uploading || applying}
               onChange={(event) => {
                 const file = event.target.files?.[0];
                 if (file) void upload(file);

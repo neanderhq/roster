@@ -142,7 +142,7 @@ describe("email contents", () => {
       expect(message.html).toContain("http://localhost:3000/leave/");
     }
     const rejection = sender.sent.find((record) => record.message.kind === "request_rejected")!;
-    expect(rejection.message.text).toContain("The reason is available in Roster");
+    expect(rejection.message.text).toContain("The reason is available in Neander Employee Directory & Leave");
     // The outbox keeps no payload once an email is sent, and never held a note.
     const payloads = await sql("SELECT payload::text AS payload FROM email_outbox WHERE payload IS NOT NULL");
     for (const row of payloads) expect(row.payload).not.toContain("SECRET-NOTE");

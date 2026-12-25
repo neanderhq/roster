@@ -28,6 +28,6 @@ export async function POST(request: Request) {
     return reply({ ok: true }, 201);
   } catch (error) {
     if (error instanceof PublisherSetupError) return reply({ error: error.message }, error.status);
-    return reply({ error: "Could not finish setting up Roster. Try again shortly." }, 503);
+    return reply({ error: "Could not finish setting up Neander Employee Directory & Leave. Try again shortly." }, 503);
   }
 }

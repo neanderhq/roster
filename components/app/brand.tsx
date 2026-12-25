@@ -10,6 +10,6 @@ export function BrandMark({ size = 28, className }: { size?: 28 | 44; className?
 export function Brand({ className }: { className?: string }) {
   return <span className={cn("inline-flex items-center gap-2 tracking-tight", className)}>
     <BrandMark />
-    <span data-ui="brand-name">Roster</span>
+    <span data-ui="brand-name">Neander Employee Directory &amp; Leave</span>
   </span>;
 }

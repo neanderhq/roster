@@ -69,7 +69,7 @@ describe("invalid imports", () => {
     });
     expect(preview.rows[1]?.action === "error" && preview.rows[1].errors).toContainEqual({
       field: "manager_email",
-      message: "This manager is not in Roster or the file",
+      message: "This manager is not in Neander Employee Directory & Leave or the file",
     });
     for (const rowNumber of [2, 3]) {
       const row = preview.rows[rowNumber]!;
