@@ -1,8 +1,10 @@
 /* Leave drawn on days: the calendar for a team, and one leave in a form or on its page. */
 :is([data-timeline], [data-leave-days]) {
   --line: var(--edge); --week-line: color-mix(in srgb, var(--foreground) 26%, var(--card));
-  --leave: var(--status-rejected-bg); --leave-ink: var(--status-rejected-fg); --leave-edge: color-mix(in srgb, var(--leave-ink) 70%, var(--leave));
+  /* Solid colors, so nothing behind a bar shines through. Days that are not counted have the lighter one. */
+  --leave: #f8cfd0; --leave-free: #fcebeb; --leave-ink: var(--status-rejected-fg); --leave-edge: color-mix(in srgb, var(--leave-ink) 70%, #fce7e7);
 }
+.dark :is([data-timeline], [data-leave-days]) { --leave: #63282e; --leave-free: #381b1e; --leave-edge: color-mix(in srgb, var(--leave-ink) 70%, #411c20); }
 
 /* The calendar's timeline: lines between days, a fixed header and name column, bars for leave. */
 [data-timeline] {
@@ -39,10 +41,10 @@
 [data-timeline] [data-leave] {
   position: absolute; z-index: 1; top: 8px; bottom: 8px; left: 3px; width: calc(var(--span) * (100% + 1px) - 7px);
   display: block; container-type: inline-size; overflow: hidden; border: 1px solid var(--leave-edge); border-radius: 7px;
-  background: var(--leave); color: var(--leave-ink); font-size: 13px; line-height: 18px; font-weight: 500; text-decoration: none; cursor: default;
+  background: var(--fill, var(--leave)) border-box; color: var(--leave-ink); font-size: 13px; line-height: 18px; font-weight: 500; text-decoration: none; cursor: default;
 }
 [data-timeline] a[data-leave] { cursor: pointer; }
-[data-timeline] a[data-leave]:hover { background: color-mix(in srgb, var(--leave-ink) 10%, var(--leave)); }
+[data-timeline] a[data-leave]:hover::before { content: ""; position: absolute; inset: 0; background: var(--leave-ink); opacity: .1; }
 [data-timeline] [data-leave]:focus-visible { outline: 2px solid transparent; box-shadow: 0 0 0 3px color-mix(in srgb, var(--leave-ink) 45%, transparent); }
 [data-timeline] [data-before] { left: 0; width: calc(var(--span) * (100% + 1px) - 4px); border-left: 0; border-top-left-radius: 0; border-bottom-left-radius: 0; }
 [data-timeline] [data-after] { width: calc(var(--span) * (100% + 1px) - 4px); border-right: 0; border-top-right-radius: 0; border-bottom-right-radius: 0; }
@@ -65,15 +67,14 @@
 [data-leave-days] > [data-weekend] { background: color-mix(in srgb, var(--foreground) 4%, var(--card)); }
 [data-leave-days] [data-bottom] { color: var(--foreground); font-size: 12px; font-weight: 500; }
 [data-leave-days] > :not([data-column]) { grid-row: 2; display: grid; place-items: center; min-width: 0; min-height: 0; padding: 0; border: 0; border-radius: 0; background: none; font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
-[data-leave-days] > [data-piece] { border-block: 1px solid var(--leave-edge); background: var(--leave); color: var(--leave-ink); }
-[data-leave-days] > [data-piece="free"] { border-block-color: var(--week-line); background: var(--muted); color: var(--muted-foreground); }
-[data-leave-days] > [data-first] { margin-left: 3px; border-left: 1px solid var(--leave-edge); border-top-left-radius: 7px; border-bottom-left-radius: 7px; }
-[data-leave-days] > [data-last] { margin-right: 3px; border-right: 1px solid var(--leave-edge); border-top-right-radius: 7px; border-bottom-right-radius: 7px; }
-[data-leave-days] > [data-piece="free"]:is([data-first], [data-last]) { border-inline-color: var(--week-line); }
-[data-leave-days][data-waiting] > [data-piece="counts"] { border-style: dashed; background: color-mix(in srgb, var(--leave) 45%, var(--card)); }
+/* One bar from the first day to the last. What stands on it has no color or border of its own. */
+[data-leave-days] > [data-bar] { margin-inline: 3px; border: 1px solid var(--leave-edge); border-radius: 7px; background: var(--fill, var(--leave)) border-box; }
+[data-leave-days][data-waiting] > [data-bar] { border-style: dashed; }
+[data-leave-days] > [data-piece] { color: var(--leave-ink); }
 [data-leave-days]:not([data-unit="day"]) > [data-piece] + [data-piece] { border-left: 1px solid color-mix(in srgb, var(--leave-ink) 25%, var(--leave)); }
 [data-leave-days] > [data-holiday]:not([data-piece])::after, [data-leave-days] > [data-holiday][data-piece]::after { content: ""; width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
-[data-leave-days] > [data-holiday] { color: var(--muted-foreground); cursor: default; }
+[data-leave-days] > [data-holiday] { cursor: default; }
+[data-leave-days] > [data-holiday]:not([data-piece]) { color: var(--muted-foreground); }
 [data-leave-days] > button:focus-visible { position: relative; outline: 2px solid transparent; box-shadow: inset 0 0 0 2px var(--ring); }
 [data-leave-days] > [data-other] { grid-row: 3; align-self: center; height: 10px; margin-inline: 3px; border: 1px solid var(--leave-edge); border-radius: 5px; background: var(--leave); cursor: default; }
 [data-leave-days] > [data-other="pending"] { border-style: dashed; background: color-mix(in srgb, var(--leave) 45%, var(--card)); }

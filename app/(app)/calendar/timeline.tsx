@@ -8,6 +8,7 @@ import { InitialsAvatar } from "@/components/house/initials-avatar";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import type { Absence, CalendarView } from "@/features/calendar/queries";
+import { barFill } from "@/features/calendar/segments";
 import { formatDay, formatLongRange } from "@/lib/dates/format";
 import { isWeekend, weekday, type IsoDate } from "@/lib/dates/iso";
 import "@/components/app/leave-bars.css";
@@ -65,7 +66,7 @@ export function Timeline({ view, today, title }: { view: CalendarView; today: Is
                   const starts = absence && (index === 0 || absence.start === day);
                   return (
                     <td key={day} {...mark(day, index)}>
-                      {starts ? <Bar name={person.name} absence={absence} span={view.days.filter((item) => item >= day && item <= absence.end).length} last={view.days.at(-1)!} first={day} /> : null}
+                      {starts ? <Bar name={person.name} absence={absence} counts={view.days.filter((item) => item >= day && item <= absence.end).map((item) => !isWeekend(item) && !holidays.has(item))} last={view.days.at(-1)!} first={day} /> : null}
                       {absence && !starts ? <span className="sr-only">On leave</span> : null}
                     </td>
                   );
@@ -86,16 +87,17 @@ export function Timeline({ view, today, title }: { view: CalendarView; today: Is
 }
 
 /** One leave across its days. An end outside the days shown stays open. */
-function Bar({ name, absence, span, first, last }: { name: string; absence: Absence; span: number; first: IsoDate; last: IsoDate }) {
+function Bar({ name, absence, counts, first, last }: { name: string; absence: Absence; /** For each day shown, whether it is a working day. */ counts: boolean[]; first: IsoDate; last: IsoDate }) {
   const params = new URLSearchParams(useSearchParams().toString());
   const dates = formatLongRange(absence.start, absence.end);
   const days = `${absence.workingDays} working ${absence.workingDays === 1 ? "day" : "days"}`;
   const label = `${name}: on leave ${dates}, ${days}`;
+  const [before, after] = [absence.start < first, absence.end > last];
   const look = {
     "data-leave": "",
-    "data-before": absence.start < first || undefined,
-    "data-after": absence.end > last || undefined,
-    style: { "--span": span } as CSSProperties,
+    "data-before": before || undefined,
+    "data-after": after || undefined,
+    style: { "--span": counts.length, "--fill": barFill(counts, [before ? 0 : 3, after ? 0 : 3]) } as CSSProperties,
   };
   const inside = (
     <span aria-hidden="true">

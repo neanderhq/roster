@@ -3,7 +3,7 @@
 import type { CSSProperties } from "react";
 import { TreePalm } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { leaveSegments, placeIn } from "@/features/calendar/segments";
+import { barFill, leaveSegments, placeIn } from "@/features/calendar/segments";
 import { formatDay, formatLongRange } from "@/lib/dates/format";
 import type { IsoDate } from "@/lib/dates/iso";
 import "./leave-bars.css";
@@ -31,9 +31,10 @@ export function LeaveDays({ start, end, holidays, waiting = false, others = [] }
           <span data-bottom="">{segment.bottom}</span>
         </span>
       ))}
+      <span aria-hidden="true" data-bar="" style={{ ...at(first, last), "--fill": barFill(segments.slice(first, last + 1).map((segment) => segment.days > 0)) } as CSSProperties} />
       {segments.map((segment, index) => {
         if (!segment.inside) return segment.holiday ? <Holiday key={segment.start} day={segment.start} name={segment.holiday} style={at(index)} /> : null;
-        const look = { style: at(index), "data-piece": segment.days > 0 ? "counts" : "free", "data-first": index === first || undefined, "data-last": index === last || undefined };
+        const look = { style: at(index), "data-piece": segment.days > 0 ? "counts" : "free" };
         if (segment.holiday) return <Holiday key={segment.start} day={segment.start} name={segment.holiday} {...look} />;
         return (
           <span key={segment.start} aria-hidden="true" {...look}>

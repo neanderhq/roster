@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { leaveSegments, placeIn } from "@/features/calendar/segments";
+import { leaveSegments, placeIn, barFill } from "@/features/calendar/segments";
 import type { IsoDate } from "@/lib/dates/iso";
 
 const cut = (start: string, end: string, holidays: Record<string, string> = {}) => leaveSegments(start as IsoDate, end as IsoDate, holidays)!;
@@ -49,4 +49,10 @@ describe("one leave cut into segments", () => {
     expect(placeIn(segments, { start: "2027-01-08", end: "2027-02-05" })).toEqual({ from: 3, to: 4 });
     expect(placeIn(segments, { start: "2027-01-20", end: "2027-01-21" })).toBeNull();
   });
+});
+
+it("colors the days of a bar that do not count, with hard edges", () => {
+  expect(barFill([true, true])).toBeUndefined();
+  expect(barFill([true, false])).toBe("linear-gradient(to right, var(--leave) 0 calc(50% + 0px), var(--leave-free) calc(50% + 0px) 100%)");
+  expect(barFill([false, true, true, true], [0, 3])).toContain("var(--leave-free) 0 calc(25% + 0.75px), var(--leave) calc(25% + 0.75px)");
 });

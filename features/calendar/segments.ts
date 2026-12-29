@@ -78,3 +78,17 @@ export function placeIn(segments: Segment[], other: { start: string; end: string
   const hit = segments.flatMap((segment, index) => (other.start <= segment.end && other.end >= segment.start ? [index] : []));
   return hit.length ? { from: hit[0]!, to: hit.at(-1)! } : null;
 }
+
+/**
+ * The colors of one bar: a lighter red over each part without working days, with hard edges, or undefined
+ * when every part counts. `inset` is how far the bar stops short of its columns at each end, in pixels.
+ */
+export function barFill(counts: readonly boolean[], inset: readonly [number, number] = [3, 3]): string | undefined {
+  if (counts.every(Boolean)) return undefined;
+  const at = (index: number) => {
+    const share = index / counts.length;
+    return `calc(${+(share * 100).toFixed(3)}% + ${+(share * (inset[0] + inset[1]) - inset[0]).toFixed(2)}px)`;
+  };
+  const stops = counts.map((counted, index) => `var(--leave${counted ? "" : "-free"}) ${index === 0 ? "0" : at(index)} ${index === counts.length - 1 ? "100%" : at(index + 1)}`);
+  return `linear-gradient(to right, ${stops.join(", ")})`;
+}
