@@ -13,6 +13,8 @@
   --accent: #f5f5f5; --accent-foreground: #171717;
   /* The chosen segment on its muted track. */
   --segment-active: #ffffff;
+  /* The other segments. Plain muted is too faint on the track. */
+  --segment-ink: color-mix(in srgb, var(--muted-foreground) 88%, var(--foreground));
   --destructive: #dc2626; --destructive-foreground: #ffffff;
   --border: #e5e5e5; --input: #ebebeb; --field-focus: #c4c4c4; --ring: #a3a3a3;
   --sidebar: #fafafa; --sidebar-foreground: #171717; --sidebar-border: #e5e5e5; --sidebar-ring: #a3a3a3;
@@ -32,6 +34,7 @@
   --muted: #262626; --muted-foreground: #a3a3a3;
   --accent: #262626; --accent-foreground: #fafafa;
   --segment-active: #4a4a4a;
+  --segment-ink: color-mix(in srgb, var(--muted-foreground) 88%, var(--foreground));
   --destructive: #f87171; --destructive-foreground: #171717;
   --border: #303030; --input: #333333; --field-focus: #575757; --ring: #737373;
   --sidebar: #171717; --sidebar-foreground: #fafafa; --sidebar-border: #303030; --sidebar-ring: #737373;
