@@ -171,7 +171,7 @@ export function LeaveForm({
         </div>
       </div>
       <HalfDayFields id="half" start={start} end={end} value={halves} onChange={setHalves} />
-      <div role="status" aria-live="polite" className="min-h-16 rounded-lg border border-(--edge) px-4 py-3 text-sm">
+      <div role="status" aria-live="polite" className="min-h-16 shrink-0 rounded-lg border border-(--edge) px-4 py-3 text-sm">
         {!ready ? <p className="text-muted-foreground">Choose your dates to see how many working days this uses.</p> : null}
         {ready ? (
           <>

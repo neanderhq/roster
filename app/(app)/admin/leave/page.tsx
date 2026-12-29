@@ -19,7 +19,7 @@ import { policies } from "@/lib/authz/policies";
 import { db } from "@/lib/db/client";
 import { departments } from "@/lib/db/schema";
 import { KIND_SHORT, kindChoices } from "@/lib/leave-kinds";
-import { formatInstant } from "@/lib/dates/format";
+import { formatInstantDay } from "@/lib/dates/format";
 import type { SearchParams } from "@/lib/url";
 import { CancelLeave } from "./cancel-leave";
 import { RecordLeave } from "./record-leave";
@@ -77,7 +77,7 @@ export default async function CompanyLeavePage({ searchParams }: { searchParams:
     { key: "days", numeric: true, header: "Days", cell: (row) => row.workingDays },
     { key: "status", header: "Status", cell: (row) => <StatusBadge status={row.status} /> },
     { key: "decided", header: "Approver", cell: (row) => <span className="inline-block min-w-28 whitespace-normal">{row.decidedBy || "—"}</span> },
-    { key: "changed", header: "Last change", cell: (row) => formatInstant(row.updatedAt, timezone) },
+    { key: "changed", header: "Last change", cell: (row) => formatInstantDay(row.updatedAt, timezone) },
     {
       key: "actions",
       header: "Actions",

@@ -55,6 +55,11 @@ export function monthOf(date: IsoDate): { start: IsoDate; end: IsoDate } {
   return { start, end };
 }
 
+/** The day of a moment, for lists where the time says nothing. */
+export function formatInstantDay(iso: string, timezone: string): string {
+  return new Intl.DateTimeFormat("en-GB", { timeZone: timezone, day: "numeric", month: "short", year: "numeric" }).format(new Date(iso));
+}
+
 /** "27 Nov 2026, 12:19" in the given IANA time zone. */
 export function formatInstant(iso: string, timezone: string): string {
   return new Intl.DateTimeFormat("en-GB", { timeZone: timezone, day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", hour12: false }).format(new Date(iso));

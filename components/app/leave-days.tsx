@@ -38,7 +38,9 @@ export function LeaveDays({ start, end, holidays, weekdays, startsAtNoon, endsAt
       <span aria-hidden="true" data-bar="" style={{ ...at(first, last), ...halves, "--fill": barFill(segments.slice(first, last + 1).map((segment) => segment.days > 0), [3, 3], unit === "day" ? [startsAtNoon ? 0.5 : 0, endsAtNoon ? 0.5 : 0] : [0, 0]) } as CSSProperties} />
       {segments.map((segment, index) => {
         if (!segment.inside) return segment.holiday ? <Holiday key={segment.start} day={segment.start} name={segment.holiday} style={at(index)} /> : null;
-        const look = { style: at(index), "data-piece": segment.days > 0 ? "counts" : "free" };
+        // On a half day the sign stands in the half that is taken.
+        const side = unit !== "day" ? {} : index === first && startsAtNoon ? { paddingInlineStart: "50%" } : index === last && endsAtNoon ? { paddingInlineEnd: "50%" } : {};
+        const look = { style: { ...at(index), ...side }, "data-piece": segment.days > 0 ? "counts" : "free" };
         if (segment.holiday) return <Holiday key={segment.start} day={segment.start} name={segment.holiday} {...look} />;
         return (
           <span key={segment.start} aria-hidden="true" {...look}>
