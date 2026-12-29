@@ -5,8 +5,9 @@ import { writeAudit } from "@/lib/audit";
 import type { Viewer } from "@/lib/authz/viewer";
 import { db } from "@/lib/db/client";
 import { getPostgresCode } from "@/lib/db/pg-error";
+import { companyDefault } from "@/features/settings/queries";
 import { lockEntitlement, withTransaction } from "@/lib/db/tx";
-import { companySettings, leaveRequests, staff } from "@/lib/db/schema";
+import { leaveRequests, staff } from "@/lib/db/schema";
 import type { IsoDate } from "@/lib/dates/iso";
 import { DomainError } from "@/lib/errors";
 import { requireHr, validationError } from "@/lib/service-helpers";
@@ -260,6 +261,5 @@ export async function previewLeave(viewer: Viewer, rawInput: unknown): Promise<L
 async function peekAvailable(staffId: string, year: number): Promise<number> {
   const row = (await db().execute(sql`SELECT available FROM v_balance_summary WHERE staff_id = ${staffId} AND year = ${year}`)).rows[0] as { available: number } | undefined;
   if (row) return Number(row.available);
-  const [settings] = await db().select({ allowance: companySettings.defaultAnnualAllowance }).from(companySettings).limit(1);
-  return settings?.allowance ?? 0;
+  return companyDefault(year);
 }

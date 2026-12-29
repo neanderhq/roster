@@ -130,9 +130,9 @@ export async function restoreExport(client: ClientBase, exp: CheckedExport): Pro
   try {
     await client.query("SET LOCAL TimeZone = 'UTC'");
     await client.query(
-      `UPDATE company_settings SET company_name = $1, timezone = $2, default_annual_allowance = $3,
+      `UPDATE company_settings SET company_name = $1, timezone = $2, default_annual_allowance = $3, allowance_history = $4,
          fallback_approver_id = NULL, version = version + 1, updated_at = now() WHERE id = 1`,
-      [exp.settings.company_name, exp.settings.timezone, exp.settings.default_annual_allowance],
+      [exp.settings.company_name, exp.settings.timezone, exp.settings.default_annual_allowance, JSON.stringify(exp.settings.allowance_history ?? [])],
     );
     await insertAll(client, "departments", rowsFor(exp, "departments.csv"));
     await client.query(

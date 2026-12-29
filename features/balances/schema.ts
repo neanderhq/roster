@@ -14,8 +14,6 @@ export const setEntitlementSchema = z.object({
 });
 export type SetEntitlementInput = z.infer<typeof setEntitlementSchema>;
 
-export const applyDefaultAllowanceSchema = z.object({ year });
-
 export const addAdjustmentSchema = z.object({
   staffId,
   year,

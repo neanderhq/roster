@@ -7,6 +7,7 @@ import type { IsoDate } from "../../../lib/dates/iso";
 import { recordLeaveForEmployee } from "../../../features/leave/service";
 import { buildReport, EXPORT_LIMIT, recordExport } from "../../../features/reports/export";
 import { parseRequestFilter, type RequestFilter } from "../../../features/reports/filter";
+import { listBalances } from "../../../features/balances/queries";
 import { listBalanceReport, listCompanyRequests, listMyRequests, listTeamRequests } from "../../../features/reports/queries";
 import { csvStream } from "../../../lib/csv";
 import { seedCompany, seedUserId } from "../../../scripts/seed-synthetic";
@@ -131,6 +132,15 @@ describe("balances report", () => {
     expect(Number(total[column("Taken")]) + Number(total[column("Upcoming")])).toBe(Number(v.used));
     const rows = await listBalanceReport(hana, 2027, TODAY);
     expect(rows.reduce((sum, row) => sum + row.available, 0)).toBe(Number(v.available));
+  });
+});
+
+describe("people without an allowance of their own", () => {
+  it("are in the balances report with the company default, as on the Balances page", async () => {
+    const page = await listBalances(hana, { year: 2031, page: 1 });
+    const report = await listBalanceReport(hana, 2031, TODAY);
+    expect(report).toHaveLength(page.total);
+    expect(new Set(report.map((row) => row.available))).toEqual(new Set([20]));
   });
 });
 

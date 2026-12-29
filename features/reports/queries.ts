@@ -6,6 +6,7 @@ import { policies } from "@/lib/authz/policies";
 import type { Viewer } from "@/lib/authz/viewer";
 import { db } from "@/lib/db/client";
 import { departments, leaveRequests, staff, user } from "@/lib/db/schema";
+import { companyDefault } from "@/features/settings/queries";
 import { DomainError } from "@/lib/errors";
 import type { IsoDate } from "@/lib/dates/iso";
 import { REQUEST_STATUSES, type RequestFilter, type RequestStatus } from "./filter";
@@ -160,9 +161,10 @@ export type BalanceReportRow = {
   available: number;
 };
 
-/** `v_balance_summary` for one year, with approved days split into taken and upcoming as of `today`. */
+/** Everyone's balance for one year, as on the Balances page: without an allowance of their own, people have the company default. Approved days split into taken and upcoming as of `today`. */
 export async function listBalanceReport(viewer: Viewer, year: number, today: IsoDate): Promise<BalanceReportRow[]> {
   requireHr(viewer);
+  const fallback = await companyDefault(year);
   const result = await db().execute<{
     staff_id: string;
     name: string;
@@ -176,18 +178,19 @@ export async function listBalanceReport(viewer: Viewer, year: number, today: Iso
     pending: number;
     available: number;
   }>(sql`
-    SELECT vb.staff_id, u.name, u.email, d.name AS department,
-           vb.allowance, vb.opening, vb.adjustments, vb.used, vb.pending, vb.available,
+    SELECT s.user_id AS staff_id, u.name, u.email, d.name AS department,
+           COALESCE(vb.allowance, ${fallback})::int AS allowance, COALESCE(vb.opening, 0)::int AS opening, COALESCE(vb.adjustments, 0)::int AS adjustments,
+           COALESCE(vb.used, 0)::int AS used, COALESCE(vb.pending, 0)::int AS pending, COALESCE(vb.available, ${fallback})::int AS available,
            COALESCE((
              SELECT sum(r.working_days) FROM leave_requests r
-             WHERE r.employee_id = vb.staff_id AND r.leave_year = vb.year AND r.status = 'approved' AND r.end_date <= ${today}::date
+             WHERE r.employee_id = s.user_id AND r.leave_year = ${year} AND r.status = 'approved' AND r.end_date <= ${today}::date
            ), 0)::int AS taken
-    FROM v_balance_summary vb
-    JOIN "user" u ON u.id = vb.staff_id
-    JOIN staff s ON s.user_id = vb.staff_id
+    FROM staff s
+    JOIN "user" u ON u.id = s.user_id
+    LEFT JOIN v_balance_summary vb ON vb.staff_id = s.user_id AND vb.year = ${year}
     LEFT JOIN departments d ON d.id = s.department_id
-    WHERE vb.year = ${year}
-    ORDER BY u.name, vb.staff_id
+    WHERE vb.staff_id IS NOT NULL OR s.status IN ('active', 'invited')
+    ORDER BY u.name, s.user_id
   `);
   return result.rows.map((row) => ({
     staffId: row.staff_id,

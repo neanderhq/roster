@@ -115,7 +115,6 @@ async function expectNoAccess(browser: Browser, persona: Persona) {
     recordLeaveAction: { employeeId: id("ana"), startDate: "2027-09-06", endDate: "2027-09-07", note: null },
     addAdjustmentAction: { staffId: id("ana"), year: 2027, deltaDays: 5, reason: "acceptance" },
     setEntitlementAction: { staffId: id("ana"), year: 2027, version: 1, annualAllowance: 30, openingBalance: 0 },
-    applyDefaultAllowanceAction: { year: 2028 },
     retryEmailAction: { id: someUuid },
     retryAllFailedAction: {},
     addHolidayAction: { date: "2027-12-24", name: "Acceptance" },

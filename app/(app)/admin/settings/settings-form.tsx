@@ -1,7 +1,7 @@
 "use client";
 
 import { reach } from "@/lib/reach";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -16,16 +16,34 @@ import { updateSettingsAction } from "@/features/settings/actions";
 type Values = { companyName: string; timezone: string; defaultAnnualAllowance: number; fallbackApproverId: string };
 type Approver = { id: string; name: string };
 
+const people = (count: number) => `${count} ${count === 1 ? "person" : "people"}`;
+const dayCount = (count: number) => `${count} ${count === 1 ? "day" : "days"}`;
+
+function From({ value, from, onChange, title, children }: { value: "next" | "this"; from: string; onChange: (value: "next" | "this") => void; title: string; children: ReactNode }) {
+  return (
+    <label className="flex items-start gap-2.5 text-sm">
+      <input type="radio" name="defaultFrom" value={value} checked={from === value} onChange={() => onChange(value)} aria-describedby={`from-${value}`} className="mt-0.5 size-4 flex-none" />
+      <span>
+        <span className="font-medium">{title}</span>
+        <span id={`from-${value}`} className="block text-muted-foreground">{children}</span>
+      </span>
+    </label>
+  );
+}
+
 export function SettingsForm({
   version,
   defaults,
   timezones,
   approvers,
+  allowance,
 }: {
   version: number;
   defaults: Values;
   timezones: string[];
   approvers: Approver[];
+  /** This leave year, its default now, and how many people a new default would reach. */
+  allowance: { year: number; now: number; reach: { all: number; this: number; next: number } };
 }) {
   const router = useRouter();
   const report = useActionResult();
@@ -33,6 +51,7 @@ export function SettingsForm({
   const [errors, setErrors] = useState<Record<string, string[]>>({});
   const [stale, setStale] = useState<(Values & { version: number }) | null>(null);
   const [saving, setSaving] = useState(false);
+  const [from, setFrom] = useState<"next" | "this">("next");
   const [formKey, setFormKey] = useState(0);
 
   const set = <K extends keyof Values>(key: K, value: Values[K]) => setValues((current) => ({ ...current, [key]: value }));
@@ -42,6 +61,10 @@ export function SettingsForm({
         {errors[field]![0]}
       </p>
     ) : null;
+  const { year, now, reach: reached } = allowance;
+  const days = values.defaultAnnualAllowance;
+  // A new number, or one that is saved but starts next year.
+  const asks = days !== defaults.defaultAnnualAllowance || defaults.defaultAnnualAllowance !== now;
   // A zone saved under an older name stays in the list.
   const zones = timezones.includes(values.timezone) ? timezones : [values.timezone, ...timezones];
   const approverName = (id: string) => approvers.find((approver) => approver.id === id)?.name ?? id;
@@ -71,10 +94,10 @@ export function SettingsForm({
           event.preventDefault();
           setSaving(true);
           setErrors({});
-          const result = await reach(updateSettingsAction({ version, ...values, defaultAnnualAllowance: Number(values.defaultAnnualAllowance) }));
+          const result = await reach(updateSettingsAction({ version, ...values, defaultAnnualAllowance: Number(values.defaultAnnualAllowance), defaultFrom: from }));
           setSaving(false);
           report(result, {
-            success: "Settings saved",
+            success: (saved) => (saved.allowance ? `Settings saved. ${people(saved.allowance.people)} ${saved.allowance.people === 1 ? "has" : "have"} ${dayCount(saved.allowance.days)} from ${saved.allowance.from}` : "Settings saved"),
             onFieldErrors: setErrors,
             onStale: () => {
               const current = !result.ok ? (result.details?.current as Record<string, unknown> | undefined) : undefined;
@@ -88,7 +111,10 @@ export function SettingsForm({
                 });
               }
             },
-            onSuccess: () => router.refresh(),
+            onSuccess: () => {
+              setFrom("next");
+              router.refresh();
+            },
           });
           if (!result.ok && result.code === "FALLBACK_APPROVER") setErrors({ fallbackApproverId: [result.message] });
         }}
@@ -115,6 +141,21 @@ export function SettingsForm({
             aria-invalid={!!errors.defaultAnnualAllowance}
           />
           {error("defaultAnnualAllowance")}
+          {defaults.defaultAnnualAllowance !== now ? (
+            <p className="text-sm text-muted-foreground">{dayCount(now)} in {year}, {dayCount(defaults.defaultAnnualAllowance)} from {year + 1}</p>
+          ) : null}
+          {asks ? (
+            <fieldset className="mt-2 flex flex-col gap-3">
+              <legend className="mb-2 text-sm font-medium">When does the new number count from?</legend>
+              <From value="next" from={from} onChange={setFrom} title={`Next year, ${year + 1} (recommended)`}>
+                {people(reached.next)} without an allowance of their own for {year + 1} {reached.next === 1 ? "gets" : "get"} {dayCount(days)}. Everyone keeps what they have in {year}.
+              </From>
+              <From value="this" from={from} onChange={setFrom} title={`This year, ${year}`}>
+                {people(reached.this)} without an allowance of their own {reached.this === 1 ? "goes" : "go"} from {now} to {dayCount(days)} now. Nobody ends up below zero.
+                {reached.all > reached.this ? ` ${people(reached.all - reached.this)} with leave or a number of their own for ${year} ${reached.all - reached.this === 1 ? "keeps" : "keep"} it.` : ""}
+              </From>
+            </fieldset>
+          ) : null}
         </div>
         <div className="flex flex-col gap-2">
           <Label htmlFor="fallbackApproverId">Fallback approver</Label>

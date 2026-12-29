@@ -6,7 +6,6 @@ import { getPostgresCode } from "../../../lib/db/pg-error";
 import { DomainError } from "../../../lib/errors";
 import {
   addAdjustment,
-  applyDefaultAllowance,
   setAfterBalanceRead,
   setEntitlement,
 } from "../../../features/balances/service";
@@ -153,14 +152,6 @@ describe("entitlements", () => {
     const error = await failure(setEntitlement(hana, { staffId: ben, year: 2036, version, annualAllowance: 10, openingBalance: 0 }));
     expect(error.code).toBe("NEGATIVE_BALANCE");
     expect(error.message).toBe("Cancel or adjust leave first");
-  });
-
-  it("creates the default for everyone without one, once", async () => {
-    const [{ people }] = await sql("SELECT count(*)::int AS people FROM staff WHERE status IN ('active', 'invited')");
-    expect(await applyDefaultAllowance(hana, { year: 2038 })).toEqual({ created: people });
-    expect(await applyDefaultAllowance(hana, { year: 2038 })).toEqual({ created: 0 });
-    const [summary] = await sql("SELECT after FROM audit_log WHERE action = 'balance.default_applied' ORDER BY created_at DESC LIMIT 1");
-    expect(summary.after).toEqual({ year: 2038, created: 0 });
   });
 });
 

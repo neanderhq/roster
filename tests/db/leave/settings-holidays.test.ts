@@ -1,6 +1,10 @@
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { setTestClock } from "../../../lib/clock";
 import { DomainError } from "../../../lib/errors";
+import { sql as rawSql } from "drizzle-orm";
+import { listBalances } from "../../../features/balances/queries";
+import { defaultFor } from "../../../lib/allowance";
+import { lockEntitlement, withTransaction } from "../../../lib/db/tx";
 import { updateSettings } from "../../../features/settings/service";
 import {
   addHoliday,
@@ -84,6 +88,107 @@ describe("settings", () => {
 
   it("refuses non-HR callers", async () => {
     expect((await failure(updateSettings(mia, await base()))).code).toBe("FORBIDDEN");
+  });
+});
+
+describe("a new default allowance", () => {
+  // The clock says 2027. Ana and Ben have allowances for 2027; the people below have none.
+  const input = async (days: number, defaultFrom: "this" | "next") => {
+    const [row] = await sql("SELECT version, company_name FROM company_settings WHERE id = 1");
+    return { version: row.version as number, companyName: row.company_name as string, timezone: "Africa/Addis_Ababa", defaultAnnualAllowance: days, defaultFrom, fallbackApproverId: seedUserId("hana") };
+  };
+  const reset = async () => {
+    await sql("UPDATE company_settings SET default_annual_allowance = 20, allowance_history = '[]' WHERE id = 1");
+    await sql("DELETE FROM leave_entitlements e WHERE NOT EXISTS (SELECT 1 FROM leave_requests r WHERE r.employee_id = e.staff_id AND r.leave_year = e.year) AND NOT EXISTS (SELECT 1 FROM balance_adjustments b WHERE b.staff_id = e.staff_id AND b.year = e.year)");
+  };
+  const available = async (year: number) => new Map((await everyone(year)).map((row) => [row.staffId, row.available]));
+  const everyone = async (year: number) => {
+    const first = await listBalances(hana, { year, page: 1 });
+    const rows = [...first.rows];
+    for (let page = 2; rows.length < first.total; page += 1) rows.push(...(await listBalances(hana, { year, page })).rows);
+    return rows;
+  };
+  const without = (rows: Awaited<ReturnType<typeof everyone>>) => rows.filter((row) => !row.hasEntitlement).map((row) => row.staffId);
+  beforeEach(reset);
+  afterAll(reset);
+
+  it("from next year: nobody moves this year, next year has the new number, and the log says so", async () => {
+    const before = await available(2027);
+    const missing = without(await everyone(2027));
+    expect(missing.length).toBeGreaterThan(0);
+    const nextBefore = await everyone(2028);
+    const saved = await updateSettings(hana, await input(24, "next"));
+    expect(await available(2027)).toEqual(before);
+    const nextAfter = await everyone(2028);
+    for (const row of nextAfter) expect(row.available, row.name).toBe(row.hasEntitlement ? nextBefore.find((old) => old.staffId === row.staffId)!.available : 24);
+    expect(saved.allowance).toEqual({ days: 24, from: 2028, people: without(nextAfter).length });
+    const own = await sql("SELECT annual_allowance FROM leave_entitlements WHERE year = 2027 AND staff_id = ANY($1)", [missing]);
+    expect(own).toHaveLength(missing.length);
+    expect(new Set(own.map((row) => row.annual_allowance))).toEqual(new Set([20]));
+    const [entry] = await sql("SELECT after FROM audit_log WHERE action = 'settings.updated' ORDER BY created_at DESC, id DESC LIMIT 1");
+    expect(entry.after).toMatchObject({ defaultAnnualAllowance: 24, defaultCountsFrom: 2028, peopleKeepingThisYear: missing.length });
+  });
+
+  it("from this year: only people without a number of their own move, and nobody goes below zero", async () => {
+    const before = await everyone(2027);
+    await updateSettings(hana, await input(5, "this"));
+    const after = await available(2027);
+    for (const row of before) {
+      expect(after.get(row.staffId), row.name).toBe(row.hasEntitlement ? row.available : 5);
+      if (!row.hasEntitlement) expect(after.get(row.staffId)!).toBeGreaterThanOrEqual(0);
+    }
+    // Earlier years keep the old number.
+    expect((await everyone(2026)).filter((row) => !row.hasEntitlement).every((row) => row.available === 20)).toBe(true);
+  });
+
+  it("every request has a saved allowance, so a new default never meets days already used", async () => {
+    expect(await sql("SELECT r.id FROM leave_requests r WHERE r.status IN ('approved', 'pending') AND NOT EXISTS (SELECT 1 FROM leave_entitlements e WHERE e.staff_id = r.employee_id AND e.year = r.leave_year)")).toEqual([]);
+  });
+
+  it("someone who joins later, or is invited, has this year's old number and next year's new one", async () => {
+    await updateSettings(hana, await input(24, "next"));
+    await sql(`INSERT INTO "user" (id, name, email, email_verified, role) VALUES ('late-joiner', 'Late Joiner', 'late@roster.test', false, 'employee')`);
+    await sql("INSERT INTO staff (user_id, status) VALUES ('late-joiner', 'invited') ON CONFLICT (user_id) DO UPDATE SET status = 'invited'");
+    try {
+      expect((await available(2027)).get("late-joiner")).toBe(20);
+      expect((await available(2028)).get("late-joiner")).toBe(24);
+      // The number that is saved with a first request is the same one.
+      const locked = async (year: number) => (await withTransaction((tx) => lockEntitlement(tx, "late-joiner", year))).allowance;
+      expect(await locked(2027)).toBe(20);
+      expect(await locked(2028)).toBe(24);
+    } finally {
+      await sql("DELETE FROM leave_entitlements WHERE staff_id = 'late-joiner'");
+      await sql("DELETE FROM staff WHERE user_id = 'late-joiner'");
+      await sql(`DELETE FROM "user" WHERE id = 'late-joiner'`);
+    }
+  });
+
+  it("two HR people at once: one is saved, the other is told", async () => {
+    const both = await Promise.allSettled([updateSettings(hana, await input(22, "next")), updateSettings(hana, await input(26, "this"))]);
+    expect(both.map((result) => result.status).sort()).toEqual(["fulfilled", "rejected"]);
+    expect((both.find((result) => result.status === "rejected") as PromiseRejectedResult).reason).toMatchObject({ code: "STALE" });
+  });
+
+  it("a request saved while the default changes waits for it and gets the new number", async () => {
+    const [person] = without(await everyone(2028));
+    let locked: Promise<{ allowance: number }>;
+    await withTransaction(async (tx) => {
+      await tx.execute(rawSql`UPDATE company_settings SET default_annual_allowance = 30 WHERE id = 1`);
+      locked = withTransaction((other) => lockEntitlement(other, person!, 2028));
+      await new Promise((resolve) => setTimeout(resolve, 200));
+    });
+    expect((await locked!).allowance).toBe(30);
+  });
+
+  it("the database function agrees with the app", async () => {
+    await updateSettings(hana, await input(22, "this"));
+    await updateSettings(hana, await input(25, "next"));
+    const [row] = await sql("SELECT default_annual_allowance, allowance_history FROM company_settings WHERE id = 1");
+    for (const year of [2025, 2026, 2027, 2028, 2030]) {
+      const [db] = await sql("SELECT default_allowance(allowance_history, default_annual_allowance, $1) AS days FROM company_settings", [year]);
+      expect(db.days, String(year)).toBe(defaultFor({ defaultAnnualAllowance: row.default_annual_allowance, allowanceHistory: row.allowance_history }, year));
+    }
+    expect((await available(2027)).size).toBeGreaterThan(0);
   });
 });
 

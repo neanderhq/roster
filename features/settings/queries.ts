@@ -1,6 +1,7 @@
 import "server-only";
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, eq, sql } from "drizzle-orm";
 import { cache } from "react";
+import { defaultFor } from "@/lib/allowance";
 import { db } from "@/lib/db/client";
 import { companySettings, staff, user } from "@/lib/db/schema";
 
@@ -19,4 +20,27 @@ export async function loadFallbackApproverChoices() {
     .innerJoin(user, eq(user.id, staff.userId))
     .where(and(eq(staff.status, "active"), eq(user.role, "hr_admin")))
     .orderBy(asc(user.name));
+}
+
+/** What someone without an allowance of their own gets in this leave year. */
+export async function companyDefault(year: number): Promise<number> {
+  const [row] = await db()
+    .select({ defaultAnnualAllowance: companySettings.defaultAnnualAllowance, allowanceHistory: companySettings.allowanceHistory })
+    .from(companySettings)
+    .where(eq(companySettings.id, 1))
+    .limit(1);
+  return row ? defaultFor(row, year) : 0;
+}
+
+/**
+ * How many people a new default would reach in this leave year and the next. Every request
+ * saves an allowance for its year first, so nobody counted here has used or asked for days.
+ */
+export async function defaultReach(year: number): Promise<{ all: number; this: number; next: number }> {
+  const missing = (wanted: number) => sql`count(*) FILTER (WHERE NOT EXISTS (SELECT 1 FROM leave_entitlements e WHERE e.staff_id = s.user_id AND e.year = ${wanted}))::int`;
+  const [row] = (await db().execute(sql`
+    SELECT count(*)::int AS "all", ${missing(year)} AS "this", ${missing(year + 1)} AS "next"
+    FROM staff s WHERE s.status IN ('active', 'invited')
+  `)).rows as Array<{ all: number; this: number; next: number }>;
+  return row!;
 }

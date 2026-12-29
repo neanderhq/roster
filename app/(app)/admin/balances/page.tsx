@@ -19,7 +19,6 @@ import { leaveYearsFrom } from "@/lib/years";
 import { param, withParams, type SearchParams } from "@/lib/url";
 import { BalanceFilters } from "./balance-filters";
 import { BalanceSheet } from "./balance-sheet";
-import { ApplyDefault } from "./apply-default";
 
 export const metadata = { title: "Balances" };
 
@@ -89,7 +88,6 @@ export default async function BalancesPage({ searchParams }: { searchParams: Pro
       <PageHeader
         title="Balances"
         description={`Allowances, opening balances and adjustments for ${year}.`}
-        action={<ApplyDefault year={year} />}
       />
       <BalanceFilters years={leaveYearsFrom(firstYear, currentYear, year)} departments={departmentOptions} currentYear={currentYear} />
       <Results>

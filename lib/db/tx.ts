@@ -44,6 +44,7 @@ export type LockedEntitlement = {
 /**
  * Serializes every change to one person's balance for one leave year. Creates the
  * entitlement from the company default when there is none (safe under parallel calls),
+ * waiting for a default that is being changed right now,
  * locks the row with FOR UPDATE, then reads the figures from `v_balance_summary`. The
  * figures are read after the lock, so they include everything committed by earlier
  * writers. Call it before any write that changes a balance.
@@ -51,7 +52,10 @@ export type LockedEntitlement = {
 export async function lockEntitlement(tx: Tx, staffId: string, year: number): Promise<LockedEntitlement> {
   await tx.execute(sql`
     INSERT INTO leave_entitlements (staff_id, year, annual_allowance, opening_balance)
-    VALUES (${staffId}, ${year}, (SELECT default_annual_allowance FROM company_settings WHERE id = 1), 0)
+    SELECT ${staffId}, ${year}::int, default_allowance(allowance_history, default_annual_allowance, ${year}::int), 0
+    FROM company_settings
+    WHERE id = 1 AND NOT EXISTS (SELECT 1 FROM leave_entitlements WHERE staff_id = ${staffId} AND year = ${year}::int)
+    FOR SHARE
     ON CONFLICT DO NOTHING
   `);
   await tx.execute(sql`SELECT 1 FROM leave_entitlements WHERE staff_id = ${staffId} AND year = ${year} FOR UPDATE`);

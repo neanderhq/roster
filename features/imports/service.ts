@@ -10,6 +10,7 @@ import { drainAfterCommit } from "@/lib/email/outbox";
 import { DomainError, mapPgError } from "@/lib/errors";
 import type { Viewer } from "@/lib/authz/viewer";
 import { createInvite } from "@/features/staff/service";
+import { companyDefault } from "@/features/settings/queries";
 import { setEntitlementIn } from "@/features/balances/service";
 import { today } from "@/lib/dates/today";
 import {
@@ -64,8 +65,9 @@ const importYear = (timezone: string | undefined) => Number(today(timezone ?? "U
 export async function loadExistingStaffForImport(): Promise<ExistingStaff[]> {
   const [rows, [settings]] = await Promise.all([
     existingStaffRows(db()),
-    db().select({ timezone: companySettings.timezone, allowance: companySettings.defaultAnnualAllowance }).from(companySettings).limit(1),
+    db().select({ timezone: companySettings.timezone }).from(companySettings).limit(1),
   ]);
+  const fallback = await companyDefault(importYear(settings?.timezone));
   const balances = await db()
     .select({ staffId: leaveEntitlements.staffId, allowance: leaveEntitlements.annualAllowance, opening: leaveEntitlements.openingBalance })
     .from(leaveEntitlements)
@@ -74,7 +76,7 @@ export async function loadExistingStaffForImport(): Promise<ExistingStaff[]> {
   return rows.map((row) => ({
     ...row,
     role: row.role as ExistingStaff["role"],
-    annualAllowance: byStaff.get(row.id)?.allowance ?? settings?.allowance,
+    annualAllowance: byStaff.get(row.id)?.allowance ?? fallback,
     openingBalance: byStaff.get(row.id)?.opening ?? 0,
   }));
 }

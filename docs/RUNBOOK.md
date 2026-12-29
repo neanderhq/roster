@@ -193,8 +193,10 @@ HR sets up everything leave needs at `/admin/settings`, `/admin/holidays` and
   preview, and adds all lines or none. Removing or moving a holiday will change the working
   days of existing requests once the leave engine is on; today it changes nothing else.
 - **Balances:** one entitlement per person and year, created from the default allowance the
-  first time anything needs it ("Apply default allowance" creates the missing ones in
-  bulk). Changing an allowance or opening balance, or adding an adjustment, is refused with
+  first time anything needs it. Until then the company default for that year stands in, on
+  every page and in every report. A new default counts from this or the next leave year;
+  earlier years keep theirs (`company_settings.allowance_history`, `lib/allowance.ts`).
+  Changing an allowance or opening balance, or adding an adjustment, is refused with
   "Cancel or adjust leave first" when it would leave the balance below zero.
 - **Adjustments cannot be edited or deleted.** To fix a mistake, add an opposite adjustment
   with a reason. The database refuses `UPDATE` and `DELETE` on adjustments and request events.

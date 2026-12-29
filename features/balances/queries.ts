@@ -5,9 +5,10 @@ import { policies } from "@/lib/authz/policies";
 import { relationTo } from "@/lib/authz/relationship";
 import type { Viewer } from "@/lib/authz/viewer";
 import { db } from "@/lib/db/client";
-import { balanceAdjustments, companySettings, leaveRequests, staff, user } from "@/lib/db/schema";
+import { balanceAdjustments, leaveRequests, staff, user } from "@/lib/db/schema";
 import { compare, type IsoDate } from "@/lib/dates/iso";
 import { countWorkingDays } from "@/lib/dates/working-days";
+import { companyDefault } from "@/features/settings/queries";
 import { loadHolidaySet } from "@/features/holidays/queries";
 
 export type BreakdownLine = {
@@ -67,7 +68,7 @@ export async function loadBalance(staffId: string, year: number, today: IsoDate)
     `)
   ).rows[0] as Record<string, unknown> | undefined;
 
-  const [settings] = await db().select({ allowance: companySettings.defaultAnnualAllowance }).from(companySettings).limit(1);
+  const fallback = await companyDefault(year);
 
   const [adjustmentRows, requestRows, holidays] = await Promise.all([
     db()
@@ -117,7 +118,7 @@ export async function loadBalance(staffId: string, year: number, today: IsoDate)
     year,
     hasEntitlement: !!summary,
     version: summary ? Number(summary.version) : null,
-    allowance: summary ? Number(summary.allowance) : (settings?.allowance ?? 0),
+    allowance: summary ? Number(summary.allowance) : fallback,
     opening: summary ? Number(summary.opening) : 0,
     adjustments: summary ? Number(summary.adjustments) : 0,
     adjustmentLines: adjustmentRows,
@@ -125,7 +126,7 @@ export async function loadBalance(staffId: string, year: number, today: IsoDate)
     usedTaken,
     usedUpcoming,
     pending: breakdown.filter((line) => line.status === "pending").reduce((sum, line) => sum + line.workingDays, 0),
-    available: summary ? Number(summary.available) : (settings?.allowance ?? 0),
+    available: summary ? Number(summary.available) : fallback,
     breakdown,
   };
 }
@@ -159,8 +160,7 @@ export async function listBalances(
   if (params.departmentId && /^[0-9a-f-]{36}$/i.test(params.departmentId)) conditions.push(eq(staff.departmentId, params.departmentId));
   const where = and(...conditions);
 
-  const [settings] = await db().select({ allowance: companySettings.defaultAnnualAllowance }).from(companySettings).limit(1);
-  const defaultAllowance = settings?.allowance ?? 0;
+  const defaultAllowance = await companyDefault(params.year);
 
   const [countRow] = (
     await db().execute(sql`
@@ -205,7 +205,6 @@ export async function listBalances(
     total: countRow?.total ?? 0,
   };
 }
-
 
 /** The first leave year with a stored allowance or a request. */
 export async function firstLeaveYear(): Promise<number | null> {

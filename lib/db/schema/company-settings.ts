@@ -4,8 +4,8 @@ import {
   integer,
   pgTable,
   text,
-  timestamp,
-} from "drizzle-orm/pg-core";
+  timestamp, jsonb } from "drizzle-orm/pg-core";
+import type { AllowanceHistory } from "../../allowance";
 
 /**
  * Single-row table (`id = 1`). `fallback_approver_id` is a Better Auth user id (text);
@@ -19,6 +19,8 @@ export const companySettings = pgTable(
     companyName: text("company_name").notNull().default("Roster"),
     timezone: text("timezone").notNull().default("UTC"),
     defaultAnnualAllowance: integer("default_annual_allowance").notNull().default(20),
+    /** Earlier defaults, for the years before each change. See lib/allowance.ts. */
+    allowanceHistory: jsonb("allowance_history").$type<AllowanceHistory>().notNull().default([]),
     fallbackApproverId: text("fallback_approver_id"),
     version: integer("version").notNull().default(1),
     updatedAt: timestamp("updated_at", { withTimezone: true, mode: "string" })

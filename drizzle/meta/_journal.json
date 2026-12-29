@@ -92,6 +92,13 @@
       "when": 1796278075752,
       "tag": "0012_template_initialization",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1798541736080,
+      "tag": "0013_default_allowance_history",
+      "breakpoints": true
     }
   ]
 }
