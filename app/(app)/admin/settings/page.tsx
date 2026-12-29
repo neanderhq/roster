@@ -29,6 +29,7 @@ export default async function SettingsPage() {
           companyName: settings.companyName,
           timezone: settings.timezone,
           defaultAnnualAllowance: settings.defaultAnnualAllowance,
+          carryOverLimit: settings.carryOverLimit,
           fallbackApproverId: settings.fallbackApproverId ?? "",
         }}
         timezones={supportedTimezones()}

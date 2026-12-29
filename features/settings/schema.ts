@@ -10,6 +10,8 @@ export const updateSettingsSchema = z.object({
   defaultAnnualAllowance: z.number().int("Use a whole number").min(0, "Use 0 or more").max(366, "Use 366 or fewer"),
   /** The leave year from which a changed default counts. */
   defaultFrom: z.enum(["this", "next"]).default("next"),
+  /** Left out, it stays as it is. */
+  carryOverLimit: z.number().multipleOf(0.5, "Use whole or half days").min(0, "Use 0 or more").max(366, "Use 366 or fewer").optional(),
   fallbackApproverId: z.string().min(1, "Choose a fallback approver"),
 });
 /** A picture as base64. Its content is checked in the service. */

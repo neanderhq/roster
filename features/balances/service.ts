@@ -46,9 +46,10 @@ export async function setEntitlementIn(
   if (available < 0 && available < locked.available) {
     throw new DomainError("NEGATIVE_BALANCE", NEGATIVE, { annualAllowance: [NEGATIVE] }, { available: locked.available, wouldBe: available });
   }
+  // An opening balance typed in by hand is no longer what carrying over set.
   await tx
     .update(leaveEntitlements)
-    .set({ annualAllowance, openingBalance, version: sql`${leaveEntitlements.version} + 1` })
+    .set({ annualAllowance, openingBalance, ...(openingBalance === locked.opening ? {} : { carriedOver: null }), version: sql`${leaveEntitlements.version} + 1` })
     .where(and(eq(leaveEntitlements.staffId, input.staffId), eq(leaveEntitlements.year, input.year)));
   await writeAudit(tx, {
     actorId: actor.userId,

@@ -14,6 +14,9 @@ export const setEntitlementSchema = z.object({
 });
 export type SetEntitlementInput = z.infer<typeof setEntitlementSchema>;
 
+export const previewCarryOverSchema = z.object({ from: year });
+export const applyCarryOverSchema = z.object({ from: year, stamp: z.string().length(64) });
+
 export const addAdjustmentSchema = z.object({
   staffId,
   year,

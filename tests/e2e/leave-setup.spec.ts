@@ -125,3 +125,22 @@ test("holidays, settings and balances pass axe and fit at 390 px", async ({ page
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
   }
 });
+
+test("HR carries unused days into the next year for everyone, after a preview", async ({ page }) => {
+  await signIn(page, "hugo@roster.test");
+  await page.goto("/admin/balances");
+  await page.getByRole("button", { name: "Carry over days" }).click();
+  const drawer = page.getByRole("dialog", { name: "Carry over days" });
+  await choose(drawer, "Years", "From 2027 to 2028");
+  await expect(drawer.getByText("At most 5 days each.")).toBeVisible();
+  await expect(drawer.getByRole("row", { name: /^Eli Cohen/ })).toContainText("5");
+  await settled(page);
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await drawer.getByRole("button", { name: /^Carry over for \d+ people$/ }).click();
+  await expect(page.getByText(/^Days carried over for \d+ people$/)).toBeVisible();
+  await expect(drawer).toBeHidden();
+  await page.getByRole("button", { name: "Carry over days" }).click();
+  await choose(drawer, "Years", "From 2027 to 2028");
+  await expect(drawer.getByText("Nothing to change.")).toBeVisible();
+  await expect(drawer.getByRole("button", { name: "Carry over", exact: true })).toBeDisabled();
+});

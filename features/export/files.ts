@@ -57,7 +57,7 @@ export const EXPORT_FILES: readonly ExportFile[] = [
   {
     name: "entitlements.csv",
     table: "leave_entitlements",
-    sql: `SELECT e.staff_id, u.email, e.year, e.annual_allowance, e.opening_balance
+    sql: `SELECT e.staff_id, u.email, e.year, e.annual_allowance, e.opening_balance, e.carried_over
           FROM leave_entitlements e JOIN "user" u ON u.id = e.staff_id
           ORDER BY u.email, e.year`,
   },
@@ -99,7 +99,7 @@ export const EXPORT_FILES: readonly ExportFile[] = [
 export const COMPANY_SETTINGS_FILE = "company_settings.json";
 export const MANIFEST_FILE = "manifest.json";
 
-export const COMPANY_SETTINGS_SQL = `SELECT company_name, timezone, default_annual_allowance, allowance_history, fallback_approver_id,
+export const COMPANY_SETTINGS_SQL = `SELECT company_name, timezone, default_annual_allowance, allowance_history, carry_over_limit, fallback_approver_id,
     (SELECT encode(image, 'base64') FROM company_logo) AS logo
   FROM company_settings WHERE id = 1`;
 

@@ -1,4 +1,4 @@
-# 0015: Profiles in a drawer, and profile pictures
+# 0015. Profiles in a drawer, and profile pictures
 
 Status: accepted (2026-12-30)
 

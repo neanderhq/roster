@@ -49,11 +49,13 @@ export async function updateSettings(actor: Viewer, rawInput: unknown): Promise<
           companyName: current.companyName,
           timezone: current.timezone,
           defaultAnnualAllowance: current.defaultAnnualAllowance,
+          carryOverLimit: current.carryOverLimit,
           fallbackApproverId: current.fallbackApproverId,
           version: current.version,
         },
       });
     }
+    const carryOverLimit = input.carryOverLimit ?? current.carryOverLimit;
     const thisYear = Number(today(current.timezone).slice(0, 4));
     const from = input.defaultFrom === "this" ? thisYear : thisYear + 1;
     // The same number is still a change when a different one was due to end later.
@@ -77,6 +79,7 @@ export async function updateSettings(actor: Viewer, rawInput: unknown): Promise<
           timezone: input.timezone,
           defaultAnnualAllowance: next.defaultAnnualAllowance,
           allowanceHistory: next.allowanceHistory,
+          carryOverLimit,
           fallbackApproverId: input.fallbackApproverId,
           version: sql`${companySettings.version} + 1`,
           updatedAt: getClock().now().toISOString(),
@@ -98,12 +101,14 @@ export async function updateSettings(actor: Viewer, rawInput: unknown): Promise<
         companyName: current.companyName,
         timezone: current.timezone,
         defaultAnnualAllowance: current.defaultAnnualAllowance,
+        carryOverLimit: current.carryOverLimit,
         fallbackApproverId: current.fallbackApproverId,
       },
       after: {
         companyName: input.companyName,
         timezone: input.timezone,
         defaultAnnualAllowance: input.defaultAnnualAllowance,
+        carryOverLimit,
         fallbackApproverId: input.fallbackApproverId,
         ...(changes ? { defaultCountsFrom: from, peopleWithDefault: people, peopleKeepingThisYear: kept } : {}),
       },

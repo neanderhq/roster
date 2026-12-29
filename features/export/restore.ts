@@ -130,9 +130,9 @@ export async function restoreExport(client: ClientBase, exp: CheckedExport): Pro
   try {
     await client.query("SET LOCAL TimeZone = 'UTC'");
     await client.query(
-      `UPDATE company_settings SET company_name = $1, timezone = $2, default_annual_allowance = $3, allowance_history = $4,
+      `UPDATE company_settings SET company_name = $1, timezone = $2, default_annual_allowance = $3, allowance_history = $4, carry_over_limit = $5,
          fallback_approver_id = NULL, version = version + 1, updated_at = now() WHERE id = 1`,
-      [exp.settings.company_name, exp.settings.timezone, exp.settings.default_annual_allowance, JSON.stringify(exp.settings.allowance_history ?? [])],
+      [exp.settings.company_name, exp.settings.timezone, exp.settings.default_annual_allowance, JSON.stringify(exp.settings.allowance_history ?? []), exp.settings.carry_over_limit],
     );
     if (typeof exp.settings.logo === "string") {
       await client.query(

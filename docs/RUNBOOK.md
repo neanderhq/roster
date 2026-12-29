@@ -208,6 +208,12 @@ HR sets up everything leave needs at `/admin/settings`, `/admin/holidays` and
   through `setEntitlementIn()` (`features/balances/service.ts`) inside the import transaction,
   without a version check, and writes one `balance.entitlement_changed` audit row per person.
 
+## New year
+
+HR opens Balances, "Carry over days". It moves unused days into the next year, up to the limit in
+Settings, after a preview. Run it after the last leave of the old year is decided; running it again
+corrects only what changed. See ADR 0016.
+
 ## Leave requests
 
 The engine (no screens yet; see `docs/adr/0008-leave-engine.md`) is `features/leave` and

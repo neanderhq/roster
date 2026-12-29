@@ -48,6 +48,8 @@ export const leaveEntitlements = pgTable(
     year: integer("year").notNull(),
     annualAllowance: days("annual_allowance").notNull(),
     openingBalance: days("opening_balance").notNull().default(0),
+    /** The part of the opening balance that carrying over set. Null when nothing was carried over, or HR typed the opening balance in. */
+    carriedOver: days("carried_over"),
     version: integer("version").notNull().default(1),
   },
   (table) => [
@@ -55,6 +57,7 @@ export const leaveEntitlements = pgTable(
     check("leave_entitlements_allowance_range", sql`${table.annualAllowance} BETWEEN 0 AND 366`),
     check("leave_entitlements_opening_range", sql`${table.openingBalance} BETWEEN -366 AND 366`),
     check("leave_entitlements_half_days", sql`${table.annualAllowance} * 2 = floor(${table.annualAllowance} * 2) AND ${table.openingBalance} * 2 = floor(${table.openingBalance} * 2)`),
+    check("leave_entitlements_carried_over", sql`${table.carriedOver} BETWEEN 0 AND 366 AND ${table.carriedOver} * 2 = floor(${table.carriedOver} * 2)`),
     check("leave_entitlements_year_range", sql`${table.year} BETWEEN 2000 AND 2100`),
   ],
 );

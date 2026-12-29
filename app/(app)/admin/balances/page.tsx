@@ -17,6 +17,8 @@ import { eq } from "drizzle-orm";
 import { today } from "@/lib/dates/today";
 import { leaveYearsFrom, pickYear } from "@/lib/years";
 import { param, withParams, type SearchParams } from "@/lib/url";
+import { carryOverYears } from "@/features/balances/carry-over";
+import { CarryOver } from "./carry-over";
 import { BalanceFilters } from "./balance-filters";
 import { BalanceSheet } from "./balance-sheet";
 
@@ -32,11 +34,12 @@ export default async function BalancesPage({ searchParams }: { searchParams: Pro
   const page = parsePage(params);
   const personId = param(params, "person");
 
-  const [{ rows, total }, departmentOptions, selected, firstYear] = await Promise.all([
+  const [{ rows, total }, departmentOptions, selected, firstYear, carryYears] = await Promise.all([
     listBalances(viewer, { year, departmentId: param(params, "dept") || undefined, q: param(params, "q")?.trim() || undefined, page }),
     db().select({ id: departments.id, name: departments.name }).from(departments).orderBy(departments.name),
     personId ? loadBalance(personId, year, todayDate) : Promise.resolve(null),
     firstLeaveYear(),
+    carryOverYears(currentYear),
   ]);
   const selectedPerson = selected && personId ? await personName(personId) : null;
 
@@ -87,6 +90,8 @@ export default async function BalancesPage({ searchParams }: { searchParams: Pro
       <PageHeader
         title="Balances"
         description={`Allowances, opening balances and adjustments for ${year}.`}
+        // In the first half of a year, the year before is the one to settle.
+        action={carryYears.length > 0 ? <CarryOver years={carryYears} initial={carryYears.length > 1 && Number(todayDate.slice(5, 7)) > 6 ? currentYear : carryYears[0]!} /> : undefined}
       />
       <BalanceFilters years={leaveYearsFrom(firstYear, currentYear, year)} departments={departmentOptions} currentYear={currentYear} />
       <Results>

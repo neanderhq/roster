@@ -34,6 +34,8 @@ export type BalanceView = {
   version: number | null;
   allowance: number;
   opening: number;
+  /** The part of the opening balance that came from the year before. */
+  carriedOver: number;
   adjustments: number;
   adjustmentLines: AdjustmentLine[];
   /** Approved days: `usedTaken + usedUpcoming`. Taken means the request ended on or before today. */
@@ -66,7 +68,7 @@ export async function loadBalance(staffId: string, year: number, today: IsoDate)
 
   const summary = (
     await db().execute(sql`
-      SELECT s.allowance, s.opening, s.adjustments, s.used, s.pending, s.available, e.version
+      SELECT s.allowance, s.opening, s.adjustments, s.used, s.pending, s.available, e.version, e.carried_over
       FROM v_balance_summary s
       JOIN leave_entitlements e ON e.staff_id = s.staff_id AND e.year = s.year
       WHERE s.staff_id = ${staffId} AND s.year = ${year}
@@ -126,6 +128,7 @@ export async function loadBalance(staffId: string, year: number, today: IsoDate)
     version: summary ? Number(summary.version) : null,
     allowance: summary ? Number(summary.allowance) : fallback,
     opening: summary ? Number(summary.opening) : 0,
+    carriedOver: Number(summary?.carried_over ?? 0),
     adjustments: summary ? Number(summary.adjustments) : 0,
     adjustmentLines: adjustmentRows,
     used: usedTaken + usedUpcoming,

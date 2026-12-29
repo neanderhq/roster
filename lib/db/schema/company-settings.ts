@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
 import {
   check,
+  doublePrecision,
   integer,
   pgTable,
   text,
@@ -21,6 +22,8 @@ export const companySettings = pgTable(
     defaultAnnualAllowance: integer("default_annual_allowance").notNull().default(20),
     /** Earlier defaults, for the years before each change. See lib/allowance.ts. */
     allowanceHistory: jsonb("allowance_history").$type<AllowanceHistory>().notNull().default([]),
+    /** The most unused days a person takes into the next leave year. */
+    carryOverLimit: doublePrecision("carry_over_limit").notNull().default(5),
     fallbackApproverId: text("fallback_approver_id"),
     version: integer("version").notNull().default(1),
     updatedAt: timestamp("updated_at", { withTimezone: true, mode: "string" })
@@ -29,6 +32,7 @@ export const companySettings = pgTable(
   },
   (table) => [
     check("company_settings_id_is_one", sql`${table.id} = 1`),
+    check("company_settings_carry_over_limit", sql`${table.carryOverLimit} BETWEEN 0 AND 366 AND ${table.carryOverLimit} * 2 = floor(${table.carryOverLimit} * 2)`),
     check(
       "company_settings_allowance_range",
       sql`${table.defaultAnnualAllowance} BETWEEN 0 AND 366`,

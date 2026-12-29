@@ -47,7 +47,7 @@ export const Quiet = ({ children }: { children: ReactNode }) => <p className="te
 
 /** Days left as a number and as a bar. Pressing the number shows how it is worked out. */
 function Balance({ balance, small = false }: { balance: BalanceView; small?: boolean }) {
-  const total = balance.allowance + balance.opening + balance.adjustments;
+  const total = balance.available + balance.used + balance.pending;
   const parts = [
     { days: balance.usedTaken, label: "used", look: "bg-foreground/70" },
     { days: balance.usedUpcoming, label: "planned", look: "bg-primary" },

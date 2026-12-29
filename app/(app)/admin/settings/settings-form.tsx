@@ -14,7 +14,7 @@ import { useActionResult } from "@/components/app/use-action-result";
 import { LogoField } from "./logo-field";
 import { updateSettingsAction } from "@/features/settings/actions";
 
-type Values = { companyName: string; timezone: string; defaultAnnualAllowance: number; fallbackApproverId: string };
+type Values = { companyName: string; timezone: string; defaultAnnualAllowance: number; carryOverLimit: number; fallbackApproverId: string };
 type Approver = NamedRow;
 
 const people = (count: number) => `${count} ${count === 1 ? "person" : "people"}`;
@@ -76,6 +76,7 @@ export function SettingsForm({
             { label: "Company name", value: stale.companyName },
             { label: "Time zone", value: stale.timezone },
             { label: "Default allowance", value: String(stale.defaultAnnualAllowance) },
+            { label: "Carry-over limit", value: String(stale.carryOverLimit) },
             { label: "Fallback approver", value: approverName(stale.fallbackApproverId) },
           ]}
           onReload={() => {
@@ -112,6 +113,7 @@ export function SettingsForm({
                   companyName: String(current.companyName ?? ""),
                   timezone: String(current.timezone ?? ""),
                   defaultAnnualAllowance: Number(current.defaultAnnualAllowance ?? 0),
+                  carryOverLimit: Number(current.carryOverLimit ?? 0),
                   fallbackApproverId: String(current.fallbackApproverId ?? ""),
                   version: Number(current.version),
                 });
@@ -161,6 +163,9 @@ export function SettingsForm({
             </div>
           </SettingRow>
         ) : null}
+        <SettingRow id="carryOverLimit" control="field" label="Days to carry over, at most" help="Unused days each person takes into the next year. HR starts it on the Balances page." error={error("carryOverLimit")}>
+          <Input id="carryOverLimit" {...invalid("carryOverLimit")} type="number" min={0} max={366} step="0.5" value={values.carryOverLimit} onChange={(e) => set("carryOverLimit", e.target.value === "" ? 0 : Number(e.target.value))} />
+        </SettingRow>
         <SettingRow id="fallbackApproverId" control="field" label="Fallback approver" help="Gets the requests of people who have no manager." error={error("fallbackApproverId")}>
           <SelectField id="fallbackApproverId" label="Fallback approver" options={choices("Choose an HR admin", approvers)} value={values.fallbackApproverId} onChange={(value) => set("fallbackApproverId", value)} invalid={!!errors.fallbackApproverId} describedBy={errors.fallbackApproverId ? "fallbackApproverId-error" : undefined} />
         </SettingRow>

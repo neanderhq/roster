@@ -52,7 +52,9 @@ export function BalanceBreakdown({ balance }: { balance: BalanceView }) {
   return (
     <dl aria-label={`Balance for ${balance.year}`} className="flex flex-col">
       <Term label="Annual allowance" value={String(balance.allowance)} />
-      <Term label="Opening balance" value={signed(balance.opening)} />
+      <Term label="Opening balance" value={signed(balance.opening)}>
+        {balance.carriedOver > 0 ? <p className="text-sm text-muted-foreground">{balance.carriedOver} carried over from {balance.year - 1}</p> : null}
+      </Term>
       <Term label="Adjustments" value={signed(balance.adjustments)}>
         {balance.adjustmentLines.length > 0 ? (
           <ul className="flex flex-col gap-0.5 text-sm text-muted-foreground" aria-label="Adjustments">
