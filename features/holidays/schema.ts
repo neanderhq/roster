@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { parseIsoDate } from "@/lib/dates/iso";
+import { MAX_TEXT } from "./parse";
 
 // Shared by the server and the browser. No server-only imports.
 
@@ -17,4 +18,7 @@ export const updateHolidaySchema = z.object({
   name: holidayName,
 });
 export const deleteHolidaySchema = z.object({ id: z.uuid() });
-export const bulkHolidaysSchema = z.object({ text: z.string().max(20_000, "Paste at most 20,000 characters") });
+const bulkText = { text: z.string().max(MAX_TEXT, "This list is too long. Use at most 500 holidays at a time."), order: z.enum(["day", "month"]).optional() };
+export const bulkHolidaysSchema = z.object(bulkText);
+/** `expected` is what the preview showed, so nobody saves something else than they saw. */
+export const importHolidaysSchema = z.object({ ...bulkText, expected: z.object({ added: z.number().int().min(0), renamed: z.number().int().min(0) }) });

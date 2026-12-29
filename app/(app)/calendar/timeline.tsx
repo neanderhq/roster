@@ -90,11 +90,11 @@ function Bar({ name, absence, span, first, last }: { name: string; absence: Abse
   const params = new URLSearchParams(useSearchParams().toString());
   const dates = formatLongRange(absence.start, absence.end);
   const days = `${absence.workingDays} working ${absence.workingDays === 1 ? "day" : "days"}`;
+  const label = `${name}: on leave ${dates}, ${days}`;
   const look = {
     "data-leave": "",
     "data-before": absence.start < first || undefined,
     "data-after": absence.end > last || undefined,
-    "aria-label": `${name}: on leave ${dates}, ${days}`,
     style: { "--span": span } as CSSProperties,
   };
   const inside = (
@@ -109,9 +109,12 @@ function Bar({ name, absence, span, first, last }: { name: string; absence: Abse
     <Tooltip>
       <TooltipTrigger asChild>
         {absence.requestId ? (
-          <Link href={`/calendar?${params}`} scroll={false} prefetch={false} {...look}>{inside}</Link>
+          <Link href={`/calendar?${params}`} scroll={false} prefetch={false} {...look}>
+            <span className="sr-only">{label}</span>
+            {inside}
+          </Link>
         ) : (
-          <span role="img" tabIndex={0} {...look}>{inside}</span>
+          <span role="img" aria-label={label} tabIndex={0} {...look}>{inside}</span>
         )}
       </TooltipTrigger>
       <TooltipContent sideOffset={4} className="text-left">

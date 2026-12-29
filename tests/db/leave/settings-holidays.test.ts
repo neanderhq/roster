@@ -13,6 +13,7 @@ import {
   previewHolidaysBulk,
   updateHoliday,
 } from "../../../features/holidays/service";
+import { submitLeave } from "../../../features/leave/service";
 import { seedUserId, setupAuthDatabase, state, viewerFor } from "../auth/helpers";
 
 setupAuthDatabase("roster_settings_holidays");
@@ -194,9 +195,9 @@ describe("a new default allowance", () => {
 
 describe("holidays", () => {
   it("adds, updates and deletes a holiday with audit rows and the hook", async () => {
-    const { id } = await addHoliday(hana, { date: "2029-06-01", name: "Test Day" });
+    const { id } = await addHoliday(hana, { date: "2028-06-01", name: "Test Day" });
     expect(await auditCount("holiday.added")).toBeGreaterThan(0);
-    const updated = await updateHoliday(hana, { id, version: 1, date: "2029-06-04", name: "Test Day (moved)" });
+    const updated = await updateHoliday(hana, { id, version: 1, date: "2028-06-04", name: "Test Day (moved)" });
     expect(updated.version).toBe(2);
     await deleteHoliday(hana, { id });
     expect(await sql("SELECT 1 FROM holidays WHERE id = $1", [id])).toHaveLength(0);
@@ -205,61 +206,100 @@ describe("holidays", () => {
   });
 
   it("returns DUPLICATE for a second holiday on the same date", async () => {
-    await addHoliday(hana, { date: "2029-07-01", name: "One" });
-    expect((await failure(addHoliday(hana, { date: "2029-07-01", name: "Two" }))).code).toBe("DUPLICATE");
+    await addHoliday(hana, { date: "2028-07-01", name: "One" });
+    expect((await failure(addHoliday(hana, { date: "2028-07-01", name: "Two" }))).code).toBe("DUPLICATE");
   });
 
   it("returns DUPLICATE when an edit moves a holiday onto another date", async () => {
-    const { id } = await addHoliday(hana, { date: "2029-08-01", name: "Eight" });
-    expect((await failure(updateHoliday(hana, { id, version: 1, date: "2029-07-01", name: "Eight" }))).code).toBe("DUPLICATE");
+    const { id } = await addHoliday(hana, { date: "2028-08-01", name: "Eight" });
+    expect((await failure(updateHoliday(hana, { id, version: 1, date: "2028-07-01", name: "Eight" }))).code).toBe("DUPLICATE");
   });
 
   it("returns STALE for an edit with an old version", async () => {
-    const { id } = await addHoliday(hana, { date: "2029-09-01", name: "Nine" });
-    await updateHoliday(hana, { id, version: 1, date: "2029-09-01", name: "Nine again" });
-    const error = await failure(updateHoliday(hana, { id, version: 1, date: "2029-09-01", name: "Nine stale" }));
+    const { id } = await addHoliday(hana, { date: "2028-09-01", name: "Nine" });
+    await updateHoliday(hana, { id, version: 1, date: "2028-09-01", name: "Nine again" });
+    const error = await failure(updateHoliday(hana, { id, version: 1, date: "2028-09-01", name: "Nine stale" }));
     expect(error.code).toBe("STALE");
     expect((error.details?.current as { name: string }).name).toBe("Nine again");
   });
 
   it("refuses bad dates and over-long names", async () => {
-    expect((await failure(addHoliday(hana, { date: "2029-02-30", name: "Nope" }))).fieldErrors?.date).toBeDefined();
-    expect((await failure(addHoliday(hana, { date: "2029-10-01", name: "x".repeat(81) }))).fieldErrors?.name).toBeDefined();
+    expect((await failure(addHoliday(hana, { date: "2028-02-30", name: "Nope" }))).fieldErrors?.date).toBeDefined();
+    expect((await failure(addHoliday(hana, { date: "2028-10-01", name: "x".repeat(81) }))).fieldErrors?.name).toBeDefined();
+  });
+
+  it("ends with next year, for a new holiday and a moved one", async () => {
+    expect((await failure(addHoliday(hana, { date: "2029-01-01", name: "Later" }))).fieldErrors?.date).toEqual(["Only up to 2028"]);
+    const { id } = await addHoliday(hana, { date: "2028-12-28", name: "Last one" });
+    expect((await failure(updateHoliday(hana, { id, version: 1, date: "2029-01-02", name: "Last one" }))).fieldErrors?.date).toEqual(["Only up to 2028"]);
   });
 
   it("refuses non-HR callers", async () => {
-    expect((await failure(addHoliday(mia, { date: "2029-11-01", name: "Nope" }))).code).toBe("FORBIDDEN");
+    expect((await failure(addHoliday(mia, { date: "2028-11-01", name: "Nope" }))).code).toBe("FORBIDDEN");
   });
 });
 
-describe("bulk paste", () => {
-  it("previews and inserts a valid list in one go, with one audit row each", async () => {
-    const text = "2030-01-07 Winter Day\n\n2030-03-04 Founders Day\n2030-05-01 Labour Day\n";
+describe("import", () => {
+  const holidayCount = async () => Number((await sql("SELECT count(*) FROM holidays"))[0].count);
+
+  it("previews, then adds and renames in one go with one line in the audit log", async () => {
+    await addHoliday(hana, { date: "2028-03-06", name: "Old name" });
+    await addHoliday(hana, { date: "2028-03-07", name: "Kept" });
+    const text = "date;name\n10/03/2028;Winter Day\n06/03/2028;New name\n07/03/2028;Kept\n25/12/2028;Last Day\n";
     const preview = await previewHolidaysBulk(hana, { text });
-    expect(preview.errors).toEqual([]);
-    expect(preview.rows.map((row) => row.date)).toEqual(["2030-01-07", "2030-03-04", "2030-05-01"]);
-    const before = await auditCount("holiday.added");
-    expect(await addHolidaysBulk(hana, { text })).toEqual({ added: 3 });
-    expect(await auditCount("holiday.added")).toBe(before + 3);
+    expect(preview).toMatchObject({
+      ask: null,
+      errors: [],
+      same: 1,
+      added: [{ line: 2, date: "2028-03-10" }, { line: 5, date: "2028-12-25" }],
+      renamed: [{ line: 3, date: "2028-03-06", name: "New name", from: "Old name" }],
+    });
+    const before = await holidayCount();
+    const added = await auditCount("holiday.added");
+    expect(await addHolidaysBulk(hana, { text, expected: { added: 2, renamed: 1 } })).toEqual({ added: 2, renamed: 1, year: 2028 });
+    expect(await holidayCount()).toBe(before + 2);
+    expect(await auditCount("holiday.added")).toBe(added);
+    expect(await sql("SELECT after FROM audit_log WHERE action = 'holiday.imported'")).toEqual([{ after: { added: 2, renamed: 1 } }]);
   });
 
-  it("inserts nothing and reports the line number when one line is bad", async () => {
-    const before = Number((await sql("SELECT count(*) FROM holidays"))[0].count);
-    const text = "2031-01-07 Good One\n2031-13-01 Bad Date\n2031-03-04 Good Two";
-    const preview = await previewHolidaysBulk(hana, { text });
-    expect(preview.errors).toEqual([expect.objectContaining({ line: 2 })]);
-    const error = await failure(addHolidaysBulk(hana, { text }));
-    expect(error.code).toBe("INVALID");
-    expect(error.message).toContain("Line 2");
-    expect(Number((await sql("SELECT count(*) FROM holidays"))[0].count)).toBe(before);
+  it("saves nothing when a line is wrong, a date is open or the list changed since the preview", async () => {
+    const before = await holidayCount();
+    const bad = await failure(addHolidaysBulk(hana, { text: "2028-04-03 Good\n2028-13-01 Bad\n2029-04-03 Later", expected: { added: 1, renamed: 0 } }));
+    expect(bad).toMatchObject({ code: "INVALID", message: "Line 2: “2028-13-01” is not a real date" });
+    expect((await previewHolidaysBulk(hana, { text: "date,name\n03/04/2028,Open" })).ask).toBe("03/04/2028");
+    expect((await failure(addHolidaysBulk(hana, { text: "date,name\n03/04/2028,Open", expected: { added: 1, renamed: 0 } }))).code).toBe("INVALID");
+    expect((await failure(addHolidaysBulk(hana, { text: "2028-04-03 Good", expected: { added: 2, renamed: 0 } }))).code).toBe("CONFLICT");
+    expect((await failure(previewHolidaysBulk(mia, { text: "2028-04-03 Good" }))).code).toBe("FORBIDDEN");
+    expect((await failure(addHolidaysBulk(mia, { text: "2028-04-03 Good", expected: { added: 1, renamed: 0 } }))).code).toBe("FORBIDDEN");
+    expect(await holidayCount()).toBe(before);
   });
 
-  it("reports a date that is already a holiday, and a repeated date in the paste", async () => {
-    const preview = await previewHolidaysBulk(hana, { text: "2030-01-07 Again\n2032-02-02 One\n2032-02-02 Twice" });
-    expect(preview.errors.map((error) => error.line)).toEqual([1, 3]);
-    const error = await failure(addHolidaysBulk(hana, { text: "2030-01-07 Again" }));
-    expect(error.code).toBe("DUPLICATE");
-    expect(error.message).toContain("Line 1");
+  it("recounts and withdraws leave as announced, gives the days back and tells each person once", async () => {
+    const ana = viewerFor("ana", "employee", "Ana Silva");
+    const ben = viewerFor("ben", "employee", "Ben Carter");
+    const ask = (who: typeof ana, startDate: string, endDate: string) => submitLeave(who, { startDate, endDate, note: "", idempotencyKey: crypto.randomUUID() });
+    const free = async (who: typeof ana) => (await sql("SELECT available, pending FROM v_balance_summary WHERE staff_id = $1 AND year = 2027", [who.userId]))[0];
+    const start = { ana: await free(ana), ben: await free(ben) };
+    const week = await ask(ana, "2027-11-15", "2027-11-19");
+    const pair = await ask(ben, "2027-11-15", "2027-11-16");
+    const asked = { ana: await free(ana), ben: await free(ben) };
+    const mails = async () => await sql("SELECT to_email, kind FROM email_outbox WHERE kind LIKE '%recalc%' OR kind LIKE '%withdrawn%' OR kind LIKE '%recount%'");
+    const mailsBefore = (await mails()).length;
+
+    const text = "2027-11-15 One\n2027-11-16 Two\n2027-11-17 Three";
+    expect(await previewHolidaysBulk(hana, { text })).toMatchObject({ recounted: 1, withdrawn: 1 });
+    await addHolidaysBulk(hana, { text, expected: { added: 3, renamed: 0 } });
+
+    const rows = await sql("SELECT id, status, working_days FROM leave_requests WHERE id = ANY($1)", [[week.id, pair.id]]);
+    expect(rows.find((row) => row.id === week.id)).toMatchObject({ status: "pending", working_days: 2 });
+    expect(rows.find((row) => row.id === pair.id)).toMatchObject({ status: "withdrawn" });
+    expect(await free(ana)).toEqual({ available: asked.ana!.available + 3, pending: asked.ana!.pending - 3 });
+    if (start.ben) expect(await free(ben)).toEqual(start.ben);
+    const events = await sql("SELECT request_id FROM leave_request_events WHERE request_id = ANY($1) AND note IS NOT NULL", [[week.id, pair.id]]);
+    expect(events).toHaveLength(2);
+    const sent = (await mails()).slice(mailsBefore);
+    expect(new Set(sent.map((mail) => `${mail.to_email}:${mail.kind}`)).size).toBe(sent.length);
+    expect(sent.length).toBeGreaterThan(0);
   });
 });
 

@@ -9,9 +9,10 @@ import type { IsoDate } from "@/lib/dates/iso";
 import { DomainError, mapPgError } from "@/lib/errors";
 import { requireHr, validationError } from "@/lib/service-helpers";
 import { drainAfterCommit } from "@/lib/email/outbox";
-import { onHolidaysChanged } from "@/features/leave/holiday-hook";
-import { parseHolidayLines, type HolidayLineError } from "./parse";
-import { addHolidaySchema, bulkHolidaysSchema, deleteHolidaySchema, updateHolidaySchema } from "./schema";
+import { companyToday } from "@/features/leave/core";
+import { holidayImpact, onHolidaysChanged } from "@/features/leave/holiday-hook";
+import { parseHolidays, type DayOrder, type HolidayLine, type HolidayLineError } from "./parse";
+import { addHolidaySchema, bulkHolidaysSchema, deleteHolidaySchema, importHolidaysSchema, updateHolidaySchema } from "./schema";
 
 /**
  * A holiday change and the recalculation of the requests it affects commit together; the
@@ -29,6 +30,16 @@ async function withRecalc<T>(actorId: string, fn: (tx: Tx, recalc: (dates: IsoDa
   return result;
 }
 
+const changedMeanwhile = () => new DomainError("CONFLICT", "The holidays changed since you looked. Check the list again.");
+
+const currentYear = async (executor: Tx | ReturnType<typeof db>) => Number((await companyToday(executor)).slice(0, 4));
+
+/** Leave is planned up to next year, so holidays end there too. */
+async function checkYear(tx: Tx, date: string) {
+  const last = (await currentYear(tx)) + 1;
+  if (Number(date.slice(0, 4)) > last) throw new DomainError("INVALID", `Only up to ${last}`, { date: [`Only up to ${last}`] });
+}
+
 const duplicateDate = () => new DomainError("DUPLICATE", "There is already a holiday on this date", { date: ["Already a holiday"] });
 
 export async function addHoliday(actor: Viewer, rawInput: unknown): Promise<{ id: string }> {
@@ -37,6 +48,7 @@ export async function addHoliday(actor: Viewer, rawInput: unknown): Promise<{ id
   if (!parsed.success) throw validationError(parsed.error);
   const { date, name } = parsed.data;
   return withRecalc(actor.userId, async (tx, recalc) => {
+    await checkYear(tx, date);
     let id: string;
     try {
       const [row] = await tx.insert(holidays).values({ date, name }).returning({ id: holidays.id });
@@ -64,6 +76,7 @@ export async function updateHoliday(actor: Viewer, rawInput: unknown): Promise<{
         current: { date: current.date, name: current.name, version: current.version },
       });
     }
+    if (input.date !== current.date) await checkYear(tx, input.date);
     try {
       await tx
         .update(holidays)
@@ -105,58 +118,71 @@ export async function deleteHoliday(actor: Viewer, rawInput: unknown): Promise<v
   });
 }
 
-export type BulkPreviewRow = { line: number; date: string; name: string };
-export type BulkPreview = { rows: BulkPreviewRow[]; errors: HolidayLineError[] };
+export type BulkPreview = {
+  added: HolidayLine[];
+  /** The date is there already, under another name. */
+  renamed: Array<HolidayLine & { from: string }>;
+  /** Already there with the same name: skipped. */
+  same: number;
+  errors: HolidayLineError[];
+  /** A date like 03/04/2027 that can be read both ways: ask before anything else. */
+  ask: string | null;
+  recounted: number;
+  withdrawn: number;
+};
 
-function readBulk(rawInput: unknown) {
-  const parsed = bulkHolidaysSchema.safeParse(rawInput);
-  if (!parsed.success) throw validationError(parsed.error);
-  return parseHolidayLines(parsed.data.text);
+async function planBulk(executor: Tx | ReturnType<typeof db>, input: { text: string; order?: DayOrder }) {
+  const { entries, errors, ask } = parseHolidays(input.text, { order: input.order, lastYear: (await currentYear(executor)) + 1 });
+  const existing = entries.length
+    ? await executor.select({ id: holidays.id, date: holidays.date, name: holidays.name }).from(holidays).where(inArray(holidays.date, entries.map((entry) => entry.date)))
+    : [];
+  const known = new Map(existing.map((row) => [row.date, row]));
+  const renamed = entries.flatMap((entry) => {
+    const row = known.get(entry.date);
+    return row && row.name !== entry.name ? [{ ...entry, from: row.name, id: row.id }] : [];
+  });
+  const added = entries.filter((entry) => !known.has(entry.date));
+  return { added, renamed, same: entries.length - added.length - renamed.length, errors, ask };
 }
 
-/** Checks a pasted list against the file format and the existing holidays. Writes nothing. */
+/** Checks a file or a pasted list against the holidays and the leave there is. Writes nothing. */
 export async function previewHolidaysBulk(actor: Viewer, rawInput: unknown): Promise<BulkPreview> {
   requireHr(actor);
-  const { entries, errors } = readBulk(rawInput);
-  const existing = entries.length
-    ? await db().select({ date: holidays.date }).from(holidays).where(inArray(holidays.date, entries.map((entry) => entry.date)))
-    : [];
-  const taken = new Set(existing.map((row) => row.date));
-  const all = [...errors];
-  const rows: BulkPreviewRow[] = [];
-  for (const entry of entries) {
-    if (taken.has(entry.date)) all.push({ line: entry.line, text: `${entry.date} ${entry.name}`, message: `${entry.date} is already a holiday` });
-    else rows.push({ line: entry.line, date: entry.date, name: entry.name });
-  }
-  return { rows, errors: all.sort((a, b) => a.line - b.line) };
+  const parsed = bulkHolidaysSchema.safeParse(rawInput);
+  if (!parsed.success) throw validationError(parsed.error);
+  const { renamed, ...plan } = await planBulk(db(), parsed.data);
+  const impact = await holidayImpact(db(), plan.added.map((entry) => entry.date));
+  return { ...plan, renamed: renamed.map(({ line, date, name, from }) => ({ line, date, name, from })), ...impact };
 }
 
-/** Inserts every line in one transaction, or none of them when any line has an error. */
-export async function addHolidaysBulk(actor: Viewer, rawInput: unknown): Promise<{ added: number }> {
+/** Saves every line in one transaction, or none of them when any line has a problem. Deletes nothing. */
+export async function addHolidaysBulk(actor: Viewer, rawInput: unknown): Promise<{ added: number; renamed: number; year: number }> {
   requireHr(actor);
-  const { entries, errors } = readBulk(rawInput);
-  if (errors.length > 0 || entries.length === 0) {
-    const first = errors[0];
-    throw new DomainError("INVALID", first ? `Line ${first.line}: ${first.message}` : "Paste at least one holiday", {
-      text: errors.map((error) => `Line ${error.line}: ${error.message}`),
-    });
-  }
+  const parsed = importHolidaysSchema.safeParse(rawInput);
+  if (!parsed.success) throw validationError(parsed.error);
+  const { expected, ...input } = parsed.data;
   return withRecalc(actor.userId, async (tx, recalc) => {
-    const existing = await tx.select({ date: holidays.date }).from(holidays).where(inArray(holidays.date, entries.map((entry) => entry.date)));
-    if (existing.length > 0) {
-      const taken = new Set(existing.map((row) => row.date));
-      const messages = entries.filter((entry) => taken.has(entry.date)).map((entry) => `Line ${entry.line}: ${entry.date} is already a holiday`);
-      throw new DomainError("DUPLICATE", messages[0]!, { text: messages });
+    const { added, renamed, errors, ask } = await planBulk(tx, input);
+    if (ask) throw new DomainError("INVALID", `Say how to read ${ask} first`);
+    const first = errors[0];
+    if (first) throw new DomainError("INVALID", `Line ${first.line}: ${first.message}`);
+    if (added.length !== expected.added || renamed.length !== expected.renamed) throw changedMeanwhile();
+    if (added.length + renamed.length === 0) throw new DomainError("INVALID", "There is nothing new to add");
+    try {
+      if (added.length) await tx.insert(holidays).values(added.map(({ date, name }) => ({ date, name })));
+    } catch (error) {
+      if (mapPgError(error)?.code === "DUPLICATE") throw changedMeanwhile();
+      throw error;
     }
-    const inserted = await tx
-      .insert(holidays)
-      .values(entries.map((entry) => ({ date: entry.date, name: entry.name })))
-      .returning({ id: holidays.id, date: holidays.date, name: holidays.name });
-    for (const row of inserted) {
-      await writeAudit(tx, { actorId: actor.userId, action: "holiday.added", entityType: "holiday", entityId: row.id, after: { date: row.date, name: row.name } });
-    }
-    await recalc(inserted.map((row) => row.date as IsoDate));
-    return { added: inserted.length };
+    for (const row of renamed) await tx.update(holidays).set({ name: row.name, version: sql`${holidays.version} + 1` }).where(eq(holidays.id, row.id));
+    await writeAudit(tx, {
+      actorId: actor.userId,
+      action: "holiday.imported",
+      entityType: "holiday",
+      entityId: "import",
+      after: { added: added.length, renamed: renamed.length },
+    });
+    await recalc(added.map((entry) => entry.date));
+    return { added: added.length, renamed: renamed.length, year: Number((added[0] ?? renamed[0])!.date.slice(0, 4)) };
   });
 }
-

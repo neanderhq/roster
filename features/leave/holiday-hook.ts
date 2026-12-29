@@ -5,12 +5,31 @@ import { leaveRequests } from "@/lib/db/schema";
 import { lockEntitlement, type Tx } from "@/lib/db/tx";
 import type { IsoDate } from "@/lib/dates/iso";
 import { countWorkingDays } from "@/lib/dates/working-days";
-import { lockHolidays } from "./approver";
+import { lockHolidays, type Executor } from "./approver";
 import { auditShape, companyToday, insertEvent, loadHolidaysIn, nowIso } from "./core";
 import { notifyRecalculated } from "./notify";
 
 export const HOLIDAY_CHANGE_NOTE = "holiday change";
 export const ALL_HOLIDAYS_NOTE = "All requested days are now holidays";
+
+/** Requests a holiday change on these dates can recount: pending ones, and approved ones that have not started. */
+const affectedBy = (dates: readonly IsoDate[], today: IsoDate) =>
+  and(
+    or(eq(leaveRequests.status, "pending"), and(eq(leaveRequests.status, "approved"), gt(leaveRequests.startDate, today))),
+    or(...dates.map((date) => and(lte(leaveRequests.startDate, date), gte(leaveRequests.endDate, date)))),
+  );
+
+/** What adding holidays on these dates would do, without doing it. `withdrawn` requests are not among the `recounted`. */
+export async function holidayImpact(executor: Executor, added: readonly IsoDate[]): Promise<{ recounted: number; withdrawn: number }> {
+  if (added.length === 0) return { recounted: 0, withdrawn: 0 };
+  const holidaySet = new Set([...(await loadHolidaysIn(executor)), ...added]);
+  const rows = await executor
+    .select({ start: leaveRequests.startDate, end: leaveRequests.endDate, days: leaveRequests.workingDays })
+    .from(leaveRequests)
+    .where(affectedBy(added, await companyToday(executor)));
+  const days = rows.map((row) => ({ before: row.days, after: countWorkingDays(row.start as IsoDate, row.end as IsoDate, holidaySet).days }));
+  return { recounted: days.filter((item) => item.after > 0 && item.after !== item.before).length, withdrawn: days.filter((item) => item.after === 0).length };
+}
 
 /**
  * Called inside the same transaction as every holiday change, with the dates affected.
@@ -32,12 +51,7 @@ export async function onHolidaysChanged(tx: Tx, dates: readonly IsoDate[], actor
     tx
       .select()
       .from(leaveRequests)
-      .where(
-        and(
-          or(eq(leaveRequests.status, "pending"), and(eq(leaveRequests.status, "approved"), gt(leaveRequests.startDate, today))),
-          or(...dates.map((date) => and(lte(leaveRequests.startDate, date), gte(leaveRequests.endDate, date)))),
-        ),
-      )
+      .where(affectedBy(dates, today))
       .orderBy(asc(leaveRequests.employeeId), asc(leaveRequests.leaveYear), asc(leaveRequests.startDate), asc(leaveRequests.id));
 
   const candidates = await affected();

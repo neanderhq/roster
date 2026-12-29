@@ -189,9 +189,9 @@ HR sets up everything leave needs at `/admin/settings`, `/admin/holidays` and
 
 - **Settings:** company name, time zone (an IANA name from the list), default allowance
   (0-366 days) and the fallback approver. Saves are version-checked.
-- **Holidays:** one row per date. "Paste list" takes `YYYY-MM-DD Name` lines, shows a
-  preview, and adds all lines or none. Removing or moving a holiday will change the working
-  days of existing requests once the leave engine is on; today it changes nothing else.
+- **Holidays:** one row per date, up to the end of next year. "Import" takes a CSV file (date and
+  name; comma, semicolon or tab) or a pasted list, shows what is new, renamed or wrong and how many
+  requests it recounts, and saves all rows or none. It never deletes a holiday.
 - **Balances:** one entitlement per person and year, created from the default allowance the
   first time anything needs it. Until then the company default for that year stands in, on
   every page and in every report. A new default counts from this or the next leave year;

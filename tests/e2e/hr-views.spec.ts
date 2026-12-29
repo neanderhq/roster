@@ -185,7 +185,10 @@ test("the calendar scopes each person's view", async ({ browser }) => {
   await expect(hr.getByRole("heading", { level: 2, name: "4 – 10 Oct 2027" })).toBeVisible();
   await expect(hr.getByLabel("Department")).toBeVisible();
   // Everyone away comes before everyone else.
-  await expect(hr.getByRole("rowheader").first()).toContainText("Eli Cohen");
+  const away = await hr.locator("tbody tr").evaluateAll((rows) => rows.map((row) => row.querySelector("[data-leave]") !== null));
+  const count = away.filter(Boolean).length;
+  expect(count).toBeGreaterThan(0);
+  expect(away.lastIndexOf(true)).toBe(count - 1);
   await hr.getByRole("link", leave).click();
   const drawer = hr.getByRole("dialog", { name: "Eli Cohen's leave request" });
   await expect(drawer).toContainText("Approved");
@@ -207,7 +210,7 @@ test("the calendar scopes each person's view", async ({ browser }) => {
   await hr.goto("/calendar?range=1w&from=2027-10-04");
   await hr.getByRole("switch", { name: "Only people away" }).click();
   await expect(hr).toHaveURL(/away=1/);
-  await expect(hr.getByRole("rowheader")).toHaveCount(1);
+  await expect(hr.getByRole("rowheader")).toHaveCount(count);
   await eli.context().close();
   await hr.context().close();
 });

@@ -2,7 +2,7 @@
 
 import { policies } from "@/lib/authz/policies";
 import { authorizedAction } from "@/lib/authz/wrap";
-import { addHolidaySchema, bulkHolidaysSchema, deleteHolidaySchema, updateHolidaySchema } from "./schema";
+import { addHolidaySchema, importHolidaysSchema, bulkHolidaysSchema, deleteHolidaySchema, updateHolidaySchema } from "./schema";
 import { addHoliday, addHolidaysBulk, deleteHoliday, previewHolidaysBulk, updateHoliday } from "./service";
 
 export const addHolidayAction = authorizedAction(policies.manageLeaveSettings, addHolidaySchema, (viewer, input) =>
@@ -22,6 +22,6 @@ export const previewHolidaysAction = authorizedAction(policies.manageLeaveSettin
   previewHolidaysBulk(viewer, input),
 );
 
-export const addHolidaysBulkAction = authorizedAction(policies.manageLeaveSettings, bulkHolidaysSchema, (viewer, input) =>
+export const addHolidaysBulkAction = authorizedAction(policies.manageLeaveSettings, importHolidaysSchema, (viewer, input) =>
   addHolidaysBulk(viewer, input),
 );

@@ -121,7 +121,7 @@ async function expectNoAccess(browser: Browser, persona: Persona) {
     updateHolidayAction: { id: holiday.id, version: 1, date: holiday.date, name: "Acceptance" },
     deleteHolidayAction: { id: holiday.id },
     previewHolidaysAction: { text: "2027-12-24 Acceptance" },
-    addHolidaysBulkAction: { text: "2027-12-24 Acceptance" },
+    addHolidaysBulkAction: { text: "2027-12-24 Acceptance", expected: { added: 1, renamed: 0 } },
     uploadImportAction: { filename: "people.csv", content: "email,full_name\nnew.person@roster.test,New Person\n" },
     applyImportAction: { batchId: someUuid, sendInvites: false },
     cancelImportAction: { batchId: someUuid },
