@@ -15,7 +15,7 @@ import { db } from "@/lib/db/client";
 import { departments, user } from "@/lib/db/schema";
 import { eq } from "drizzle-orm";
 import { today } from "@/lib/dates/today";
-import { leaveYearsFrom } from "@/lib/years";
+import { leaveYearsFrom, pickYear } from "@/lib/years";
 import { param, withParams, type SearchParams } from "@/lib/url";
 import { BalanceFilters } from "./balance-filters";
 import { BalanceSheet } from "./balance-sheet";
@@ -28,8 +28,7 @@ export default async function BalancesPage({ searchParams }: { searchParams: Pro
   const settings = await loadSettings();
   const todayDate = today(settings.timezone);
   const currentYear = Number(todayDate.slice(0, 4));
-  const requested = Number(param(params, "year"));
-  const year = Number.isInteger(requested) && requested >= 2000 && requested <= 2100 ? requested : currentYear;
+  const year = pickYear(param(params, "year"), currentYear);
   const page = parsePage(params);
   const personId = param(params, "person");
 

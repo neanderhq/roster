@@ -5,7 +5,8 @@ import { relationTo } from "@/lib/authz/relationship";
 import type { Viewer } from "@/lib/authz/viewer";
 import { db } from "@/lib/db/client";
 import { leaveRequests, user } from "@/lib/db/schema";
-import type { IsoDate } from "@/lib/dates/iso";
+import type { OwnLeave } from "@/components/app/leave-days";
+import { addDays, type IsoDate } from "@/lib/dates/iso";
 import { decideContext, resolveApprover } from "./approver";
 import type { LeaveStatus } from "./core";
 
@@ -67,6 +68,16 @@ export async function listMyLeave(employeeId: string, { tab, year, today }: { ta
 export async function leaveYears(employeeId: string, current: number): Promise<number[]> {
   const rows = await db().selectDistinct({ year: leaveRequests.leaveYear }).from(leaveRequests).where(eq(leaveRequests.employeeId, employeeId));
   return [...new Set([current, ...rows.map((row) => row.year)])].sort((a, b) => b - a);
+}
+
+/** The person's own open leave from today on, for the picture in the leave form. */
+export async function openLeave(employeeId: string, today: IsoDate): Promise<OwnLeave[]> {
+  const rows = await db()
+    .select({ id: leaveRequests.id, start: leaveRequests.startDate, end: leaveRequests.endDate, status: leaveRequests.status })
+    .from(leaveRequests)
+    .where(and(eq(leaveRequests.employeeId, employeeId), inArray(leaveRequests.status, ["pending", "approved"]), gte(leaveRequests.endDate, addDays(today, -1))))
+    .orderBy(asc(leaveRequests.startDate));
+  return rows as OwnLeave[];
 }
 
 export type TimelineEvent = {

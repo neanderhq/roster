@@ -15,7 +15,7 @@ import { LEAVE_TABS, leaveYears, listMyLeave, parseTab, type LeaveListRow } from
 import { authorizePage } from "@/lib/authz/page";
 import { policies } from "@/lib/authz/policies";
 import { formatInstant } from "@/lib/dates/format";
-import { leaveYearsFrom } from "@/lib/years";
+import { leaveYearsFrom, pickYear } from "@/lib/years";
 import { param, withParams, type SearchParams } from "@/lib/url";
 
 export const metadata = { title: "My leave" };
@@ -28,8 +28,7 @@ export default async function MyLeavePage({ searchParams }: { searchParams: Prom
   const params = await searchParams;
   const { today, year: currentYear, timezone } = await leavePageData();
   const tab = parseTab(param(params, "tab"));
-  const requested = Number(param(params, "year"));
-  const year = Number.isInteger(requested) && requested >= 2000 && requested <= 2100 ? requested : currentYear;
+  const year = pickYear(param(params, "year"), currentYear);
   const [rows, years] = await Promise.all([listMyLeave(viewer.userId, { tab, year, today }), leaveYears(viewer.userId, currentYear)]);
 
   const columns: Column<LeaveListRow>[] = [
@@ -45,6 +44,18 @@ export default async function MyLeavePage({ searchParams }: { searchParams: Prom
     },
     { key: "days", numeric: true, header: "Days", cell: (row) => row.workingDays },
     { key: "status", header: "Status", cell: (row) => <StatusBadge status={row.status} /> },
+    {
+      key: "edit",
+      header: "Edit",
+      cell: (row) =>
+        row.status === "pending" || (row.status === "approved" && row.startDate > today) ? (
+          <Link prefetch={false} href={`/leave/${row.id}/edit`} aria-label={`Edit leave ${formatRange(row.startDate, row.endDate)} ${row.startDate.slice(0, 4)}`} className="font-medium underline-offset-4 hover:underline">
+            Edit
+          </Link>
+        ) : (
+          "—"
+        ),
+    },
     { key: "changed", header: "Last change", cell: (row) => formatInstant(row.updatedAt, timezone) },
   ];
 

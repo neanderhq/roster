@@ -90,8 +90,8 @@ export function PageSkeleton({ path }: { path?: string }) {
       ) : null}
       {shape === "list" ? <Rows /> : null}
       {shape === "record" ? (
-        <div className="grid gap-6 lg:grid-cols-2">
-          <Rows count={4} />
+        <div className="flex flex-col gap-6">
+          <Rows count={3} />
           <Rows count={4} />
         </div>
       ) : null}

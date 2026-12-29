@@ -1,4 +1,4 @@
-export type Choice = { value: string; label: string; /** Shown beside it in the open list only. */ note?: string };
+export type Choice = { value: string; label: string; /** A quiet badge beside it. */ note?: string };
 
 /** Records as choices, after the empty one. Kept out of the client files, so pages can call it on the server. */
 export const choices = (empty: string, rows: ReadonlyArray<{ id: string; name: string }>): Choice[] => [
@@ -7,4 +7,4 @@ export const choices = (empty: string, rows: ReadonlyArray<{ id: string; name: s
 ];
 
 export const yearChoices = (years: readonly number[], current: number): Choice[] =>
-  years.map((year) => ({ value: String(year), label: String(year), note: year === current ? "This year" : undefined }));
+  years.map((year) => ({ value: String(year), label: String(year), note: year === current ? "Current" : undefined }));

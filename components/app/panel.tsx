@@ -25,13 +25,13 @@ export const rowClass = "relative transition-colors has-[a]:hover:bg-accent/60";
 export const rowLink = "font-medium after:absolute after:inset-0";
 
 /** Facts about a record: a muted label with its value, two columns where there is room. */
-export function Facts({ children }: { children: ReactNode }) {
-  return <dl className="grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2">{children}</dl>;
+export function Facts({ row, children }: { /** A full-width box has room for four side by side. */ row?: boolean; children: ReactNode }) {
+  return <dl className={cn("grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2", row && "lg:grid-cols-4")}>{children}</dl>;
 }
 
 export function Fact({ label, wide, children }: { label: string; wide?: boolean; children: ReactNode }) {
   return (
-    <div className={cn("min-w-0", wide && "sm:col-span-2")}>
+    <div className={cn("min-w-0", wide && "sm:col-span-full")}>
       <dt className="text-sm text-muted-foreground">{label}</dt>
       <dd className="mt-0.5 text-sm break-words">{children}</dd>
     </div>

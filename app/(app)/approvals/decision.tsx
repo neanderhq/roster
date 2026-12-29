@@ -127,8 +127,8 @@ export function useDecision(row: Decidable, approveVariant: "default" | "outline
 export function DecisionActions({ request }: { request: Decidable }) {
   const { buttons, notice } = useDecision(request);
   return (
-    <div className="flex flex-col gap-3 border-t border-(--edge) pt-5">
-      <div className="flex flex-wrap gap-2">{buttons}</div>
+    <div className="flex flex-col gap-3">
+      <div className="flex flex-wrap justify-end gap-2">{buttons}</div>
       {notice}
     </div>
   );

@@ -8,6 +8,8 @@ import { cn } from "@/lib/utils";
 // The menu cannot hold an empty value, so "All" and "None" travel under this name.
 const EMPTY = "empty-choice";
 
+const Note = ({ text }: { text?: string }) => (text ? <span className="rounded-md bg-muted px-1.5 text-xs leading-5 text-muted-foreground">{text}</span> : null);
+
 /** Every list to choose from. Give it a `label`, or an `id` that a visible Label points to. */
 export function SelectField({
   id,
@@ -36,29 +38,33 @@ export function SelectField({
   const [own, setOwn] = useState(defaultValue);
   const trigger = useRef<HTMLButtonElement>(null);
   const current = value ?? own;
+  const chosen = options.find((option) => option.value === current);
   return (
     <>
       {name ? <input type="hidden" name={name} value={current} /> : null}
       <Select
         value={current || EMPTY}
         onValueChange={(next) => {
-          const chosen = next === EMPTY ? "" : next;
-          setOwn(chosen);
-          onChange?.(chosen);
+          const picked = next === EMPTY ? "" : next;
+          setOwn(picked);
+          onChange?.(picked);
           // A drawer listens for this to know that closing would lose something.
           trigger.current?.dispatchEvent(new Event("input", { bubbles: true }));
         }}
       >
         <SelectTrigger ref={trigger} id={id} aria-label={label} aria-invalid={invalid || undefined} aria-describedby={describedBy} className={cn("w-full min-w-0 rounded-lg bg-card max-md:h-11!", className)}>
           <SelectValue>
-            <span className="truncate">{options.find((option) => option.value === current)?.label ?? "Choose"}</span>
+            <span className="flex min-w-0 items-center gap-2">
+              <span className="truncate">{chosen?.label ?? "Choose"}</span>
+              <Note text={chosen?.note} />
+            </span>
           </SelectValue>
         </SelectTrigger>
         <SelectContent position="popper" align="start" className="max-h-[min(22rem,var(--radix-select-content-available-height))]">
           {options.map((option) => (
             <SelectItem key={option.value} value={option.value || EMPTY} className="min-h-9 max-md:min-h-11">
               {option.label}
-              {option.note ? <span className="text-muted-foreground"> {option.note}</span> : null}
+              <Note text={option.note} />
             </SelectItem>
           ))}
         </SelectContent>

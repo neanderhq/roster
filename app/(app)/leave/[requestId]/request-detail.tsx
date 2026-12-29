@@ -1,5 +1,8 @@
 import { InitialsAvatar } from "@/components/house/initials-avatar";
+import { LeaveDays } from "@/components/app/leave-days";
 import { Fact, Facts } from "@/components/app/panel";
+import { loadBalance } from "@/features/balances/queries";
+import { leavePageData } from "@/features/leave/page-data";
 import { formatInstant, formatLongRange } from "@/lib/dates/format";
 import type { LeaveDetail, TimelineEvent } from "@/features/leave/queries";
 import { DecisionActions } from "../../approvals/decision";
@@ -7,31 +10,51 @@ import { RequestActions } from "./request-actions";
 
 export const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? "" : "s"}`;
 
-function describe(event: TimelineEvent): string {
+/** What an edit changed, from the entry before it. */
+function changes(event: TimelineEvent, before: TimelineEvent | undefined): string {
+  if (!before || (before.startDate === event.startDate && before.endDate === event.endDate)) return "changed the note";
+  const days = before.workingDays !== event.workingDays && before.workingDays !== null && event.workingDays !== null ? ` (${before.workingDays} to ${plural(event.workingDays, "working day")})` : "";
+  return `changed the dates from ${formatLongRange(before.startDate, before.endDate)} to ${formatLongRange(event.startDate, event.endDate)}${days}`;
+}
+
+function describe(event: TimelineEvent, before: TimelineEvent | undefined): string {
   const days = event.workingDays === null ? "" : ` (${plural(event.workingDays, "working day")}, ${formatLongRange(event.startDate, event.endDate)})`;
   if (event.from === null) return event.to === "approved" ? `recorded this leave as approved${days}` : `submitted the request${days}`;
-  if (event.from === event.to) return event.to === "pending" ? `edited the request${days}` : `recounted the days after a holiday change${days}`;
-  if (event.to === "pending") return `edited the request; it needs approval again${days}`;
+  if (event.from === event.to) return event.to === "pending" && event.revision !== before?.revision ? changes(event, before) : `recounted the days after a holiday change${days}`;
+  if (event.to === "pending") return `${changes(event, before)}; it needs approval again`;
   if (event.to === "withdrawn" && event.actorId === null) return "withdrew the request automatically";
-  const verbs = { approved: "approved the request", rejected: "rejected the request", withdrawn: "withdrew the request", cancelled: "cancelled the leave", pending: "reopened the request" } as const;
+  const verbs = { approved: "approved the request", rejected: "rejected the request", withdrawn: "withdrew the request", cancelled: "cancelled the leave" } as const;
   return `${verbs[event.to]}${days}`;
 }
 
-/** What the request says and what the viewer may do with it. Shared by its page and the drawer. */
-export function RequestSummary({ detail, viewerId, today }: { detail: LeaveDetail; viewerId: string; today: string }) {
+const times = (count: number) => (count === 1 ? "once" : count === 2 ? "twice" : `${count} times`);
+
+/** The facts of a request with its days. Shared by its page and the drawer. */
+export async function RequestSummary({ detail, viewerId, today }: { detail: LeaveDetail; viewerId: string; today: string }) {
   const own = detail.employeeId === viewerId;
-  const future = detail.startDate > today;
-  const datesLabel = formatLongRange(detail.startDate, detail.endDate);
+  const open = detail.status === "pending" || detail.status === "approved";
+  const { holidays, today: now } = await leavePageData();
+  // Everyone who may open a request may see that person's balance.
+  const balance = open ? await loadBalance(detail.employeeId, Number(detail.startDate.slice(0, 4)), now) : null;
+  const decision = detail.events.findLast((event) => event.to === detail.status && event.from !== event.to && event.actorName);
+  const by = detail.status === "pending" ? null : detail.recordedBy ? "Recorded by" : detail.status === "approved" || detail.status === "rejected" ? "Decided by" : detail.status === "cancelled" ? "Cancelled by" : "Withdrawn by";
   return (
     <>
-      <Facts>
+      <Facts row>
+        <Fact label="Dates">
+          {formatLongRange(detail.startDate, detail.endDate)} {detail.startDate.slice(0, 4)}
+          {detail.revision > 1 ? <span className="block text-muted-foreground">Changed {times(detail.revision - 1)}</span> : null}
+          {detail.status === "approved" && detail.startDate <= today && detail.endDate >= today ? <span className="block text-muted-foreground">Away now</span> : null}
+        </Fact>
         <Fact label="Working days">{detail.workingDays}</Fact>
-        <Fact label="Revision">{detail.revision}</Fact>
         {detail.approver ? (
-          <Fact label="Waiting for" wide>
+          <Fact label="Waiting for">
             {detail.approver.kind === "manager" ? `${own ? "Your manager" : "Their manager"}${detail.approver.name ? ` (${detail.approver.name})` : ""}` : "HR"}
           </Fact>
+        ) : by && decision ? (
+          <Fact label={by}>{decision.actorName}</Fact>
         ) : null}
+        {balance ? <Fact label="Balance after">{plural(balance.available, "day")} left in {balance.year}</Fact> : null}
         {detail.note ? (
           <Fact label="Note" wide>
             <span className="whitespace-pre-wrap">{detail.note}</span>
@@ -43,35 +66,42 @@ export function RequestSummary({ detail, viewerId, today }: { detail: LeaveDetai
           </Fact>
         ) : null}
       </Facts>
-      {own ? (
-        <RequestActions
-          requestId={detail.id}
-          version={detail.version}
-          datesLabel={datesLabel}
-          canEdit={detail.status === "pending" || (detail.status === "approved" && future)}
-          editNeedsApproval={detail.status === "approved"}
-          canWithdraw={detail.status === "pending"}
-          canCancel={detail.status === "approved" && future}
-        />
-      ) : null}
-      {detail.canDecide ? <DecisionActions key={detail.version} request={detail} /> : null}
+      {open ? <LeaveDays start={detail.startDate} end={detail.endDate} holidays={holidays} waiting={detail.status === "pending"} /> : null}
     </>
   );
 }
 
-export function RequestTimeline({ detail, timezone }: { detail: LeaveDetail; timezone: string }) {
+/** The viewer's buttons for a request, or null when there is nothing they can do. */
+export function requestButtons(detail: LeaveDetail, viewerId: string, today: string) {
+  if (detail.canDecide) return <DecisionActions key={detail.version} request={detail} />;
+  const own = detail.employeeId === viewerId;
+  const future = detail.startDate > today;
+  if (!own || !(detail.status === "pending" || (detail.status === "approved" && future))) return null;
+  return (
+    <RequestActions
+      requestId={detail.id}
+      version={detail.version}
+      datesLabel={formatLongRange(detail.startDate, detail.endDate)}
+      canEdit
+      canWithdraw={detail.status === "pending"}
+      canCancel={detail.status === "approved"}
+    />
+  );
+}
+
+export function RequestActivity({ detail, timezone }: { detail: LeaveDetail; timezone: string }) {
   return (
     <ol data-panel-list="">
-      {detail.events.map((event) => (
+      {detail.events.map((event, index) => (
         <li key={event.id}>
           <InitialsAvatar id={event.actorId} name={event.actorName} size="small" />
           <div className="min-w-0 flex-1">
             <p>
-              <span className="font-medium">{event.actorName ?? "Neander Employee Directory & Leave"}</span> {describe(event)}
+              <span className="font-medium">{event.actorName ?? "Neander Employee Directory & Leave"}</span> {describe(event, detail.events[index - 1])}
             </p>
             {event.note ? <p className="break-words whitespace-pre-wrap text-muted-foreground">“{event.note}”</p> : null}
             <p className="text-xs text-muted-foreground">
-              <time dateTime={event.at}>{formatInstant(event.at, timezone)}</time> · revision {event.revision}
+              <time dateTime={event.at}>{formatInstant(event.at, timezone)}</time>
             </p>
           </div>
         </li>

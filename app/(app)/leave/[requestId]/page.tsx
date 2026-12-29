@@ -10,7 +10,7 @@ import { loadLeaveDetail } from "@/features/leave/queries";
 import { authorizePage } from "@/lib/authz/page";
 import { policies } from "@/lib/authz/policies";
 import { formatLongRange } from "@/lib/dates/format";
-import { plural, RequestSummary, RequestTimeline } from "./request-detail";
+import { plural, RequestActivity, requestButtons, RequestSummary } from "./request-detail";
 
 export const metadata = { title: "Leave request" };
 
@@ -32,22 +32,24 @@ export default async function LeaveDetailPage({ params }: { params: Promise<{ re
         status={<StatusBadge status={detail.status} />}
         description={`${detail.employeeName} · ${plural(detail.workingDays, "working day")} · ${detail.startDate.slice(0, 4)}`}
         action={
-          own ? undefined : (
-            <Button asChild variant="outline">
-              <Link href={`/directory/${detail.employeeId}`}>View {detail.employeeName}</Link>
-            </Button>
-          )
+          <>
+            {own ? null : (
+              <Button asChild variant="outline">
+                <Link href={`/directory/${detail.employeeId}`}>View {detail.employeeName}</Link>
+              </Button>
+            )}
+            {requestButtons(detail, viewer.userId, today)}
+          </>
         }
       />
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+      <div className="flex flex-col gap-6">
         <Panel title="Summary">
           <PanelBody className="flex flex-col gap-5">
             <RequestSummary detail={detail} viewerId={viewer.userId} today={today} />
           </PanelBody>
         </Panel>
-
-        <Panel title="Timeline">
-          <RequestTimeline detail={detail} timezone={timezone} />
+        <Panel title="Activity">
+          <RequestActivity detail={detail} timezone={timezone} />
         </Panel>
       </div>
     </>

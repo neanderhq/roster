@@ -10,7 +10,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import type { Absence, CalendarView } from "@/features/calendar/queries";
 import { formatDay, formatLongRange } from "@/lib/dates/format";
 import { isWeekend, weekday, type IsoDate } from "@/lib/dates/iso";
-import "./timeline.css";
+import "@/components/app/leave-bars.css";
 
 /** Rows drawn at first. People who are away come first, so the answer is always among them. */
 const SHOWN = 100;

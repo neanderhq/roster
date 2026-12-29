@@ -1,8 +1,12 @@
+/* Leave drawn on days: the calendar for a team, and one leave in a form or on its page. */
+:is([data-timeline], [data-leave-days]) {
+  --line: var(--edge); --week-line: color-mix(in srgb, var(--foreground) 26%, var(--card));
+  --leave: var(--status-rejected-bg); --leave-ink: var(--status-rejected-fg); --leave-edge: color-mix(in srgb, var(--leave-ink) 70%, var(--leave));
+}
+
 /* The calendar's timeline: lines between days, a fixed header and name column, bars for leave. */
 [data-timeline] {
   --name: 14rem; --day: 3.5rem;
-  --line: var(--edge); --week-line: color-mix(in srgb, var(--foreground) 26%, var(--card));
-  --leave: var(--status-rejected-bg); --leave-ink: var(--status-rejected-fg); --leave-edge: color-mix(in srgb, var(--leave-ink) 70%, var(--leave));
   position: relative; overflow: auto; overscroll-behavior-x: contain;
   /* The rows scroll under the days, so the whole table fits below the top bar. */
   max-height: max(22rem, calc(100dvh - 56px - 13.5rem)); scroll-padding: 4rem 0 0 var(--name);
@@ -53,3 +57,26 @@
   [data-timeline] { --name: 7.5rem; --day: 3rem; max-height: max(22rem, calc(100dvh - 56px - 8rem)); }
   [data-app-content] [data-timeline] tr > :first-child { padding-inline: 12px 8px; }
 }
+
+/* One leave: a column for each day, week or month, its bar, and a thin line for other leave of the same person. */
+[data-leave-days] { container-type: inline-size; display: grid; grid-template-columns: repeat(var(--count), minmax(0, 1fr)); grid-template-rows: 38px 30px 18px; max-width: 44rem; overflow: hidden; border: 1px solid var(--line); border-radius: 8px; background: var(--card); }
+[data-leave-days] > [data-column] { grid-row: 1 / -1; display: flex; flex-direction: column; min-width: 0; padding-top: 3px; border-left: 1px solid var(--line); color: var(--muted-foreground); font-size: 11px; line-height: 15px; text-align: center; white-space: nowrap; }
+[data-leave-days] > [data-column]:first-child { border-left: 0; }
+[data-leave-days] > [data-weekend] { background: color-mix(in srgb, var(--foreground) 4%, var(--card)); }
+[data-leave-days] [data-bottom] { color: var(--foreground); font-size: 12px; font-weight: 500; }
+[data-leave-days] > :not([data-column]) { grid-row: 2; display: grid; place-items: center; min-width: 0; min-height: 0; padding: 0; border: 0; border-radius: 0; background: none; font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
+[data-leave-days] > [data-piece] { border-block: 1px solid var(--leave-edge); background: var(--leave); color: var(--leave-ink); }
+[data-leave-days] > [data-piece="free"] { border-block-color: var(--week-line); background: var(--muted); color: var(--muted-foreground); }
+[data-leave-days] > [data-first] { margin-left: 3px; border-left: 1px solid var(--leave-edge); border-top-left-radius: 7px; border-bottom-left-radius: 7px; }
+[data-leave-days] > [data-last] { margin-right: 3px; border-right: 1px solid var(--leave-edge); border-top-right-radius: 7px; border-bottom-right-radius: 7px; }
+[data-leave-days] > [data-piece="free"]:is([data-first], [data-last]) { border-inline-color: var(--week-line); }
+[data-leave-days][data-waiting] > [data-piece="counts"] { border-style: dashed; background: color-mix(in srgb, var(--leave) 45%, var(--card)); }
+[data-leave-days]:not([data-unit="day"]) > [data-piece] + [data-piece] { border-left: 1px solid color-mix(in srgb, var(--leave-ink) 25%, var(--leave)); }
+[data-leave-days] > [data-holiday]:not([data-piece])::after, [data-leave-days] > [data-holiday][data-piece]::after { content: ""; width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
+[data-leave-days] > [data-holiday] { color: var(--muted-foreground); cursor: default; }
+[data-leave-days] > button:focus-visible { position: relative; outline: 2px solid transparent; box-shadow: inset 0 0 0 2px var(--ring); }
+[data-leave-days] > [data-other] { grid-row: 3; align-self: center; height: 10px; margin-inline: 3px; border: 1px solid var(--leave-edge); border-radius: 5px; background: var(--leave); cursor: default; }
+[data-leave-days] > [data-other="pending"] { border-style: dashed; background: color-mix(in srgb, var(--leave) 45%, var(--card)); }
+[data-leave-days] svg { width: 15px; height: 15px; }
+/* Fifteen or sixteen days on a phone: one letter for the weekday is enough. */
+@container (max-width: 460px) { [data-leave-days] [data-top] { font-size: 10px; } }

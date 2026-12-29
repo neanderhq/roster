@@ -48,12 +48,18 @@ test("Eli submits, edits and withdraws a request", async ({ page }) => {
   await expect(page.getByText("Pending").first()).toBeVisible();
   await expect(page.getByText("Family visit")).toBeVisible();
 
-  await page.getByRole("link", { name: /^Edit/ }).click();
+  await page.getByRole("link", { name: "Edit", exact: true }).click();
+  const drawer = page.getByRole("dialog", { name: "Edit leave" });
+  await expect(drawer).toBeVisible();
+  await expect(page).toHaveURL(/\/edit$/);
+  await expect(drawer.getByRole("button", { name: "Save changes" })).toBeDisabled();
   await pickDate(page, "End date", "2027-11-04");
   await expect(page.getByText(/Balance after this request/)).toBeVisible();
   await page.getByRole("button", { name: "Save changes" }).click();
   await expect(page).toHaveURL(/\/leave\/[0-9a-f-]{36}$/);
+  await expect(drawer).toBeHidden();
   await expect(page.getByRole("heading", { level: 1 })).toContainText("4 Nov");
+  await expect(page.getByText("Changed once")).toBeVisible();
 
   await page.getByRole("button", { name: "Withdraw" }).click();
   await page.getByRole("button", { name: "Withdraw request" }).click();

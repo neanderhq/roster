@@ -40,7 +40,7 @@ export function FormSheet({
   saved?: string | number;
   /** For a handful of simple fields, which would leave a drawer mostly empty. */
   small?: boolean;
-  children: ReactNode | ((close: () => void) => ReactNode);
+  children: ReactNode | ((close: () => void, done: () => void) => ReactNode);
 }) {
   const [asking, setAsking] = useState(false);
   const [state, setState] = useState({ open, saved, dirty: false });
@@ -76,7 +76,7 @@ export function FormSheet({
             <SheetTitle>{title}</SheetTitle>
             {description ? <SheetDescription>{description}</SheetDescription> : null}
           </SheetHeader>
-          {typeof children === "function" ? children(close) : children}
+          {typeof children === "function" ? children(close, leave) : children}
         </Content>
       </Sheet>
       <AlertDialog open={asking} onOpenChange={setAsking}>

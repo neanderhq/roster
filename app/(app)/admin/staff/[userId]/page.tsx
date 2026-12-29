@@ -36,8 +36,7 @@ export default async function StaffMemberPage({ params }: { params: Promise<{ us
     <>
       <RecordName name={person.name} />
       <PageHeader title={person.name} status={<PersonStatusBadge status={person.status} />} description={person.email} />
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-        <div className="flex min-w-0 flex-col gap-6">
+      <div className="flex flex-col gap-6">
           <Panel title="Details">
             <PanelBody>
               <StaffEditor
@@ -72,7 +71,6 @@ export default async function StaffMemberPage({ params }: { params: Promise<{ us
             managers={managers}
             defaultManagerId={person.managerId}
           />
-        </div>
         <Panel title="Activity">
           {activity.length === 0 ? (
             <PanelBody className="text-muted-foreground">No recorded changes yet.</PanelBody>

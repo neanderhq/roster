@@ -27,11 +27,10 @@ export default async function DirectoryPersonPage({ params }: { params: Promise<
     <>
       <RecordName name={person.name} />
       <PageHeader title={person.name} status={viewer.role === "hr_admin" ? <PersonStatusBadge status={person.status} /> : undefined} description={person.email} />
-      <div className="grid items-start gap-6 lg:grid-cols-2">
-        <div className="flex min-w-0 flex-col gap-6">
+      <div className="flex flex-col gap-6">
           <Panel title="Work">
             <PanelBody>
-              <Facts>
+              <Facts row>
                 <Fact label="Job title">{person.jobTitle ?? "—"}</Fact>
                 <Fact label="Department">{person.department ?? "—"}</Fact>
                 <Fact label="Email">{person.email}</Fact>
@@ -61,7 +60,6 @@ export default async function DirectoryPersonPage({ params }: { params: Promise<
               {reports.length === 0 ? <li className="text-muted-foreground">No direct reports</li> : null}
             </ul>
           </Panel>
-        </div>
         {showLeave ? <LeavePanel balance={balance} recent={recent} /> : null}
       </div>
     </>

@@ -15,7 +15,6 @@ export function RequestActions({
   version,
   datesLabel,
   canEdit,
-  editNeedsApproval,
   canWithdraw,
   canCancel,
 }: {
@@ -23,7 +22,6 @@ export function RequestActions({
   version: number;
   datesLabel: string;
   canEdit: boolean;
-  editNeedsApproval: boolean;
   canWithdraw: boolean;
   canCancel: boolean;
 }) {
@@ -42,11 +40,11 @@ export function RequestActions({
 
   if (!canEdit && !canWithdraw && !canCancel && !conflict) return null;
   return (
-    <div className="flex flex-col gap-3 border-t border-(--edge) pt-5">
-      <div className="flex flex-wrap gap-2">
+    <div className="flex flex-col gap-3">
+      <div className="flex flex-wrap justify-end gap-2">
         {canEdit ? (
           <Button asChild variant="outline">
-            <Link href={`/leave/${requestId}/edit`}>Edit{editNeedsApproval ? " (needs approval again)" : ""}</Link>
+            <Link href={`/leave/${requestId}/edit`}>Edit</Link>
           </Button>
         ) : null}
         {canWithdraw ? (

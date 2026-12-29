@@ -46,7 +46,7 @@ export function FilterYear({ years, current, drop }: { years: readonly number[];
           if (drop) next.delete(drop);
         })
       }
-      className="w-28 flex-none"
+      className="w-36 flex-none"
     />
   );
 }
