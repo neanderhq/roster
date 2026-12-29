@@ -14,7 +14,7 @@ function Drawer({ today, holidays }: { today: string; holidays: string[] }) {
   const router = useRouter();
   const [open, setOpen] = useState(true);
   return (
-    <FormSheet open={open} onClose={() => setOpen(false)} onClosed={() => router.back()} title="Request leave" description="Weekends and company holidays are not counted.">
+    <FormSheet small open={open} onClose={() => setOpen(false)} onClosed={() => router.back()} title="Request leave" description="Weekends and company holidays are not counted.">
       {(close) => <LeaveForm today={today} holidays={holidays} drawer={{ close }} />}
     </FormSheet>
   );

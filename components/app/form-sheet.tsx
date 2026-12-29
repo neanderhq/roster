@@ -4,6 +4,7 @@ import { useState, type ReactNode } from "react";
 import { useSearchParams } from "next/navigation";
 import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
+import { DialogContent } from "@/components/ui/dialog";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 
 /** A drawer with its own address: `?open=name`. Opening it asks the server for nothing. */
@@ -19,7 +20,7 @@ export function useAddressedDrawer(name: string): [boolean, (open: boolean) => v
   return [open, set];
 }
 
-/** A form in the drawer. Closing it asks first when something was typed or picked since `saved` last changed. */
+/** A form in the drawer, or with `small` in a centred window as high as its content. Closing it asks first when something was typed or picked since `saved` last changed. */
 export function FormSheet({
   open,
   onClose,
@@ -27,6 +28,7 @@ export function FormSheet({
   title,
   description,
   saved,
+  small = false,
   children,
 }: {
   open: boolean;
@@ -36,6 +38,8 @@ export function FormSheet({
   title: string;
   description?: ReactNode;
   saved?: string | number;
+  /** For a handful of simple fields, which would leave a drawer mostly empty. */
+  small?: boolean;
   children: ReactNode | ((close: () => void) => ReactNode);
 }) {
   const [asking, setAsking] = useState(false);
@@ -53,10 +57,13 @@ export function FormSheet({
     else leave();
   }
 
+  const Content = small ? DialogContent : SheetContent;
+
   return (
     <>
       <Sheet open={open} onOpenChange={(next) => (next ? undefined : close())}>
-        <SheetContent
+        <Content
+          className={small ? "flex flex-col gap-0 overflow-hidden p-0" : undefined}
           onInput={() => setState((current) => ({ ...current, dirty: true }))}
           onCloseAutoFocus={() => {
             // Not when the page moved on by itself, as after sending the form.
@@ -70,7 +77,7 @@ export function FormSheet({
             {description ? <SheetDescription>{description}</SheetDescription> : null}
           </SheetHeader>
           {typeof children === "function" ? children(close) : children}
-        </SheetContent>
+        </Content>
       </Sheet>
       <AlertDialog open={asking} onOpenChange={setAsking}>
         <AlertDialogContent>

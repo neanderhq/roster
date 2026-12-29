@@ -53,7 +53,7 @@ export function RecordLeave({ people }: { people: Array<{ id: string; name: stri
   return (
     <>
       <Button onClick={() => setOpen(true)}>Record leave</Button>
-      <FormSheet open={open} onClose={() => setOpen(false)} title="Record leave" description="Approved immediately and shown as recorded by you. The person is told by email.">
+      <FormSheet small open={open} onClose={() => setOpen(false)} title="Record leave" description="Approved immediately and shown as recorded by you. The person is told by email.">
         {(close) => (
           <form onSubmit={submit} noValidate className="flex min-h-0 flex-1 flex-col">
             <SheetBody className="flex flex-col gap-5">
