@@ -14,12 +14,12 @@ export function WeekdaysField({ label, value, onChange, describedBy, invalid }: 
             key={day}
             type="button"
             aria-pressed={on}
-            aria-label={name}
             data-invalid={invalid || undefined}
             onClick={() => onChange([...(on ? value.replace(day, "") : value + day)].sort().join(""))}
             className="h-9 min-w-0 cursor-pointer rounded-md border border-input text-sm transition-colors hover:bg-accent aria-pressed:border-primary aria-pressed:bg-primary/10 aria-pressed:font-medium data-invalid:border-destructive max-sm:h-11"
           >
-            {name.slice(0, 3)}
+            <span aria-hidden="true">{name.slice(0, 3)}</span>
+            <span className="sr-only">{name}</span>
           </button>
         );
       })}

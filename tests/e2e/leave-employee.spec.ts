@@ -124,6 +124,7 @@ test("a sick afternoon leaves the allowance alone, and a day off is not counted"
   const drawer = hr.getByRole("dialog", { name: "Edit person" });
   await drawer.getByRole("button", { name: "Friday" }).click();
   await expect(drawer.getByRole("button", { name: "Friday" })).toHaveAttribute("aria-pressed", "false");
+  await settled(hr);
   expect((await new AxeBuilder({ page: hr }).analyze()).violations).toEqual([]);
   await drawer.getByRole("button", { name: "Save changes" }).click();
   await expect(drawer).toBeHidden();
