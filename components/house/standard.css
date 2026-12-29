@@ -286,6 +286,8 @@ input:is([type="checkbox"], [type="radio"]) { accent-color: var(--primary); }
 :is([data-slot="card"], [data-panel]) { border: 1px solid var(--edge); border-radius: 14px; background: var(--card); box-shadow: none; }
 [data-slot="card-title"], [data-panel-title] { font-size: 16px; line-height: 24px; font-weight: 600; letter-spacing: normal; }
 :is([data-slot="input"], [data-slot="select-trigger"], [data-slot="textarea"]) { border-radius: 8px; box-shadow: none; }
+/* An empty box to tick has nothing but its edge, so that one stays easy to find. */
+:is([data-slot="checkbox"], [data-slot="radio-group-item"])[data-state="unchecked"] { border-color: var(--field-focus); }
 /* A field in use gets a slightly darker edge, never a dark frame or a halo. The caret shows the place. */
 body :is(input:not([type="checkbox"], [type="radio"], [type="range"]), textarea):focus:not([aria-invalid="true"]),
 body :is(.split-field):focus-within { border-color: var(--field-focus); outline: 2px solid transparent; box-shadow: none; }

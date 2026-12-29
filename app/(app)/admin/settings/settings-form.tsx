@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { NativeSelect } from "@/components/ui/native-select";
+import { choices, SelectField } from "@/components/app/select-field";
 import { PendingLabel } from "@/components/house/motion";
 import { StaleSaveNotice } from "@/components/app/stale-save-notice";
 import { useActionResult } from "@/components/app/use-action-result";
@@ -40,10 +40,12 @@ export function SettingsForm({
         {errors[field]![0]}
       </p>
     ) : null;
+  // A zone saved under an older name stays in the list.
+  const zones = timezones.includes(values.timezone) ? timezones : [values.timezone, ...timezones];
   const approverName = (id: string) => approvers.find((approver) => approver.id === id)?.name ?? id;
 
   return (
-    <div key={`${version}-${formKey}`} data-panel="" className="flex max-w-2xl flex-col gap-5 p-6 max-sm:p-4">
+    <div key={`${version}-${formKey}`} data-panel="" className="flex max-w-2xl flex-col gap-5 p-6">
       {stale ? (
         <StaleSaveNotice
           values={[
@@ -96,12 +98,7 @@ export function SettingsForm({
         </div>
         <div className="flex flex-col gap-2">
           <Label htmlFor="timezone">Time zone</Label>
-          <Input id="timezone" list="timezone-list" value={values.timezone} onChange={(e) => set("timezone", e.target.value)} aria-invalid={!!errors.timezone} autoComplete="off" />
-          <datalist id="timezone-list">
-            {timezones.map((zone) => (
-              <option key={zone} value={zone} />
-            ))}
-          </datalist>
+          <SelectField id="timezone" options={zones.map((zone) => ({ value: zone, label: zone.replaceAll("_", " ") }))} value={values.timezone} onChange={(value) => set("timezone", value)} invalid={!!errors.timezone} />
           {error("timezone")}
         </div>
         <div className="flex flex-col gap-2">
@@ -119,14 +116,7 @@ export function SettingsForm({
         </div>
         <div className="flex flex-col gap-2">
           <Label htmlFor="fallbackApproverId">Fallback approver</Label>
-          <NativeSelect id="fallbackApproverId" value={values.fallbackApproverId} onChange={(e) => set("fallbackApproverId", e.target.value)} aria-invalid={!!errors.fallbackApproverId}>
-            <option value="">Choose an HR admin</option>
-            {approvers.map((approver) => (
-              <option key={approver.id} value={approver.id}>
-                {approver.name}
-              </option>
-            ))}
-          </NativeSelect>
+          <SelectField id="fallbackApproverId" options={choices("Choose an HR admin", approvers)} value={values.fallbackApproverId} onChange={(value) => set("fallbackApproverId", value)} invalid={!!errors.fallbackApproverId} />
           {error("fallbackApproverId")}
         </div>
         <div className="flex justify-end">

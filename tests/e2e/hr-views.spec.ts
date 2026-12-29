@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import { choose, pickDate } from "../support/fields";
 
 // Journeys with several people sign in more than once, which is slow on a busy machine.
 test.describe.configure({ timeout: 90_000 });
@@ -70,9 +71,9 @@ test("HR records past leave for Chen, then cancels it with a reason", async ({ p
     await expect(page.getByRole("dialog").getByLabel("Person")).toBeVisible({ timeout: 1500 });
   }).toPass();
   const sheet = page.getByRole("dialog");
-  await sheet.getByLabel("Person").selectOption({ label: "Chen Wei" });
-  await sheet.getByLabel("Start date").fill("2027-01-11");
-  await sheet.getByLabel("End date").fill("2027-01-12");
+  await choose(sheet, "Person", "Chen Wei");
+  await pickDate(sheet, "Start date", "2027-01-11");
+  await pickDate(sheet, "End date", "2027-01-12");
   await sheet.getByRole("button", { name: "Record leave" }).click();
   await expect(page.getByText("Recorded leave for Chen Wei")).toBeVisible();
 
@@ -137,12 +138,8 @@ test("the calendar shows approved leave and never a reason", async ({ browser })
   const ben = await benContext.newPage();
   await signIn(ben, "ben@roster.test");
   await ben.goto("/leave/new");
-  await expect(async () => {
-    await ben.getByLabel("Start date").fill("2027-09-13");
-    await ben.getByLabel("End date").fill("2027-09-14");
-    await expect(ben.getByLabel("Start date")).toHaveValue("2027-09-13", { timeout: 500 });
-    await expect(ben.getByLabel("End date")).toHaveValue("2027-09-14", { timeout: 500 });
-  }).toPass();
+  await pickDate(ben, "Start date", "2027-09-13");
+  await pickDate(ben, "End date", "2027-09-14");
   await ben.getByLabel("Note (optional)").fill("SECRET-NOTE-123");
   await expect(ben.getByText(/Balance after this request/)).toBeVisible();
   await ben.getByRole("button", { name: "Submit request" }).click();

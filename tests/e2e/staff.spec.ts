@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import { choose } from "../support/fields";
 
 test.skip(process.env.E2E_AUTH !== "1", "needs the auth container with a seeded database");
 
@@ -23,7 +24,7 @@ test("HR edits Ana's title and manager, and the change shows in the list", async
   await expect(page.getByRole("heading", { level: 1, name: "Ana Silva" })).toBeVisible();
 
   await page.getByLabel("Job title").fill("Lead Analyst");
-  await page.getByLabel("Manager").selectOption({ label: "Chen Wei" });
+  await choose(page, "Manager", "Chen Wei");
   await page.getByRole("button", { name: "Save changes" }).click();
   await expect(page.getByText("Saved")).toBeVisible();
 

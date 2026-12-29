@@ -1,10 +1,11 @@
 import Link from "next/link";
 import { DataTable, parsePage, type Column } from "@/components/app/data-table";
-import { FilterDate, FilterSelect } from "@/components/app/filters";
+import { choices } from "@/components/app/select-field";
+import { Results } from "@/components/app/view";
+import { ClearFilters, FilterDate, FilterSelect } from "@/components/app/filters";
 import { EmptyState } from "@/components/app/empty-state";
 import { PageHeader } from "@/components/app/page-header";
 import { Pagination } from "@/components/app/pagination";
-import { Button } from "@/components/ui/button";
 import { AUDIT_PAGE_SIZE, entityHref, listAudit, loadAuditOptions, parseAuditFilter, type AuditRow } from "@/features/audit/queries";
 import { leavePageData } from "@/features/leave/page-data";
 import { authorizePage } from "@/lib/authz/page";
@@ -73,50 +74,24 @@ export default async function AuditPage({ searchParams }: { searchParams: Promis
     <>
       <PageHeader title="Audit log" description="Who changed what, newest first. Only the fields that changed are shown." />
       <div className="flex flex-col gap-4">
-        <form method="get" action="/admin/audit" role="search" aria-label="Filter the audit log" className="flex flex-wrap items-center gap-2">
-          <FilterSelect name="actor" aria-label="Who" defaultValue={filter.actorId ?? ""}>
-            <option value="">Anyone</option>
-            {options.actors.map((actor) => (
-              <option key={actor.id} value={actor.id}>
-                {actor.name}
-              </option>
-            ))}
-          </FilterSelect>
-          <FilterSelect name="entity" aria-label="Entity" defaultValue={filter.entityType ?? ""}>
-            <option value="">Any entity</option>
-            {options.entityTypes.map((value) => (
-              <option key={value} value={value}>
-                {value.replaceAll("_", " ")}
-              </option>
-            ))}
-          </FilterSelect>
-          <FilterSelect name="action" aria-label="Action" defaultValue={filter.action ?? ""}>
-            <option value="">Any action</option>
-            {options.actions.map((value) => (
-              <option key={value} value={value}>
-                {value}
-              </option>
-            ))}
-          </FilterSelect>
-          <FilterDate name="from" label="From" defaultValue={filter.from ?? ""} />
-          <FilterDate name="to" label="To" defaultValue={filter.to ?? ""} />
-          <div className="flex items-center gap-2">
-            <Button type="submit" variant="outline">
-              Apply filters
-            </Button>
-            <Button asChild variant="ghost">
-              <Link href="/admin/audit">Clear</Link>
-            </Button>
-          </div>
-        </form>
-        {rows.length === 0 ? (
-          <EmptyState title="Nothing matches" description="Widen the filters or clear them." />
-        ) : (
-          <>
-            <DataTable columns={columns} rows={rows} rowKey={(row) => String(row.id)} path="/admin/audit" params={params} caption="Audit log" />
-            <Pagination path="/admin/audit" params={params} page={page} total={total} pageSize={AUDIT_PAGE_SIZE} />
-          </>
-        )}
+        <div role="search" aria-label="Filter the audit log" className="flex flex-wrap items-center gap-2">
+          <FilterSelect param="actor" label="Who" options={choices("Anyone", options.actors)} />
+          <FilterSelect param="entity" label="Entity" options={[{ value: "", label: "Any entity" }, ...options.entityTypes.map((value) => ({ value, label: value.replaceAll("_", " ") }))]} />
+          <FilterSelect param="action" label="Action" options={[{ value: "", label: "Any action" }, ...options.actions.map((value) => ({ value, label: value }))]} />
+          <FilterDate param="from" label="From" />
+          <FilterDate param="to" label="To" />
+          <ClearFilters params={["actor", "entity", "action", "from", "to"]} />
+        </div>
+        <Results>
+          {rows.length === 0 ? (
+            <EmptyState title="Nothing matches" description="Widen the filters or clear them." />
+          ) : (
+            <>
+              <DataTable columns={columns} rows={rows} rowKey={(row) => String(row.id)} path="/admin/audit" params={params} caption="Audit log" />
+              <Pagination path="/admin/audit" params={params} page={page} total={total} pageSize={AUDIT_PAGE_SIZE} />
+            </>
+          )}
+        </Results>
       </div>
     </>
   );

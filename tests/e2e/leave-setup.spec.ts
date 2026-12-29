@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import { choose } from "../support/fields";
 
 test.skip(process.env.E2E_AUTH !== "1", "needs the auth container with a seeded database");
 
@@ -35,17 +36,14 @@ test("HR adds 2027 holidays by paste and they appear on the list", async ({ page
   const list = page.getByRole("list", { name: "Holidays in 2027" });
   await expect(list.locator('input[value="Paste Day One"]')).toBeVisible();
   await expect(list.locator('input[value="Paste Day Two"]')).toBeVisible();
-  await expect(list.locator('input[value="2027-12-27"]')).toBeVisible();
+  await expect(list.locator('[data-date="2027-12-27"]')).toBeVisible();
 });
 
-test("HR saves the settings and an invalid time zone is refused", async ({ page }) => {
+test("HR saves the settings and picks the time zone from the list", async ({ page }) => {
   await signIn(page, "hugo@roster.test");
   await page.goto("/admin/settings");
-  await page.getByLabel("Time zone").fill("Mars/Olympus");
-  await page.getByRole("button", { name: "Save settings" }).click();
-  await expect(page.locator("p[role=alert]", { hasText: "Choose a time zone from the list" })).toBeVisible();
-
-  await page.getByLabel("Time zone").fill("Africa/Addis_Ababa");
+  await choose(page, "Time zone", "Africa/Nairobi");
+  await choose(page, "Time zone", "Africa/Addis Ababa");
   await page.getByLabel("Company name").fill("Roster Test Co");
   await page.getByRole("button", { name: "Save settings" }).click();
   await expect(page.getByText("Settings saved")).toBeVisible();

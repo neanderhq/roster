@@ -1,3 +1,4 @@
+import "sonner/dist/styles.css";
 import "./style.css";
 import "@/components/house/motion.css";
 import "@/components/house/actions-and-data.css";

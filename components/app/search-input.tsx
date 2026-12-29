@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Search } from "lucide-react";
+import { useView } from "@/components/app/view";
 import { Input } from "@/components/ui/input";
 
 /** Debounced, URL-synced search box. Changing the query returns to page 1. */
@@ -17,10 +17,13 @@ export function SearchInput({
   param?: string;
   debounceMs?: number;
 }) {
-  const router = useRouter();
-  const pathname = usePathname();
-  const searchParams = useSearchParams();
-  const current = searchParams.get(param) ?? "";
+  const { params, filter } = useView();
+  const current = params.get(param) ?? "";
+  // The latest filter function: another filter may change while the person is still typing.
+  const latest = useRef(filter);
+  useEffect(() => {
+    latest.current = filter;
+  });
   // Null means "show the URL value"; it holds text only while the person is typing.
   const [draft, setDraft] = useState<string | null>(null);
   const value = draft ?? current;
@@ -32,12 +35,10 @@ export function SearchInput({
     setDraft(next);
     clearTimeout(timer.current);
     timer.current = setTimeout(() => {
-      const params = new URLSearchParams(searchParams.toString());
-      if (next.trim()) params.set(param, next.trim());
-      else params.delete(param);
-      params.delete("page");
-      const query = params.toString();
-      router.replace(query ? `${pathname}?${query}` : pathname);
+      latest.current((params) => {
+        if (next.trim()) params.set(param, next.trim());
+        else params.delete(param);
+      });
       setDraft(null);
     }, debounceMs);
   }

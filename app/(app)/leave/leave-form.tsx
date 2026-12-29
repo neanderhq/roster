@@ -2,13 +2,12 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import type { DateRange } from "react-day-picker";
 import { PendingLabel } from "@/components/house/motion";
 import { StaleSaveNotice } from "@/components/app/stale-save-notice";
 import { useActionResult } from "@/components/app/use-action-result";
 import { Button } from "@/components/ui/button";
-import { Calendar } from "@/components/ui/calendar";
-import { Input } from "@/components/ui/input";
+import { DateField } from "@/components/app/date-field";
+import { SheetBody, SheetFooter } from "@/components/ui/sheet";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { editLeaveAction, previewLeaveAction, submitLeaveAction } from "@/features/leave/actions";
@@ -16,9 +15,6 @@ import type { LeavePreview } from "@/features/leave/service";
 import { formatDay, formatLongRange } from "@/lib/dates/format";
 import type { IsoDate } from "@/lib/dates/iso";
 
-const pad = (value: number) => String(value).padStart(2, "0");
-const toDate = (iso: string) => new Date(Number(iso.slice(0, 4)), Number(iso.slice(5, 7)) - 1, Number(iso.slice(8, 10)));
-const toIso = (date: Date) => `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 const isIso = (value: string) => /^\d{4}-\d{2}-\d{2}$/.test(value);
 
 type Outcome = { state: "ok"; data: Extract<LeavePreview, { ok: true }> } | { state: "error"; message: string };
@@ -40,11 +36,14 @@ export function LeaveForm({
   today,
   holidays,
   request,
+  drawer,
 }: {
   today: string;
   holidays: string[];
   /** Present when editing: the request id and the version the form was loaded at. */
   request?: { id: string; version: number; startDate: string; endDate: string; note: string };
+  /** Present in the drawer: the fields scroll, the buttons stay, and Cancel asks before losing anything. */
+  drawer?: { close: () => void };
 }) {
   const router = useRouter();
   const report = useActionResult();
@@ -81,7 +80,6 @@ export function LeaveForm({
     };
   }, [start, end, request?.id]);
 
-  const selected: DateRange | undefined = isIso(start) ? { from: toDate(start), to: isIso(end) ? toDate(end) : undefined } : undefined;
   const canSubmit = preview.state === "ok" && !busy;
 
   async function submit(event: React.FormEvent) {
@@ -100,7 +98,7 @@ export function LeaveForm({
         const current = !result.ok ? (result.details?.current as typeof stale) : null;
         if (current) setStale(current);
       },
-      onSuccess: (data) => router.push(`/leave/${data.id}`),
+      onSuccess: (data) => (drawer ? router.replace(`/leave/${data.id}`) : router.push(`/leave/${data.id}`)),
     });
     if (!done) {
       if (!result.ok && result.code !== "STALE") setFormError(MESSAGES[result.code] ?? result.message);
@@ -109,97 +107,92 @@ export function LeaveForm({
     }
   }
 
-  return (
-    <form onSubmit={submit} noValidate data-panel="" className="grid gap-8 p-6 max-sm:p-4 lg:grid-cols-[auto_minmax(0,1fr)]">
+  const fields = (
+    <>
       <input type="hidden" name="idempotencyKey" value={idempotencyKey} />
-      <fieldset className="flex min-w-0 flex-col gap-4">
-        <legend className="sr-only">Dates</legend>
-        <div className="grid grid-cols-2 gap-3">
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="start-date">Start date</Label>
-            <Input
-              id="start-date"
-              type="date"
-              min={today}
-              value={start}
-              onChange={(event) => {
-                setStart(event.target.value);
-                if (!isIso(end) || event.target.value > end) setEnd(event.target.value);
-              }}
-            />
-          </div>
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="end-date">End date</Label>
-            <Input id="end-date" type="date" min={start || today} value={end} onChange={(event) => setEnd(event.target.value)} />
-          </div>
-        </div>
-        <Calendar
-          mode="range"
-          selected={selected}
-          defaultMonth={toDate(start || today)}
-          onSelect={(range) => {
-            setStart(range?.from ? toIso(range.from) : "");
-            setEnd(range?.from ? toIso(range.to ?? range.from) : "");
-          }}
-          disabled={{ before: toDate(today) }}
-          modifiers={{ weekend: { dayOfWeek: [0, 6] }, holiday: holidays.map(toDate) }}
-          modifiersClassNames={{ weekend: "bg-muted text-[#6b6b6b] dark:text-muted-foreground", holiday: "bg-status-pending-bg text-status-pending-fg" }}
-          className="rounded-lg border border-(--edge) max-sm:mx-auto"
-        />
-        <p className="max-w-sm text-xs text-muted-foreground">Grey days are weekends and amber days are company holidays. You can select them, but they are not counted.</p>
-      </fieldset>
-
-      <div className="flex max-w-xl flex-col gap-5">
-        <div role="status" aria-live="polite" className="min-h-16 rounded-lg bg-muted px-4 py-3 text-sm">
-          {preview.state === "idle" ? <p className="text-muted-foreground">Choose your dates to see how many working days this uses.</p> : null}
-          {preview.state === "loading" ? <p className="text-muted-foreground">Counting…</p> : null}
-          {preview.state === "ok" ? (
-            <>
-              <p className="font-medium">{describe(preview.data, start, end)}</p>
-              <p className="text-muted-foreground">Balance after this request: {plural(preview.data.availableAfter, "day")}</p>
-            </>
-          ) : null}
-          {preview.state === "error" ? <p className="font-medium text-destructive">{preview.message}</p> : null}
-        </div>
-
+      <div className="grid gap-4 sm:grid-cols-2">
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor="note">Note (optional)</Label>
-          <Textarea id="note" value={note} maxLength={1000} onChange={(event) => setNote(event.target.value)} aria-describedby="note-help" rows={4} />
-          <p id="note-help" className="text-xs text-muted-foreground">
-            Visible to you, your manager and HR
-          </p>
-        </div>
-
-        {stale ? (
-          <StaleSaveNotice
-            values={[
-              { label: "Dates", value: formatLongRange(stale.startDate as IsoDate, stale.endDate as IsoDate) },
-              { label: "Status", value: stale.status },
-            ]}
-            onReload={() => {
-              setStart(stale.startDate);
-              setEnd(stale.endDate);
-              setNote(stale.note ?? "");
-              setVersion(stale.version);
-              setStale(null);
+          <Label htmlFor="start-date">Start date</Label>
+          <DateField
+            id="start-date"
+            label="Start date"
+            min={today}
+            start={today}
+            holidays={holidays}
+            value={start}
+            onChange={(day) => {
+              setStart(day);
+              if (!isIso(end) || day > end) setEnd(day);
             }}
           />
-        ) : null}
-        {formError ? (
-          <p role="alert" className="text-sm font-medium text-destructive">
-            {formError}
-          </p>
-        ) : null}
-
-        <div className="flex justify-end gap-2">
-          <Button type="button" variant="outline" onClick={() => router.back()}>
-            Cancel
-          </Button>
-          <Button type="submit" disabled={!canSubmit}>
-            <PendingLabel busy={busy} label={request ? "Save changes" : "Submit request"} pending={request ? "Saving…" : "Sending…"} />
-          </Button>
+        </div>
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor="end-date">End date</Label>
+          <DateField id="end-date" label="End date" min={start || today} start={start || today} holidays={holidays} value={end} onChange={setEnd} />
         </div>
       </div>
+      <div role="status" aria-live="polite" className="min-h-16 rounded-lg border border-(--edge) px-4 py-3 text-sm">
+        {preview.state === "idle" ? <p className="text-muted-foreground">Choose your dates to see how many working days this uses.</p> : null}
+        {preview.state === "loading" ? <p className="text-muted-foreground">Counting…</p> : null}
+        {preview.state === "ok" ? (
+          <>
+            <p className="font-medium">{describe(preview.data, start, end)}</p>
+            <p className="text-muted-foreground">Balance after this request: {plural(preview.data.availableAfter, "day")}</p>
+          </>
+        ) : null}
+        {preview.state === "error" ? <p className="font-medium text-destructive">{preview.message}</p> : null}
+      </div>
+
+      <div className="flex flex-col gap-1.5">
+        <Label htmlFor="note">Note (optional)</Label>
+        <Textarea id="note" value={note} maxLength={1000} onChange={(event) => setNote(event.target.value)} aria-describedby="note-help" rows={4} />
+        <p id="note-help" className="text-xs text-muted-foreground">
+          Visible to you, your manager and HR
+        </p>
+      </div>
+
+      {stale ? (
+        <StaleSaveNotice
+          values={[
+            { label: "Dates", value: formatLongRange(stale.startDate as IsoDate, stale.endDate as IsoDate) },
+            { label: "Status", value: stale.status },
+          ]}
+          onReload={() => {
+            setStart(stale.startDate);
+            setEnd(stale.endDate);
+            setNote(stale.note ?? "");
+            setVersion(stale.version);
+            setStale(null);
+          }}
+        />
+      ) : null}
+      {formError ? (
+        <p role="alert" className="text-sm font-medium text-destructive">
+          {formError}
+        </p>
+      ) : null}
+
+    </>
+  );
+  const actions = (
+    <>
+      <Button type="button" variant="outline" onClick={drawer ? drawer.close : () => router.back()}>
+        Cancel
+      </Button>
+      <Button type="submit" disabled={!canSubmit}>
+        <PendingLabel busy={busy} label={request ? "Save changes" : "Submit request"} pending={request ? "Saving…" : "Sending…"} />
+      </Button>
+    </>
+  );
+  return drawer ? (
+    <form onSubmit={submit} noValidate className="flex min-h-0 flex-1 flex-col">
+      <SheetBody className="flex flex-col gap-5">{fields}</SheetBody>
+      <SheetFooter>{actions}</SheetFooter>
+    </form>
+  ) : (
+    <form onSubmit={submit} noValidate data-panel="" className="flex max-w-2xl flex-col gap-5 p-6">
+      {fields}
+      <div className="flex justify-end gap-2">{actions}</div>
     </form>
   );
 }

@@ -1,12 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { useRef, useState, type ReactNode } from "react";
+import { usePathname, useSelectedLayoutSegments } from "next/navigation";
+import { Suspense, useRef, useState, type ReactNode } from "react";
 import { CalendarDays, ClipboardList, Contact, House, Scale, Settings, Stamp, TreePalm, Users, type LucideIcon } from "lucide-react";
 import { BrandIcon, PRODUCT_NAME } from "@/components/app/brand";
 import { RecordNameProvider, useRecordName } from "@/components/app/record-name";
 import { SkipLink } from "@/components/app/skip-link";
+import { KeepWarm, ViewProvider } from "@/components/app/view";
 import { AppShell } from "@/components/house/app-shell";
 import { PageEnter } from "@/components/house/motion";
 import type { NavItem, NavSection } from "@/features/nav";
@@ -33,6 +34,8 @@ type Props = {
   waiting: number;
   account: ShellAccount;
   notice?: ReactNode;
+  /** A short form with its own address, over the page it was opened from. */
+  drawer?: ReactNode;
   children: ReactNode;
 };
 
@@ -41,22 +44,29 @@ const within = (pathname: string, href: string) => (href === "/" ? pathname === 
 export function Shell(props: Props) {
   return (
     <RecordNameProvider>
-      <Frame {...props} />
+      <Suspense>
+        <KeepWarm />
+        <ViewProvider>
+          <Frame {...props} />
+        </ViewProvider>
+      </Suspense>
     </RecordNameProvider>
   );
 }
 
-function Frame({ company, sections, settings, waiting, account, notice, children }: Props) {
-  const pathname = usePathname();
+function Frame({ company, sections, settings, waiting, account, notice, drawer, children }: Props) {
+  // The page in the content area. An open drawer changes the address, but not the page behind it.
+  const pathname = `/${useSelectedLayoutSegments().filter((segment) => !segment.startsWith("(")).join("/")}`;
+  const address = usePathname();
   const record = useRecordName();
   const signOutForm = useRef<HTMLFormElement>(null);
   const [signingOut, setSigningOut] = useState(false);
 
   // The highlight answers a click at once; the page follows when it has loaded.
   const [clicked, setClicked] = useState<string | null>(null);
-  const [seen, setSeen] = useState(pathname);
-  if (seen !== pathname) {
-    setSeen(pathname);
+  const [seen, setSeen] = useState(address);
+  if (seen !== address) {
+    setSeen(address);
     setClicked(null);
   }
 
@@ -101,6 +111,7 @@ function Frame({ company, sections, settings, waiting, account, notice, children
           {/* The settings sections share one page, so the list beside them stays still. */}
           <PageEnter page={setting ? SETTINGS_HOME : pathname}>{children}</PageEnter>
         </div>
+        {drawer}
       </AppShell>
     </>
   );

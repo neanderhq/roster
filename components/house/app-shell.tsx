@@ -120,7 +120,7 @@ function Sidebar({ rail = false, drawer = false, toggle, close, ...shell }: Shel
     <Hint key={href} show={rail} label={count === undefined ? label : `${label} · ${count}`}>
       <Link href={href} data-ui="destination" onClick={follow(href, go)} aria-current={href === current ? "page" : undefined}
         aria-label={count === undefined ? label : `${label} ${count}`}>
-        <Glyph aria-hidden="true" /><span data-nav-label="">{label}</span>{count !== undefined && <Count value={count} />}
+        <Glyph aria-hidden="true" /><span data-nav-label="">{label}</span>{count !== undefined && <>{" "}<Count value={count} /></>}
       </Link>
     </Hint>
   ))
@@ -138,7 +138,7 @@ function Sidebar({ rail = false, drawer = false, toggle, close, ...shell }: Shel
       <div data-side-head="">
         {workspace?.menu
           ? <WithMenu menu={workspace.menu}><button type="button" data-side-home="" aria-label={`Switch workspace, now ${workspace.name}`} {...away}>{home}</button></WithMenu>
-          : <Link href={brand.href} data-side-home="" onClick={follow(brand.href, go)} aria-label={workspace?.name ?? brand.name} {...away}>{home}</Link>}
+          : <Link href={brand.href} data-side-home="" onClick={follow(brand.href, go)} {...away}>{home}</Link>}
         {toggle && (
           <Hint label={toggleLabel}>
             <button type="button" data-ui="rail-toggle" aria-label={toggleLabel} aria-expanded={!rail} aria-controls="app-sidebar" onClick={toggle}>

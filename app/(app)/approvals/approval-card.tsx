@@ -70,7 +70,7 @@ export function ApprovalCard({ row }: { row: QueueRow }) {
 
   return (
     <li className="border-t border-(--edge) first:border-t-0">
-      <article aria-label={`Leave request from ${row.employeeName}`} className="flex flex-col gap-3 px-6 py-5 max-sm:px-4">
+      <article aria-label={`Leave request from ${row.employeeName}`} className="flex flex-col gap-3 px-6 py-5">
         <div className="flex flex-wrap items-start gap-3">
           <InitialsAvatar id={row.employeeId} name={row.employeeName} />
           <div className="min-w-0 flex-1">
@@ -89,7 +89,7 @@ export function ApprovalCard({ row }: { row: QueueRow }) {
               {row.teammatesOff.length > 0 ? `Also off: ${row.teammatesOff.join(", ")}` : "Nobody else on the team is off on these dates"}
             </p>
           </div>
-          <div className="flex gap-2">
+          <div className="flex justify-end gap-2 max-sm:w-full">
             <Dialog open={rejecting} onOpenChange={setRejecting}>
               <DialogTrigger asChild>
                 <Button variant="outline" disabled={busy} aria-label={`Reject ${row.employeeName}'s leave`}>

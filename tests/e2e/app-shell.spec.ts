@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import { pickDate } from "../support/fields";
 
 test.skip(process.env.E2E_AUTH !== "1", "needs the auth container with a seeded database");
 
@@ -69,6 +70,49 @@ test("HR reaches every set-up page from Settings", async ({ page }) => {
   await sections.filter({ hasText: "Holidays" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Holidays" })).toBeVisible();
   await expect(page.getByRole("navigation", { name: "Breadcrumb" })).toContainText("Settings");
+});
+
+test("moving around changes only the content, never the document or the shell", async ({ page }) => {
+  await signIn(page, "hana@roster.test");
+  await expect(page.getByRole("navigation", { name: "Main navigation" })).toBeVisible();
+  const documents: string[] = [];
+  page.on("request", (request) => {
+    if (request.isNavigationRequest() && request.frame() === page.mainFrame()) documents.push(request.url());
+  });
+  await page.evaluate(() => {
+    for (const part of document.querySelectorAll("[data-app-sidebar], header")) (part as HTMLElement).dataset.kept = "";
+  });
+  const kept = page.locator("[data-kept]");
+  const count = await kept.count();
+  expect(count).toBeGreaterThan(1);
+
+  for (const name of ["My leave", "Directory", "Staff", "Balances", "Settings"]) {
+    await page.locator("[data-app-sidebar]").getByRole("link", { name, exact: true }).click();
+    await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
+    await expect(kept).toHaveCount(count);
+  }
+  await page.locator("[data-app-sidebar]").getByRole("link", { name: "My leave", exact: true }).click();
+  await page.getByRole("navigation", { name: "Filter by status" }).getByRole("link", { name: "Past" }).click();
+  await expect(page).toHaveURL(/tab=past/);
+  await expect(kept).toHaveCount(count);
+  expect(documents).toEqual([]);
+});
+
+test("requesting leave opens over the page and asks before losing what was picked", async ({ page }) => {
+  await signIn(page, "hana@roster.test");
+  await page.getByRole("link", { name: "Request leave" }).first().click();
+  const drawer = page.getByRole("dialog", { name: "Request leave" });
+  await expect(drawer).toBeVisible();
+  await expect(page).toHaveURL(/\/leave\/new$/);
+  await expect(page.getByText("Hello, Hana")).toBeVisible();
+  await pickDate(drawer, "Start date", "2027-03-15");
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "Keep editing" }).click();
+  await expect(drawer.getByRole("button", { name: /^Start date: Mon 15 Mar 2027/ })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "Discard" }).click();
+  await expect(drawer).toBeHidden();
+  await expect(page).toHaveURL(/\/$/);
 });
 
 test("keyboard only: skip link, navigation, user menu and main content are reachable", async ({ page }) => {

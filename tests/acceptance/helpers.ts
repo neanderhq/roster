@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type APIRequestContext, type Browser, type Page } from "@playwright/test";
+import { pickDate } from "../support/fields";
 import { Pool } from "pg";
 
 export const PASSWORD = "Roster-Test-Password-1";
@@ -57,13 +58,8 @@ export async function signInPage(browser: Browser, email: string): Promise<Page>
 }
 
 export async function pickDates(page: Page, start: string, end: string) {
-  // Typing before hydration is lost, so repeat until both fields hold the values.
-  await expect(async () => {
-    await page.getByLabel("Start date").fill(start);
-    await page.getByLabel("End date").fill(end);
-    await expect(page.getByLabel("Start date")).toHaveValue(start, { timeout: 500 });
-    await expect(page.getByLabel("End date")).toHaveValue(end, { timeout: 500 });
-  }).toPass();
+  await pickDate(page, "Start date", start);
+  await pickDate(page, "End date", end);
 }
 
 export async function noAxeViolations(page: Page) {

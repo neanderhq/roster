@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import { choose } from "../support/fields";
 
 test.skip(process.env.E2E_AUTH !== "1", "needs the auth container with a seeded database");
 
@@ -37,11 +38,11 @@ test("search, filters, pagination and profiles", async ({ page }) => {
   await expect(page.getByText("1–25 of 98")).toBeVisible();
 
   await page.goto("/directory?q=");
-  await page.getByLabel("Department").selectOption({ label: "People" });
+  await choose(page, "Department", "People");
   await expect(page).toHaveURL(/dept=/);
-  await page.getByLabel("Manager").selectOption({ label: "Mia Okafor" });
+  await choose(page, "Manager", "Mia Okafor");
   await expect(page).toHaveURL(/manager=seed-mia/);
-  await page.getByLabel("Department").selectOption({ label: "All departments" });
+  await choose(page, "Department", "All departments");
   await expect(page).not.toHaveURL(/dept=/);
   await expect(page.getByRole("row", { name: /Ben Carter/ })).toBeVisible();
 

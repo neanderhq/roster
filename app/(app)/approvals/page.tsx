@@ -3,6 +3,7 @@ import { CircleCheck, Users } from "lucide-react";
 import { InitialsAvatar } from "@/components/house/initials-avatar";
 import { DataTable, parsePage, type Column } from "@/components/app/data-table";
 import { EmptyState } from "@/components/app/empty-state";
+import { Results } from "@/components/app/view";
 import { PageHeader } from "@/components/app/page-header";
 import { Pagination } from "@/components/app/pagination";
 import { Segments } from "@/components/app/segments";
@@ -58,9 +59,11 @@ export default async function ApprovalsPage({ searchParams }: { searchParams: Pr
             </Button>
           ) : null}
         </div>
-        <PanelEnter order={team ? 1 : 0}>
-          {team ? <Team viewerId={viewer.userId} rows={await teamOverview(viewer, year, today)} /> : <Queue viewer={viewer} scope={scope} page={page} params={params} />}
-        </PanelEnter>
+        <Results>
+          <PanelEnter order={team ? 1 : 0}>
+            {team ? <Team viewerId={viewer.userId} rows={await teamOverview(viewer, year, today)} /> : <Queue viewer={viewer} scope={scope} page={page} params={params} />}
+          </PanelEnter>
+        </Results>
       </div>
     </>
   );

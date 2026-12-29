@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { ChevronLeft, ChevronRight, CalendarDays } from "lucide-react";
 import { FilterSelect } from "@/components/app/filters";
+import { choices } from "@/components/app/select-field";
+import { Results } from "@/components/app/view";
 import { EmptyState } from "@/components/app/empty-state";
 import { PageHeader } from "@/components/app/page-header";
 import { Button } from "@/components/ui/button";
@@ -54,7 +56,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
         <div className="flex flex-wrap items-center justify-between gap-3">
           <nav aria-label="Month" className="flex items-center gap-2">
             <Button asChild variant="outline" size="icon">
-              <Link href={withParams("/calendar", params, { month: shiftMonth(month, -1) })} aria-label="Previous month">
+              <Link prefetch href={withParams("/calendar", params, { month: shiftMonth(month, -1) })} aria-label="Previous month">
                 <ChevronLeft aria-hidden="true" />
               </Link>
             </Button>
@@ -62,40 +64,31 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
               {monthTitle(month)}
             </h2>
             <Button asChild variant="outline" size="icon">
-              <Link href={withParams("/calendar", params, { month: shiftMonth(month, 1) })} aria-label="Next month">
+              <Link prefetch href={withParams("/calendar", params, { month: shiftMonth(month, 1) })} aria-label="Next month">
                 <ChevronRight aria-hidden="true" />
               </Link>
             </Button>
             <Button asChild variant="outline">
-              <Link href={withParams("/calendar", params, { month: null })}>Today</Link>
+              <Link prefetch href={withParams("/calendar", params, { month: null })}>Today</Link>
             </Button>
           </nav>
           {isHr ? (
-            <form method="get" action="/calendar" role="search" aria-label="Filter the calendar" className="flex items-center gap-2 max-sm:w-full">
-              <input type="hidden" name="month" value={month} />
-              <FilterSelect name="dept" aria-label="Department" defaultValue={dept ?? ""}>
-                <option value="">All departments</option>
-                {departmentOptions.map((department) => (
-                  <option key={department.id} value={department.id}>
-                    {department.name}
-                  </option>
-                ))}
-              </FilterSelect>
-              <Button type="submit" variant="outline">
-                Apply
-              </Button>
-            </form>
+            <div role="search" aria-label="Filter the calendar" className="max-sm:w-full">
+              <FilterSelect param="dept" label="Department" options={choices("All departments", departmentOptions)} />
+            </div>
           ) : null}
         </div>
 
-        {view.people.length === 0 ? (
-          <EmptyState icon={CalendarDays} title="No one to show" description="People you work with appear here." />
-        ) : (
-          <>
-            <Grid view={view} />
-            <DayList view={view} />
-          </>
-        )}
+        <Results>
+          {view.people.length === 0 ? (
+            <EmptyState icon={CalendarDays} title="No one to show" description="People you work with appear here." />
+          ) : (
+            <>
+              <Grid view={view} />
+              <DayList view={view} />
+            </>
+          )}
+        </Results>
       </div>
     </>
   );
@@ -112,7 +105,7 @@ function Grid({ view }: { view: CalendarView }) {
           <tr>
             <th scope="col" className="sticky left-0 z-10 w-52 text-left">Person</th>
             {view.days.map((day) => (
-              <th scope="col" key={day} className={cn("h-12! w-9 px-0! text-center!", shade(day))}>
+              <th scope="col" key={day} className={cn("w-9 px-0! text-center! leading-3.5!", shade(day))}>
                 <span aria-hidden>{dayNumber(day)}</span>
                 <span aria-hidden className="block font-normal text-muted-foreground">
                   {weekdayName(day).slice(0, 1)}
@@ -125,7 +118,7 @@ function Grid({ view }: { view: CalendarView }) {
         <tbody>
           {view.people.map((person) => (
             <tr key={person.id}>
-              <th scope="row" className="sticky left-0 z-10 w-52 border-t border-(--edge) bg-card py-2 pr-4 pl-6 text-left font-medium">
+              <th scope="row" className="sticky left-0 z-10 w-52 border-(--edge) bg-card py-2 pr-4 pl-6 text-left font-medium [tr+tr>&]:border-t">
                 <span className="flex items-center gap-3">
                   <InitialsAvatar id={person.id} name={person.name} size="small" />
                   <span className="min-w-0">
@@ -136,9 +129,9 @@ function Grid({ view }: { view: CalendarView }) {
               </th>
               {cells(view, person.absences).map((cell) =>
                 cell.kind === "day" ? (
-                  <td key={cell.day} className={cn("h-12 border-t border-(--edge) px-0!", shade(cell.day))} />
+                  <td key={cell.day} className={cn("h-12 px-0!", shade(cell.day))} />
                 ) : (
-                  <td key={cell.start} colSpan={cell.span} className="border-t border-(--edge) p-1!">
+                  <td key={cell.start} colSpan={cell.span} className="p-1!">
                     <div
                       role="img"
                       aria-label={`${person.name}: on leave ${rangeLabel(cell.start, cell.end, view.month)}`}
@@ -191,7 +184,7 @@ function DayList({ view }: { view: CalendarView }) {
       ) : (
         <ul data-panel="">
           {off.map(({ day, names }) => (
-            <li key={day} className="border-t border-(--edge) px-4 py-3 text-sm first:border-t-0">
+            <li key={day} className="border-t border-(--edge) px-6 py-3 text-sm first:border-t-0">
               <span className="font-medium">{formatDay(day)}:</span> {names.join(", ")}
             </li>
           ))}

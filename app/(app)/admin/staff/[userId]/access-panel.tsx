@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Panel, PanelBody } from "@/components/app/panel";
 import { Label } from "@/components/ui/label";
-import { NativeSelect } from "@/components/ui/native-select";
+import { choices, SelectField } from "@/components/app/select-field";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
 import { ConfirmDialog } from "@/components/app/confirm-dialog";
@@ -40,7 +40,7 @@ export function AccessPanel({
   const initial = Object.fromEntries(
     reports.map((r) => [r.id, managers.some((m) => m.id === defaultManagerId) ? (defaultManagerId as string) : ""]),
   );
-  const [choices, setChoices] = useState<Record<string, string>>(initial);
+  const [replacements, setReplacements] = useState<Record<string, string>>(initial);
 
   if (deactivated) {
     return (
@@ -87,19 +87,7 @@ export function AccessPanel({
                 {reports.map((r) => (
                   <div key={r.id} className="flex flex-col gap-2">
                     <Label htmlFor={`manager-${r.id}`}>New manager for {r.name}</Label>
-                    <NativeSelect
-                      id={`manager-${r.id}`}
-
-                      value={choices[r.id] ?? ""}
-                      onChange={(e) => setChoices({ ...choices, [r.id]: e.target.value })}
-                    >
-                      <option value="">No manager (HR approves)</option>
-                      {managers.map((m) => (
-                        <option key={m.id} value={m.id}>
-                          {m.name}
-                        </option>
-                      ))}
-                    </NativeSelect>
+                    <SelectField id={`manager-${r.id}`} options={choices("No manager (HR approves)", managers)} value={replacements[r.id] ?? ""} onChange={(value) => setReplacements({ ...replacements, [r.id]: value })} />
                   </div>
                 ))}
                 <div className="flex flex-col gap-2">
@@ -126,7 +114,7 @@ export function AccessPanel({
                       userId,
                       version,
                       reason,
-                      reassign: reports.map((r) => ({ reportId: r.id, newManagerId: choices[r.id] || null })),
+                      reassign: reports.map((r) => ({ reportId: r.id, newManagerId: replacements[r.id] || null })),
                     });
                     setBusy(false);
                     report(result, {

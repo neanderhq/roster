@@ -7,7 +7,7 @@ import { loadSettings } from "@/features/settings/queries";
 import { requireUser } from "@/lib/authz/viewer";
 import { getEnv } from "@/lib/env";
 
-export default async function AppLayout({ children }: { children: ReactNode }) {
+export default async function AppLayout({ children, drawer }: { children: ReactNode; drawer: ReactNode }) {
   const viewer = await requireUser();
   const [waiting, company] = await Promise.all([approvalCount(viewer), loadSettings()]);
   return (
@@ -24,6 +24,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
           </p>
         ) : null
       }
+      drawer={drawer}
     >
       {children}
     </Shell>

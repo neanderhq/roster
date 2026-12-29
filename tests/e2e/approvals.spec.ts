@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Browser, type Page } from "@playwright/test";
+import { pickDate } from "../support/fields";
 
 // Journeys with several people sign in more than once, which is slow on a busy machine.
 test.describe.configure({ timeout: 90_000 });
@@ -28,13 +29,8 @@ async function newPage(browser: Browser, email: string): Promise<Page> {
 async function submitAs(browser: Browser, start: string, end: string): Promise<void> {
   const ben = await newPage(browser, "ben@roster.test");
   await ben.goto("/leave/new");
-  // Typing before hydration is lost, so repeat until both fields hold the values.
-  await expect(async () => {
-    await ben.getByLabel("Start date").fill(start);
-    await ben.getByLabel("End date").fill(end);
-    await expect(ben.getByLabel("Start date")).toHaveValue(start, { timeout: 500 });
-    await expect(ben.getByLabel("End date")).toHaveValue(end, { timeout: 500 });
-  }).toPass();
+  await pickDate(ben, "Start date", start);
+  await pickDate(ben, "End date", end);
   await expect(ben.getByText(/Balance after this request/)).toBeVisible();
   await ben.getByRole("button", { name: "Submit request" }).click();
   await expect(ben).toHaveURL(/\/leave\/[0-9a-f-]{36}$/);

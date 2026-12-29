@@ -6,7 +6,8 @@ import { BalanceBreakdown } from "@/components/balance-breakdown";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Sheet, SheetBody, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { FormSheet } from "@/components/app/form-sheet";
+import { SheetBody } from "@/components/ui/sheet";
 import { Textarea } from "@/components/ui/textarea";
 import { StaleSaveNotice } from "@/components/app/stale-save-notice";
 import { useActionResult } from "@/components/app/use-action-result";
@@ -134,18 +135,18 @@ function AdjustmentForm({ balance }: { balance: BalanceView }) {
 export function BalanceSheet({ balance, name, closeHref }: { balance: BalanceView; name: string; closeHref: string }) {
   const router = useRouter();
   return (
-    <Sheet open onOpenChange={(open) => (open ? undefined : router.push(closeHref))}>
-      <SheetContent>
-        <SheetHeader>
-          <SheetTitle>{name}</SheetTitle>
-          <SheetDescription>Balance for {balance.year}</SheetDescription>
-        </SheetHeader>
-        <SheetBody className="flex flex-col gap-6">
-          <BalanceBreakdown balance={balance} />
-          <EntitlementEditor key={`${balance.version}-${balance.allowance}-${balance.opening}`} balance={balance} />
-          <AdjustmentForm balance={balance} />
-        </SheetBody>
-      </SheetContent>
-    </Sheet>
+    <FormSheet
+      open
+      onClose={() => router.push(closeHref, { scroll: false })}
+      title={name}
+      description={`Balance for ${balance.year}`}
+      saved={`${balance.version}-${balance.available}-${balance.allowance}-${balance.opening}`}
+    >
+      <SheetBody className="flex flex-col gap-6">
+        <BalanceBreakdown balance={balance} />
+        <EntitlementEditor key={`${balance.version}-${balance.allowance}-${balance.opening}`} balance={balance} />
+        <AdjustmentForm balance={balance} />
+      </SheetBody>
+    </FormSheet>
   );
 }

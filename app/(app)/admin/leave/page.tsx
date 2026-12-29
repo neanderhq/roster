@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { InitialsAvatar } from "@/components/house/initials-avatar";
 import { DataTable, parsePage, type Column } from "@/components/app/data-table";
-import { FilterCheck, FilterDate, FilterSelect } from "@/components/app/filters";
+import { choices } from "@/components/app/select-field";
+import { Results } from "@/components/app/view";
+import { ClearFilters, FilterCheck, FilterDate, FilterSelect } from "@/components/app/filters";
 import { Totals } from "@/components/app/panel";
 import { EmptyState } from "@/components/app/empty-state";
 import { PageHeader } from "@/components/app/page-header";
@@ -44,7 +46,6 @@ export default async function CompanyLeavePage({ searchParams }: { searchParams:
   // Pagination links carry several statuses as one comma-separated value.
   const pageParams: SearchParams = Object.fromEntries(query.entries());
   if (filter.statuses) pageParams.status = filter.statuses.join(",");
-  const statusValue = (status: string) => filter.statuses?.includes(status as never) ?? false;
 
   const columns: Column<CompanyRequestRow>[] = [
     {
@@ -99,68 +100,46 @@ export default async function CompanyLeavePage({ searchParams }: { searchParams:
         }
       />
       <div className="flex flex-col gap-4">
-        <form method="get" action="/admin/leave" role="search" aria-label="Filter requests" className="flex flex-col gap-2">
+        <div role="search" aria-label="Filter requests" className="flex flex-col gap-2">
           <div className="flex flex-wrap items-center gap-2">
-            <FilterSelect name="dept" aria-label="Department" defaultValue={filter.departmentId ?? ""}>
-              <option value="">All departments</option>
-              {departmentOptions.map((department) => (
-                <option key={department.id} value={department.id}>
-                  {department.name}
-                </option>
-              ))}
-            </FilterSelect>
-            <FilterSelect name="person" aria-label="Person" defaultValue={filter.personId ?? ""}>
-              <option value="">Everyone</option>
-              {people.map((person) => (
-                <option key={person.id} value={person.id}>
-                  {person.name}
-                </option>
-              ))}
-            </FilterSelect>
-            <FilterSelect name="year" aria-label="Leave year" defaultValue={filter.year ? String(filter.year) : ""}>
-              <option value="">All years</option>
-              {[currentYear - 1, currentYear, currentYear + 1].map((year) => (
-                <option key={year} value={year}>
-                  {year}
-                </option>
-              ))}
-            </FilterSelect>
-            <FilterDate name="from" label="From" defaultValue={filter.from ?? ""} />
-            <FilterDate name="to" label="To" defaultValue={filter.to ?? ""} />
+            <FilterSelect param="dept" label="Department" options={choices("All departments", departmentOptions)} />
+            <FilterSelect param="person" label="Person" options={choices("Everyone", people)} />
+            <FilterSelect
+              param="year"
+              label="Leave year"
+              options={[{ value: "", label: "All years" }, ...[currentYear - 1, currentYear, currentYear + 1].map((year) => ({ value: String(year), label: String(year) }))]}
+            />
+            <FilterDate param="from" label="From" />
+            <FilterDate param="to" label="To" />
           </div>
-          <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
+          <div className="flex min-h-9 flex-wrap items-center justify-between gap-x-6 gap-y-2">
             <fieldset className="flex flex-wrap items-center gap-x-5">
               <legend className="sr-only">Status</legend>
               {REQUEST_STATUSES.map((status) => (
-                <FilterCheck key={status} name="status" value={status} defaultChecked={statusValue(status)}>
+                <FilterCheck key={status} param="status" value={status}>
                   {status}
                 </FilterCheck>
               ))}
             </fieldset>
-            <div className="flex items-center gap-2">
-              <Button asChild variant="ghost">
-                <Link href="/admin/leave">Clear</Link>
-              </Button>
-              <Button type="submit" variant="outline">
-                Apply filters
-              </Button>
-            </div>
+            <ClearFilters params={["dept", "person", "year", "from", "to", "status"]} />
           </div>
-        </form>
+        </div>
 
-        <Totals
-          label="Totals for this filter"
-          items={[{ label: "Requests", value: totals.count }, ...REQUEST_STATUSES.map((status) => ({ label: `${status} days`, value: totals.days[status] }))]}
-        />
+        <Results className="flex flex-col gap-4">
+          <Totals
+            label="Totals for this filter"
+            items={[{ label: "Requests", value: totals.count }, ...REQUEST_STATUSES.map((status) => ({ label: `${status} days`, value: totals.days[status] }))]}
+          />
 
-        {rows.length === 0 ? (
-          <EmptyState title="No requests match" description="Widen the filters or clear them." />
-        ) : (
-          <>
-            <DataTable columns={columns} rows={rows} rowKey={(row) => row.id} path="/admin/leave" params={pageParams} caption="Leave requests" />
-            <Pagination path="/admin/leave" params={pageParams} page={page} total={total} />
-          </>
-        )}
+          {rows.length === 0 ? (
+            <EmptyState title="No requests match" description="Widen the filters or clear them." />
+          ) : (
+            <>
+              <DataTable columns={columns} rows={rows} rowKey={(row) => row.id} path="/admin/leave" params={pageParams} caption="Leave requests" />
+              <Pagination path="/admin/leave" params={pageParams} page={page} total={total} />
+            </>
+          )}
+        </Results>
       </div>
     </>
   );

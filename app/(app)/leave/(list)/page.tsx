@@ -2,6 +2,7 @@ import Link from "next/link";
 import { TreePalm } from "lucide-react";
 import { DataTable, type Column } from "@/components/app/data-table";
 import { EmptyState } from "@/components/app/empty-state";
+import { Results } from "@/components/app/view";
 import { PageHeader } from "@/components/app/page-header";
 import { Segments } from "@/components/app/segments";
 import { PanelEnter } from "@/components/house/motion";
@@ -56,7 +57,7 @@ export default async function MyLeavePage({ searchParams }: { searchParams: Prom
               <a href={HISTORY_CSV}>Download CSV</a>
             </Button>
             <Button asChild>
-              <Link href="/leave/new">Request leave</Link>
+              <Link href="/leave/new" prefetch>Request leave</Link>
             </Button>
           </>
         }
@@ -72,17 +73,19 @@ export default async function MyLeavePage({ searchParams }: { searchParams: Prom
             items={years.map((item) => ({ href: withParams("/leave", params, { year: item === currentYear ? null : String(item) }), label: String(item), current: item === year }))}
           />
         </div>
-        <PanelEnter order={LEAVE_TABS.findIndex((item) => item.id === tab)}>
-          {rows.length === 0 ? (
-            <EmptyState
-              icon={TreePalm}
-              title="No leave here"
-              description={tab === "all" ? `You have no requests for ${year}.` : "Nothing matches this filter."}
-            />
-          ) : (
-            <DataTable columns={columns} rows={rows} rowKey={(row) => row.id} path="/leave" params={params} caption={`Leave requests for ${year}`} />
-          )}
-        </PanelEnter>
+        <Results>
+          <PanelEnter order={LEAVE_TABS.findIndex((item) => item.id === tab)}>
+            {rows.length === 0 ? (
+              <EmptyState
+                icon={TreePalm}
+                title="No leave here"
+                description={tab === "all" ? `You have no requests for ${year}.` : "Nothing matches this filter."}
+              />
+            ) : (
+              <DataTable columns={columns} rows={rows} rowKey={(row) => row.id} path="/leave" params={params} caption={`Leave requests for ${year}`} />
+            )}
+          </PanelEnter>
+        </Results>
       </div>
     </>
   );

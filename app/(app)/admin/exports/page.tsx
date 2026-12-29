@@ -1,4 +1,6 @@
-import { FilterCheck, FilterDate, FilterSelect } from "@/components/app/filters";
+import { DateField } from "@/components/app/date-field";
+import { CheckOption } from "@/components/app/filters";
+import { choices, SelectField } from "@/components/app/select-field";
 import { Panel, PanelBody } from "@/components/app/panel";
 import { PageHeader } from "@/components/app/page-header";
 import { Button } from "@/components/ui/button";
@@ -13,12 +15,15 @@ export const metadata = { title: "Exports" };
 
 const BUSINESS_EXPORT = "/api/exports/business";
 
+const filterSize = "flex-1 basis-40 sm:w-auto sm:flex-none sm:basis-auto";
+
 export default async function ExportsPage() {
   await authorizePage(policies.exportCompanyReports);
   const { year } = await leavePageData();
   const departmentOptions = await db().select({ id: departments.id, name: departments.name }).from(departments).orderBy(departments.name);
   const years = [year - 1, year, year + 1];
 
+  const yearOptions = years.map((value) => ({ value: String(value), label: String(value) }));
   return (
     <>
       <PageHeader title="Exports" description="CSV files for spreadsheets. The last row is a TOTAL that matches the screen it comes from." />
@@ -29,30 +34,16 @@ export default async function ExportsPage() {
               <fieldset className="flex flex-wrap items-center gap-x-5">
                 <legend className="sr-only">Status</legend>
                 {REQUEST_STATUSES.map((status) => (
-                  <FilterCheck key={status} name="status" value={status}>
+                  <CheckOption key={status} name="status" value={status}>
                     {status}
-                  </FilterCheck>
+                  </CheckOption>
                 ))}
               </fieldset>
               <div className="flex flex-wrap items-center gap-2">
-                <FilterSelect name="dept" aria-label="Department" defaultValue="">
-                  <option value="">All departments</option>
-                  {departmentOptions.map((department) => (
-                    <option key={department.id} value={department.id}>
-                      {department.name}
-                    </option>
-                  ))}
-                </FilterSelect>
-                <FilterSelect name="year" aria-label="Leave year" defaultValue={String(year)}>
-                  <option value="">All years</option>
-                  {years.map((value) => (
-                    <option key={value} value={value}>
-                      {value}
-                    </option>
-                  ))}
-                </FilterSelect>
-                <FilterDate name="from" label="From" />
-                <FilterDate name="to" label="To" />
+                <SelectField name="dept" label="Department" options={choices("All departments", departmentOptions)} className={filterSize} />
+                <SelectField name="year" label="Leave year" defaultValue={String(year)} options={[{ value: "", label: "All years" }, ...yearOptions]} className={filterSize} />
+                <DateField name="from" label="From" caption clearable className={filterSize} />
+                <DateField name="to" label="To" caption clearable className={filterSize} />
                 <Button type="submit" variant="outline">
                   Download requests CSV
                 </Button>
@@ -64,13 +55,7 @@ export default async function ExportsPage() {
         <Panel title="Balances" description="Allowance, opening balance, adjustments, taken, upcoming and pending days, and what is available, for everyone.">
           <PanelBody>
             <form method="get" action="/api/exports/balances" className="flex flex-wrap items-center gap-2">
-              <FilterSelect name="year" aria-label="Leave year" defaultValue={String(year)}>
-                {years.map((value) => (
-                  <option key={value} value={value}>
-                    {value}
-                  </option>
-                ))}
-              </FilterSelect>
+              <SelectField name="year" label="Leave year" defaultValue={String(year)} options={yearOptions} className={filterSize} />
               <Button type="submit" variant="outline">
                 Download balances CSV
               </Button>

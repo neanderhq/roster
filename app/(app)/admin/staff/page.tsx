@@ -3,6 +3,7 @@ import { Users } from "lucide-react";
 import { InitialsAvatar } from "@/components/house/initials-avatar";
 import { DataTable, parsePage, parseSort, type Column } from "@/components/app/data-table";
 import { EmptyState } from "@/components/app/empty-state";
+import { Results } from "@/components/app/view";
 import { PageHeader } from "@/components/app/page-header";
 import { Pagination } from "@/components/app/pagination";
 import { PersonStatusBadge } from "@/components/app/person-status-badge";
@@ -75,14 +76,16 @@ export default async function StaffPage({ searchParams }: { searchParams: Promis
         }
       />
       <StaffFilters departments={options.departments} />
-      {rows.length === 0 ? (
-        <EmptyState icon={Users} title="No one matches" description="Try a different search or clear the filters." />
-      ) : (
-        <>
-          <DataTable columns={columns} rows={rows} rowKey={(row) => row.id} path="/admin/staff" params={params} sort={sort} caption="Staff" />
-          <Pagination path="/admin/staff" params={params} page={page} total={total} />
-        </>
-      )}
+      <Results>
+        {rows.length === 0 ? (
+          <EmptyState icon={Users} title="No one matches" description="Try a different search or clear the filters." />
+        ) : (
+          <>
+            <DataTable columns={columns} rows={rows} rowKey={(row) => row.id} path="/admin/staff" params={params} sort={sort} caption="Staff" />
+            <Pagination path="/admin/staff" params={params} page={page} total={total} />
+          </>
+        )}
+      </Results>
     </>
   );
 }

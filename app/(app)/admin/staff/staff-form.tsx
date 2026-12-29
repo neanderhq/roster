@@ -1,11 +1,11 @@
 "use client";
 
-import { useForm } from "react-hook-form";
+import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { NativeSelect } from "@/components/ui/native-select";
+import { choices, SelectField, type Choice } from "@/components/app/select-field";
 import { SheetBody, SheetFooter } from "@/components/ui/sheet";
 import { PendingLabel } from "@/components/house/motion";
 import { staffFormSchema, type StaffFormValues } from "@/features/staff/schema";
@@ -13,7 +13,7 @@ import type { FieldErrors } from "@/lib/errors";
 
 export type Option = { id: string; name: string };
 
-const ROLE_OPTIONS = [
+export const ROLE_OPTIONS = [
   { value: "employee", label: "Employee" },
   { value: "manager", label: "Manager" },
   { value: "hr_admin", label: "HR admin" },
@@ -46,6 +46,7 @@ export function StaffForm({
   onSubmit: (values: StaffFormValues) => Promise<FieldErrors | void>;
 }) {
   const {
+    control,
     register,
     handleSubmit,
     setError,
@@ -68,6 +69,14 @@ export function StaffForm({
     ) : null;
   const invalid = (field: keyof StaffFormValues) => (errors[field] ? { "aria-invalid": true, "aria-describedby": `${field}-error` } : {});
 
+  const list = (field: "role" | "departmentId" | "managerId", options: readonly Choice[]) => (
+    <Controller
+      control={control}
+      name={field}
+      render={({ field: { value, onChange } }) => <SelectField id={field} options={options} value={value ?? ""} onChange={onChange} invalid={!!errors[field]} describedBy={errors[field] ? `${field}-error` : undefined} />}
+    />
+  );
+
   const fields = (
     <div className="grid gap-x-4 gap-y-5 sm:grid-cols-2">
       <div className="flex flex-col gap-2">
@@ -87,37 +96,17 @@ export function StaffForm({
       </div>
       <div className="flex flex-col gap-2">
         <Label htmlFor="role">Role</Label>
-        <NativeSelect id="role" {...register("role")}>
-          {ROLE_OPTIONS.map((option) => (
-            <option key={option.value} value={option.value}>
-              {option.label}
-            </option>
-          ))}
-        </NativeSelect>
+        {list("role", ROLE_OPTIONS)}
         {error("role")}
       </div>
       <div className="flex flex-col gap-2">
         <Label htmlFor="departmentId">Department</Label>
-        <NativeSelect id="departmentId" {...register("departmentId")}>
-          <option value="">None</option>
-          {departments.map((department) => (
-            <option key={department.id} value={department.id}>
-              {department.name}
-            </option>
-          ))}
-        </NativeSelect>
+        {list("departmentId", choices("None", departments))}
         {error("departmentId")}
       </div>
       <div className="flex flex-col gap-2">
         <Label htmlFor="managerId">Manager</Label>
-        <NativeSelect id="managerId" {...invalid("managerId")} {...register("managerId")}>
-          <option value="">None</option>
-          {managers.map((manager) => (
-            <option key={manager.id} value={manager.id}>
-              {manager.name}
-            </option>
-          ))}
-        </NativeSelect>
+        {list("managerId", choices("None", managers))}
         {error("managerId")}
       </div>
     </div>

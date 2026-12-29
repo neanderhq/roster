@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import { pickDate } from "../support/fields";
 
 // Journeys with several people sign in more than once, which is slow on a busy machine.
 test.describe.configure({ timeout: 90_000 });
@@ -19,13 +20,8 @@ async function signIn(page: Page, email: string) {
 }
 
 async function pickDates(page: Page, start: string, end: string) {
-  // Typing before hydration is lost, so repeat until both fields hold the values.
-  await expect(async () => {
-    await page.getByLabel("Start date").fill(start);
-    await page.getByLabel("End date").fill(end);
-    await expect(page.getByLabel("Start date")).toHaveValue(start, { timeout: 500 });
-    await expect(page.getByLabel("End date")).toHaveValue(end, { timeout: 500 });
-  }).toPass();
+  await pickDate(page, "Start date", start);
+  await pickDate(page, "End date", end);
 }
 
 // The container clock is fixed at 2027-02-01. Eli is used by no other spec that changes leave.
@@ -53,7 +49,7 @@ test("Eli submits, edits and withdraws a request", async ({ page }) => {
   await expect(page.getByText("Family visit")).toBeVisible();
 
   await page.getByRole("link", { name: /^Edit/ }).click();
-  await page.getByLabel("End date").fill("2027-11-04");
+  await pickDate(page, "End date", "2027-11-04");
   await expect(page.getByText(/Balance after this request/)).toBeVisible();
   await page.getByRole("button", { name: "Save changes" }).click();
   await expect(page).toHaveURL(/\/leave\/[0-9a-f-]{36}$/);

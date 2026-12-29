@@ -10,7 +10,7 @@ export function LeavePanel({ balance, recent }: { balance: BalanceView | null; r
   return (
     <Panel title="Leave">
       {balance ? (
-        <dl className="grid grid-cols-3 gap-3 border-t border-(--edge) px-6 py-5 max-sm:px-4">
+        <dl className="grid grid-cols-3 gap-3 border-t border-(--edge) px-6 py-5">
           {(["available", "pending", "used"] as const).map((term) => (
             <div key={term}>
               <dt className="text-sm text-muted-foreground first-letter:uppercase">{term}</dt>
@@ -20,7 +20,7 @@ export function LeavePanel({ balance, recent }: { balance: BalanceView | null; r
         </dl>
       ) : null}
       {recent.length === 0 ? (
-        <p className="border-t border-(--edge) px-6 py-3.5 text-sm text-muted-foreground max-sm:px-4">No leave requests yet.</p>
+        <p className="border-t border-(--edge) px-6 py-3.5 text-sm text-muted-foreground">No leave requests yet.</p>
       ) : (
         <ul data-panel-list="" aria-label="Recent requests">
           {recent.map((row) => (

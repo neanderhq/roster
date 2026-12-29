@@ -17,7 +17,7 @@ export function Panel({ title, description, action, className, children }: { tit
 }
 
 export function PanelBody({ className, children }: { className?: string; children: ReactNode }) {
-  return <div className={cn("border-t border-(--edge) px-6 py-5 text-sm max-sm:px-4", className)}>{children}</div>;
+  return <div className={cn("border-t border-(--edge) px-6 py-5 text-sm", className)}>{children}</div>;
 }
 
 /** The rows of a panel. A row that opens something carries `rowLink` on its link. */
@@ -41,7 +41,7 @@ export function Fact({ label, wide, children }: { label: string; wide?: boolean;
 /** A few totals in one card, above the list they add up. */
 export function Totals({ label, items }: { label: string; items: Array<{ label: string; value: ReactNode }> }) {
   return (
-    <dl data-panel="" aria-label={label} className="flex flex-wrap gap-x-10 gap-y-4 px-6 py-4 max-sm:gap-x-6 max-sm:px-4">
+    <dl data-panel="" aria-label={label} className="flex flex-wrap gap-x-10 gap-y-4 px-6 py-4 max-sm:gap-x-6">
       {items.map((item) => (
         <div key={item.label}>
           <dt className="text-xs text-muted-foreground first-letter:uppercase">{item.label}</dt>

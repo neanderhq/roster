@@ -1,28 +1,85 @@
-import type { ComponentProps, ReactNode } from "react";
-import { NativeSelect } from "@/components/ui/native-select";
+"use client";
+
+import type { ReactNode } from "react";
+import { DateField } from "@/components/app/date-field";
+import { SelectField, type Choice } from "@/components/app/select-field";
+import { useView } from "@/components/app/view";
+import { Button } from "@/components/ui/button";
 
 /** Search and filters on one line above a list. Each control names itself, so none needs a label above it. */
 export const filterRow = "flex flex-wrap items-center gap-2 pb-4";
+const filterSize = "flex-1 basis-40 sm:w-auto sm:flex-none sm:basis-auto";
 
-export function FilterSelect(props: ComponentProps<"select"> & { "aria-label": string }) {
-  return <NativeSelect {...props} className="flex-1 basis-40 sm:w-auto sm:max-w-56 sm:flex-none sm:basis-auto" />;
+/** A list that filters the page through one word of its address. `drop` names other words that no longer fit. */
+export function FilterSelect({ param, label, options, fallback = "", drop }: { param: string; label: string; options: readonly Choice[]; fallback?: string; drop?: string }) {
+  const { params, filter } = useView();
+  return (
+    <SelectField
+      label={label}
+      options={options}
+      value={params.get(param) ?? fallback}
+      onChange={(value) =>
+        filter((next) => {
+          if (value) next.set(param, value);
+          else next.delete(param);
+          if (drop) next.delete(drop);
+        })
+      }
+      className={`${filterSize} sm:max-w-56`}
+    />
+  );
 }
 
-/** A date with its name inside the field. */
-export function FilterDate({ label, ...props }: Omit<ComponentProps<"input">, "type"> & { label: string }) {
+export function FilterDate({ param, label }: { param: string; label: string }) {
+  const { params, filter } = useView();
   return (
-    <label className="flex h-9 flex-1 basis-40 items-center gap-2 rounded-lg border border-input bg-card pl-3 text-sm transition-[border-color] focus-within:border-(--field-focus) max-md:h-11 sm:flex-none sm:basis-auto">
-      <span className="text-muted-foreground">{label}</span>
-      <input type="date" className="h-full min-h-0! min-w-0 flex-1 bg-transparent pr-3 outline-none" {...props} />
+    <DateField
+      label={label}
+      caption
+      clearable
+      value={params.get(param) ?? ""}
+      onChange={(value) => filter((next) => (value ? next.set(param, value) : next.delete(param)))}
+      className={filterSize}
+    />
+  );
+}
+
+/** One tick box. Several with the same `param` add up, as in ?status=pending,approved. */
+export function FilterCheck({ param, value, children }: { param: string; value: string; children: ReactNode }) {
+  const { params, filter } = useView();
+  const chosen = params.getAll(param).flatMap((entry) => entry.split(",")).filter(Boolean);
+  return (
+    <CheckOption
+      checked={chosen.includes(value)}
+      onChange={(checked) =>
+        filter((next) => {
+          const left = chosen.filter((entry) => entry !== value);
+          if (checked) left.push(value);
+          if (left.length) next.set(param, left.join(","));
+          else next.delete(param);
+        })
+      }
+    >
+      {children}
+    </CheckOption>
+  );
+}
+
+export function CheckOption({ name, value, checked, onChange, children }: { name?: string; value?: string; checked?: boolean; onChange?: (checked: boolean) => void; children: ReactNode }) {
+  return (
+    <label className="flex h-9 items-center gap-2 text-sm max-md:h-11">
+      <input type="checkbox" name={name} value={value} checked={checked} onChange={onChange ? (event) => onChange(event.target.checked) : undefined} className="size-4" />
+      <span className="first-letter:uppercase">{children}</span>
     </label>
   );
 }
 
-export function FilterCheck({ children, ...props }: Omit<ComponentProps<"input">, "type"> & { children: ReactNode }) {
+export function ClearFilters({ params: names }: { params: string[] }) {
+  const { params, filter } = useView();
+  if (!names.some((name) => params.get(name))) return null;
   return (
-    <label className="flex h-9 items-center gap-2 text-sm max-md:h-11">
-      <input type="checkbox" className="size-4" {...props} />
-      <span className="first-letter:uppercase">{children}</span>
-    </label>
+    <Button type="button" variant="ghost" onClick={() => filter((next) => names.forEach((name) => next.delete(name)))}>
+      Clear filters
+    </Button>
   );
 }

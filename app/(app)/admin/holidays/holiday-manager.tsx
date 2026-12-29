@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { ConfirmDialog } from "@/components/app/confirm-dialog";
+import { DateField } from "@/components/app/date-field";
 import { Segments } from "@/components/app/segments";
 import { StaleSaveNotice } from "@/components/app/stale-save-notice";
 import { useActionResult } from "@/components/app/use-action-result";
@@ -47,11 +48,7 @@ function Row({ holiday }: { holiday: Holiday }) {
           />
         ) : null}
         <div className="flex flex-wrap items-center gap-2">
-          <Label htmlFor={`date-${holiday.id}`} className="sr-only">
-            Date of {holiday.name}
-          </Label>
-          <Input id={`date-${holiday.id}`} type="date" value={date} onChange={(e) => setDate(e.target.value)} className="w-40" aria-invalid={!!error} />
-          <span className="w-24 text-sm text-muted-foreground">{weekdayName(date) ?? ""}</span>
+          <DateField id={`date-${holiday.id}`} label={`Date of ${holiday.name}`} value={date} onChange={setDate} className="w-44" invalid={!!error} />
           <Label htmlFor={`name-${holiday.id}`} className="sr-only">
             Name of {holiday.name}
           </Label>
@@ -229,7 +226,7 @@ export function HolidayManager({ year, years, holidays }: { year: number; years:
           }}
         >
           <Label htmlFor="new-holiday-date">Date</Label>
-          <Input id="new-holiday-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} className="w-40" aria-invalid={!!error} />
+          <DateField id="new-holiday-date" label="Date" start={`${year}-01-01`} value={date} onChange={setDate} className="w-44" invalid={!!error} />
           <Label htmlFor="new-holiday-name">Name</Label>
           <Input id="new-holiday-name" value={name} maxLength={80} onChange={(e) => setName(e.target.value)} className="min-w-40 flex-1" aria-invalid={!!error} />
           <Button type="submit">Add holiday</Button>

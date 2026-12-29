@@ -4,6 +4,7 @@ import { InitialsAvatar } from "@/components/house/initials-avatar";
 import { DataTable, parsePage, type Column } from "@/components/app/data-table";
 import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/app/empty-state";
+import { Results } from "@/components/app/view";
 import { PageHeader } from "@/components/app/page-header";
 import { Pagination } from "@/components/app/pagination";
 import { loadBalance, listBalances, type BalanceRow } from "@/features/balances/queries";
@@ -89,14 +90,16 @@ export default async function BalancesPage({ searchParams }: { searchParams: Pro
         action={<ApplyDefault year={year} />}
       />
       <BalanceFilters year={year} departments={departmentOptions} currentYear={currentYear} />
-      {rows.length === 0 ? (
-        <EmptyState icon={Users} title="No one matches" description="Try a different search or department." />
-      ) : (
-        <>
-          <DataTable columns={columns} rows={rows} rowKey={(row) => row.staffId} path="/admin/balances" params={params} caption={`Balances for ${year}`} />
-          <Pagination path="/admin/balances" params={params} page={page} total={total} />
-        </>
-      )}
+      <Results>
+        {rows.length === 0 ? (
+          <EmptyState icon={Users} title="No one matches" description="Try a different search or department." />
+        ) : (
+          <>
+            <DataTable columns={columns} rows={rows} rowKey={(row) => row.staffId} path="/admin/balances" params={params} caption={`Balances for ${year}`} />
+            <Pagination path="/admin/balances" params={params} page={page} total={total} />
+          </>
+        )}
+      </Results>
       {selected && selectedPerson ? (
         <BalanceSheet balance={selected} name={selectedPerson} closeHref={withParams("/admin/balances", params, { person: null })} />
       ) : null}
