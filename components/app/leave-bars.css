@@ -80,4 +80,8 @@
 [data-leave-days] > [data-other="pending"] { border-style: dashed; background: color-mix(in srgb, var(--leave) 45%, var(--card)); }
 [data-leave-days] svg { width: 15px; height: 15px; }
 /* Fifteen or sixteen days on a phone: one letter for the weekday is enough. */
-@container (max-width: 460px) { [data-leave-days] [data-top] { font-size: 10px; } }
+@container (max-width: 460px) {
+  [data-leave-days] [data-top] { font-size: 10px; }
+  [data-leave-days][data-unit="day"]:has(> [data-column]:nth-child(12)) [data-top] { font-size: 0; }
+  [data-leave-days][data-unit="day"]:has(> [data-column]:nth-child(12)) [data-top]::first-letter { font-size: 10px; }
+}

@@ -266,8 +266,10 @@ test("HR ticks several statuses in one list, by keyboard and from an older addre
   await page.keyboard.press("Space");
   await expect(status).toHaveText("Approved");
   await expect(page).toHaveURL(/status=approved$/);
-  await page.keyboard.press("ArrowDown");
-  await page.keyboard.press("ArrowDown");
+  for (const name of ["Approved", "Rejected"]) {
+    await page.keyboard.press("ArrowDown");
+    await expect(menu.getByRole("menuitemcheckbox", { name })).toBeFocused();
+  }
   await page.keyboard.press("Space");
   await expect(menu.getByRole("menuitemcheckbox", { name: "Rejected" })).toBeChecked();
   await expect(status).toHaveText("2 statuses");
