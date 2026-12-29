@@ -57,13 +57,15 @@ export default async function CompanyLeavePage({ searchParams }: { searchParams:
       cell: (row) => (
         <span className="flex items-center gap-3">
           <InitialsAvatar id={row.employeeId} name={row.employeeName} size="small" />
-          <Link prefetch={false} href={`/admin/balances?person=${row.employeeId}${filter.year ? `&year=${filter.year}` : ""}`} className="font-medium underline-offset-4 hover:underline">
-            {row.employeeName}
-          </Link>
+          <span className="flex min-w-0 flex-col">
+            <Link prefetch={false} href={`/admin/balances?person=${row.employeeId}${filter.year ? `&year=${filter.year}` : ""}`} className="font-medium underline-offset-4 hover:underline">
+              {row.employeeName}
+            </Link>
+            <span className="text-xs font-normal text-muted-foreground">{row.department ?? "No department"}</span>
+          </span>
         </span>
       ),
     },
-    { key: "department", header: "Department", cell: (row) => row.department ?? "—" },
     {
       key: "dates",
       header: "Dates",
