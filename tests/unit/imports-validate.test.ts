@@ -19,6 +19,20 @@ const hana = staff({ id: "u-hana", email: "hana@roster.test", name: "Hana HR", r
 const people = [manager, hana, staff({ id: "u-self", email: "self@roster.test", name: "Sam Self" })];
 
 describe("validateImportRows", () => {
+  it("adds nobody to an archived department, but lets the people in it stay", () => {
+    const inside = staff({ id: "u-old", email: "old@roster.test", name: "Olga Old", departmentName: "Old Office" });
+    const rows = validateImportRows(
+      [
+        row(1, { email: inside.email, full_name: "New Name", department: "old office", role: inside.role }),
+        row(2, { email: "new@roster.test", full_name: "New", department: "Old Office" }),
+      ],
+      [inside, ...people],
+      new Set(["old office"]),
+    );
+    expect(rows[0]!.action).not.toBe("error");
+    expect(rows[1]).toMatchObject({ action: "error", errors: [{ field: "department" }] });
+  });
+
   it("marks both duplicate email rows as errors", () => {
     const rows = validateImportRows(
       [

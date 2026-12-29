@@ -5,10 +5,9 @@ import { Panel, PanelBody } from "@/components/app/panel";
 import { SectionHeader } from "@/components/app/section-header";
 import { Button } from "@/components/ui/button";
 import { leavePageData } from "@/features/leave/page-data";
+import { departmentFilters } from "@/features/staff/queries";
 import { authorizePage } from "@/lib/authz/page";
 import { policies } from "@/lib/authz/policies";
-import { db } from "@/lib/db/client";
-import { departments } from "@/lib/db/schema";
 import { listPeopleOptions } from "@/features/reports/queries";
 import { BalancesExport, RequestsExport } from "./export-forms";
 
@@ -20,7 +19,7 @@ export default async function ExportsPage() {
   const viewer = await authorizePage(policies.exportCompanyReports);
   const { year } = await leavePageData();
   const people = await listPeopleOptions(viewer);
-  const departmentOptions = await db().select({ id: departments.id, name: departments.name }).from(departments).orderBy(departments.name);
+  const departmentOptions = await departmentFilters();
   const yearOptions = yearChoices(leaveYearsFrom(await firstLeaveYear(), year), year);
   return (
     <>

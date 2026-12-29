@@ -10,7 +10,7 @@ import { departments, staff, user } from "@/lib/db/schema";
 import { policies } from "@/lib/authz/policies";
 import { relationTo } from "@/lib/authz/relationship";
 import type { OrgPerson } from "./org";
-import { invitationState, loadActiveReports, type InvitationState } from "@/features/staff/queries";
+import { departmentFilters, invitationState, loadActiveReports, type InvitationState } from "@/features/staff/queries";
 
 export const DIRECTORY_SORT_KEYS = ["name", "department", "title"] as const;
 export const HR_SORT_KEYS = ["name", "email", "title", "department", "manager", "role", "status"] as const;
@@ -118,7 +118,7 @@ export async function searchDirectory(viewer: Viewer, params: DirectorySearchPar
 
 export async function loadDirectoryFilters() {
   const [departmentOptions, managerOptions] = await Promise.all([
-    db().select({ id: departments.id, name: departments.name }).from(departments).orderBy(departments.name),
+    departmentFilters(),
     db()
       .select({ ...personChoice, role: user.role })
       .from(staff)

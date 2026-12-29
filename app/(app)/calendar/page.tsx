@@ -13,10 +13,9 @@ import { timeline } from "@/features/calendar/queries";
 import { leavePageData } from "@/features/leave/page-data";
 import { loadLeaveDetail } from "@/features/leave/queries";
 import { titleWithRequest } from "@/features/leave/title";
+import { departmentFilters } from "@/features/staff/queries";
 import { authorizePage } from "@/lib/authz/page";
 import { policies } from "@/lib/authz/policies";
-import { db } from "@/lib/db/client";
-import { departments } from "@/lib/db/schema";
 import { parseIsoDate, type IsoDate } from "@/lib/dates/iso";
 import { param, withParams, type SearchParams } from "@/lib/url";
 import { RequestPeek } from "../leave/[requestId]/request-peek";
@@ -55,7 +54,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
   const requestId = Array.isArray(opened) ? opened[0] : opened;
   const [view, departmentOptions, detail] = await Promise.all([
     timeline(viewer, { days, departmentId: isHr && dept && /^[0-9a-f-]{36}$/i.test(dept) ? dept : undefined, q, awayOnly }),
-    isHr ? db().select({ id: departments.id, name: departments.name }).from(departments).orderBy(departments.name) : [],
+    isHr ? departmentFilters() : [],
     requestId ? loadLeaveDetail(viewer, requestId) : null,
   ]);
 

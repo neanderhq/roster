@@ -137,6 +137,7 @@ async function expectNoAccess(browser: Browser, persona: Persona) {
     revokeInviteAction: { userId: id("ana") },
     createDepartmentAction: { name: "Acceptance" },
     renameDepartmentAction: { id: department.id, version: 1, name: "Acceptance" },
+    archiveDepartmentAction: { id: department.id, archived: true },
     deleteDepartmentAction: { id: department.id },
     deactivateStaffAction: { userId: id("ana"), version: 1, reason: "acceptance", reassign: [] },
     reactivateStaffAction: { userId: id("max"), version: 1 },

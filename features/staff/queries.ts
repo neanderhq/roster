@@ -7,10 +7,27 @@ import { db } from "@/lib/db/client";
 import { deliverySql } from "@/lib/email/state";
 import { auditLog, departments, invitations, staff, user } from "@/lib/db/schema";
 
+/** Departments to choose from in a form: archived ones only when `keep` names it, because the person is in it. */
+export async function departmentChoices(keep?: string | null) {
+  const rows = await db().select({ id: departments.id, name: departments.name, archivedAt: departments.archivedAt }).from(departments).orderBy(departments.name);
+  return rows.filter((row) => !row.archivedAt || row.id === keep).map(({ id, name, archivedAt }) => ({ id, name: archivedAt ? `${name} (archived)` : name }));
+}
+
+/** Departments to filter by: archived ones last, and only while someone is in them. */
+export async function departmentFilters() {
+  const rows = await db()
+    .select({ id: departments.id, name: departments.name, archivedAt: departments.archivedAt, people: count(staff.userId) })
+    .from(departments)
+    .leftJoin(staff, eq(staff.departmentId, departments.id))
+    .groupBy(departments.id)
+    .orderBy(sql`${departments.archivedAt} IS NOT NULL`, departments.name);
+  return rows.filter((row) => !row.archivedAt || row.people > 0).map(({ id, name, archivedAt }) => ({ id, name: archivedAt ? `${name} (archived)` : name }));
+}
+
 /** Choices for the invite form. Callers must already have authorized the viewer. */
-export async function loadInviteOptions() {
+export async function loadInviteOptions(departmentId?: string | null) {
   const [allDepartments, people] = await Promise.all([
-    db().select({ id: departments.id, name: departments.name }).from(departments).orderBy(departments.name),
+    departmentChoices(departmentId),
     db()
       .select({ ...personChoice, role: user.role })
       .from(staff)
@@ -102,7 +119,7 @@ export async function loadManagerChoices(excludeUserId?: string) {
 
 export async function loadDepartmentsWithCounts() {
   return db()
-    .select({ id: departments.id, name: departments.name, version: departments.version, people: count(staff.userId) })
+    .select({ id: departments.id, name: departments.name, version: departments.version, archived: sql<boolean>`${departments.archivedAt} IS NOT NULL`, people: count(staff.userId) })
     .from(departments)
     .leftJoin(staff, eq(staff.departmentId, departments.id))
     .groupBy(departments.id)

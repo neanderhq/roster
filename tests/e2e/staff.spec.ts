@@ -88,6 +88,20 @@ test("HR renames and deletes a department from its menu", async ({ page }) => {
   await page.getByRole("button", { name: "Delete department" }).click();
   await expect(list).not.toContainText("Field service");
 
+  // An archived one leaves the choices for new people and can come back.
+  await page.getByLabel("New department").fill("Old depot");
+  await page.getByRole("button", { name: "Add department" }).click();
+  await list.getByRole("button", { name: "Actions for Old depot" }).click();
+  await page.getByRole("menuitem", { name: "Archive" }).click();
+  const archived = page.getByRole("list", { name: "Archived departments" });
+  await expect(archived).toContainText("Old depot");
+  await expect(list).not.toContainText("Old depot");
+  await settled(page);
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await archived.getByRole("button", { name: "Actions for Old depot" }).click();
+  await page.getByRole("menuitem", { name: "Restore" }).click();
+  await expect(list).toContainText("Old depot");
+
   // One with people in it offers the way to them, and nothing that cannot work.
   await list.getByRole("button", { name: "Actions for Engineering" }).click();
   await page.getByRole("menuitem", { name: "Delete" }).click();

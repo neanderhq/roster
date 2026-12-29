@@ -6,10 +6,12 @@ import { DomainError } from "../../../lib/errors";
 import {
   createDepartment,
   deleteDepartment,
+  setDepartmentArchived,
   inviteStaff,
   renameDepartment,
   updateStaff,
 } from "../../../features/staff/service";
+import { departmentChoices, departmentFilters } from "../../../features/staff/queries";
 import { authRequest, SEED_PASSWORD, seedUserId, setupAuthDatabase, state, viewerFor } from "../auth/helpers";
 
 setupAuthDatabase("roster_staff");
@@ -198,6 +200,28 @@ describe("departments", () => {
   it("refuses a duplicate name, whatever the case", async () => {
     await createDepartment(hana, "Sales Ops");
     expect((await failure(createDepartment(hana, "sales ops"))).code).toBe("DUPLICATE");
+  });
+
+  it("archives a department: people stay in it, nobody is added, and restoring opens it again", async () => {
+    const { id } = await createDepartment(hana, "Old Office");
+    await setDepartmentArchived(hana, { id, archived: true });
+    await setDepartmentArchived(hana, { id, archived: true });
+    expect((await departmentChoices()).some((item) => item.id === id)).toBe(false);
+    expect((await departmentChoices(id)).find((item) => item.id === id)?.name).toBe("Old Office (archived)");
+    // Nobody is in it, so there is nothing to filter by.
+    expect((await departmentFilters()).some((item) => item.id === id)).toBe(false);
+
+    const invite = { name: "Nora Late", email: "nora.late@roster.test", role: "employee" as const, departmentId: id };
+    const refused = await failure(inviteStaff(hana, invite));
+    expect([refused.code, Object.keys(refused.fieldErrors ?? {})]).toEqual(["INVALID", ["departmentId"]]);
+
+    await setDepartmentArchived(hana, { id, archived: false });
+    await inviteStaff(hana, invite);
+    await setDepartmentArchived(hana, { id, archived: true });
+    expect((await sql(`SELECT 1 FROM staff WHERE department_id = $1`, [id])).rows).toHaveLength(1);
+    expect((await departmentFilters()).at(-1)).toEqual({ id, name: "Old Office (archived)" });
+    const actions = (await sql(`SELECT action FROM audit_events WHERE entity_id = $1 ORDER BY id`, [id])).rows.map((row) => row.action);
+    expect(actions).toEqual(["department.created", "department.archived", "department.restored", "department.archived"]);
   });
 
   it("deletes an empty department and refuses one that is in use", async () => {

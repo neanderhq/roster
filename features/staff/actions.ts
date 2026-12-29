@@ -18,6 +18,7 @@ import {
   resendInvite,
   removeInvited,
   revokeInvite,
+  setDepartmentArchived,
   updateStaff,
 } from "./service";
 
@@ -62,6 +63,11 @@ export const renameDepartmentAction = authorizedAction(
   z.object({ id: z.uuid(), version: z.number().int().min(1), name: z.string() }),
   (viewer, input) => renameDepartment(viewer, input),
 );
+
+export const archiveDepartmentAction = authorizedAction(policies.manageStaff, z.object({ id: z.uuid(), archived: z.boolean() }), async (viewer, input) => {
+  await setDepartmentArchived(viewer, input);
+  return null;
+});
 
 export const deleteDepartmentAction = authorizedAction(
   policies.manageStaff,

@@ -7,6 +7,8 @@ export const departments = pgTable(
     id: uuid("id").primaryKey().defaultRandom(),
     name: citext("name").notNull(),
     version: integer("version").notNull().default(1),
+    /** Set while it is archived: people in it keep it, and nobody new is added. */
+    archivedAt: timestamp("archived_at", { withTimezone: true, mode: "string" }),
     createdAt: timestamp("created_at", { withTimezone: true, mode: "string" })
       .notNull()
       .defaultNow(),

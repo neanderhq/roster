@@ -183,13 +183,24 @@ function classify(row: InternalRow, existing: ExistingStaff, staff: ExistingStaf
   row.diff = diff;
 }
 
-export function validateImportRows(rows: ImportRowInput[], staff: ExistingStaff[]): ValidatedImportRow[] {
+/** Nobody is added to an archived department; the people in it may stay. */
+function checkArchivedDepartments(rows: InternalRow[], archived: ReadonlySet<string>, byEmail: Map<string, ExistingStaff>) {
+  for (const row of rows) {
+    const department = lower(row.row?.department);
+    if (row.action === "error" || !department || !archived.has(department)) continue;
+    if (lower(byEmail.get(row.row!.email)?.departmentName) !== department) addError(row, "department", "This department is archived. Restore it or choose another one");
+  }
+}
+
+/** `archived` holds the names of archived departments, in lower case. */
+export function validateImportRows(rows: ImportRowInput[], staff: ExistingStaff[], archived: ReadonlySet<string> = new Set()): ValidatedImportRow[] {
   const validated = parsedRows(rows);
   checkDuplicateEmails(validated);
   const { byEmail, byId } = mergedStaff(staff, validated);
   checkManagerRoles(validated, byId, byEmail);
   checkManagerLoops(validated, byId);
   checkHrAdminFloor(validated, staff);
+  checkArchivedDepartments(validated, archived, byEmail);
   classifyRows(validated, byEmail, staff);
   return validated.map(({ rowNumber, row, action, targetStaffId, diff, errors }) =>
     action === "error"

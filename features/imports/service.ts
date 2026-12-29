@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNotNull, sql } from "drizzle-orm";
 import { z } from "zod";
 import { writeAudit } from "@/lib/audit";
 import { getClock } from "@/lib/clock";
@@ -9,7 +9,7 @@ import { companySettings, leaveEntitlements, departments, importBatches, importR
 import { drainAfterCommit } from "@/lib/email/outbox";
 import { DomainError, mapPgError } from "@/lib/errors";
 import type { Viewer } from "@/lib/authz/viewer";
-import { createInvite } from "@/features/staff/service";
+import { createInvite, requireOpenDepartment } from "@/features/staff/service";
 import { companyDefault } from "@/features/settings/queries";
 import { setEntitlementIn } from "@/features/balances/service";
 import { today } from "@/lib/dates/today";
@@ -110,7 +110,8 @@ export async function createPreview(actor: Viewer, file: ImportFileInput): Promi
 
   const staffList = await loadExistingStaffForImport();
   const inputRows = keepMissing(parsed.rows, staffList);
-  const rows = validateImportRows(inputRows, staffList);
+  const archived = await db().select({ name: departments.name }).from(departments).where(isNotNull(departments.archivedAt));
+  const rows = validateImportRows(inputRows, staffList, new Set(archived.map((department) => department.name.toLowerCase())));
   const counts = importCounts(rows);
   const rawByRow = new Map(inputRows.map((row) => [row.rowNumber, row.values]));
 
@@ -267,6 +268,8 @@ export async function applyBatch(actor: Viewer, rawInput: unknown): Promise<Appl
 
         const departmentId = data.department ? (departmentIdByName.get(data.department.toLowerCase()) ?? null) : null;
         const managerId = data.manager_email ? (idByEmail.get(data.manager_email) ?? null) : null;
+        // It may have been archived since the preview.
+        if (departmentId !== current.departmentId) await requireOpenDepartment(tx, departmentId);
 
         try {
           if (current.name !== data.full_name || current.role !== data.role) {

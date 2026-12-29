@@ -9,10 +9,11 @@ import { PageHeader } from "@/components/app/page-header";
 import { Pagination } from "@/components/app/pagination";
 import { firstLeaveYear, loadBalance, listBalances, type BalanceRow } from "@/features/balances/queries";
 import { loadSettings } from "@/features/settings/queries";
+import { departmentFilters } from "@/features/staff/queries";
 import { authorizePage } from "@/lib/authz/page";
 import { policies } from "@/lib/authz/policies";
 import { db } from "@/lib/db/client";
-import { departments, user } from "@/lib/db/schema";
+import { user } from "@/lib/db/schema";
 import { eq } from "drizzle-orm";
 import { today } from "@/lib/dates/today";
 import { leaveYearsFrom, pickYear } from "@/lib/years";
@@ -36,7 +37,7 @@ export default async function BalancesPage({ searchParams }: { searchParams: Pro
 
   const [{ rows, total }, departmentOptions, selected, firstYear, carryYears] = await Promise.all([
     listBalances(viewer, { year, departmentId: param(params, "dept") || undefined, q: param(params, "q")?.trim() || undefined, page }),
-    db().select({ id: departments.id, name: departments.name }).from(departments).orderBy(departments.name),
+    departmentFilters(),
     personId ? loadBalance(personId, year, todayDate) : Promise.resolve(null),
     firstLeaveYear(),
     carryOverYears(currentYear),

@@ -11,7 +11,7 @@ export default async function DepartmentsPage() {
   const departments = await loadDepartmentsWithCounts();
   return (
     <>
-      <SectionHeader title="Departments" description="Add, rename or remove departments. A department with people in it cannot be removed." />
+      <SectionHeader title="Departments" description="Add, rename or archive departments. An empty one can also be deleted." />
       <DepartmentManager departments={departments} />
     </>
   );

@@ -128,7 +128,7 @@ export function ProfileBody({ profile: { person, reports, showLeave, timezone, b
 async function forHr(viewer: Viewer, personId: string) {
   const [member, options, managers, invitation, activity, openLeave] = await Promise.all([
     loadStaffMember(personId),
-    loadInviteOptions(),
+    loadStaffMember(personId).then((person) => loadInviteOptions(person?.departmentId)),
     loadManagerChoices(personId),
     loadOpenInvitation(personId),
     loadStaffActivity(personId),

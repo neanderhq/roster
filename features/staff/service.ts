@@ -110,6 +110,8 @@ export async function createInvite(
     }
   }
 
+  await requireOpenDepartment(tx, input.departmentId);
+
   const userId = crypto.randomUUID();
   const now = getClock().now();
   await tx.insert(user).values({
@@ -519,6 +521,7 @@ export async function updateStaff(actor: Viewer, rawInput: unknown): Promise<{ v
         current: { ...pick(current), version: current.version },
       });
     }
+    if (input.departmentId !== current.departmentId) await requireOpenDepartment(tx, input.departmentId);
     const before = pick(current);
     const after: EditableStaff = {
       name: input.name,
@@ -601,6 +604,25 @@ function pick(row: EditableStaff): EditableStaff {
     startDate: row.startDate,
     role: row.role,
   };
+}
+
+/** Nobody is added to an archived department. */
+export async function requireOpenDepartment(tx: Tx, id: string | null | undefined): Promise<void> {
+  if (!id) return;
+  const [row] = await tx.select({ archivedAt: departments.archivedAt }).from(departments).where(eq(departments.id, id)).limit(1).for("share");
+  if (row?.archivedAt) throw new DomainError("INVALID", "This department is archived", { departmentId: ["This department is archived. Choose another one"] });
+}
+
+/** Archives a department or brings it back. Repeating it changes nothing. */
+export async function setDepartmentArchived(actor: Viewer, input: { id: string; archived: boolean }): Promise<void> {
+  requireHr(actor);
+  await withTransaction(async (tx) => {
+    const [current] = await tx.select().from(departments).where(eq(departments.id, input.id)).limit(1).for("update");
+    if (!current) throw new DomainError("NOT_FOUND", "Not found");
+    if ((current.archivedAt !== null) === input.archived) return;
+    await tx.update(departments).set({ archivedAt: input.archived ? getClock().now().toISOString() : null, version: sql`${departments.version} + 1` }).where(eq(departments.id, input.id));
+    await writeAudit(tx, { actorId: actor.userId, action: input.archived ? "department.archived" : "department.restored", entityType: "department", entityId: input.id, before: { name: current.name, archived: !input.archived }, after: { name: current.name, archived: input.archived } });
+  });
 }
 
 export async function createDepartment(actor: Viewer, name: string): Promise<{ id: string }> {

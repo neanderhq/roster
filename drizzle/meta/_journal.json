@@ -134,6 +134,13 @@
       "when": 1798589493149,
       "tag": "0018_carry_over",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1798589512482,
+      "tag": "0019_department_archive",
+      "breakpoints": true
     }
   ]
 }

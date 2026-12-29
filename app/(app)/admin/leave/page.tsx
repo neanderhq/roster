@@ -14,10 +14,9 @@ import { Button } from "@/components/ui/button";
 import { leavePageData } from "@/features/leave/page-data";
 import { filterToParams, parseRequestFilter, REQUEST_STATUSES, type RequestStatus } from "@/features/reports/filter";
 import { listCompanyRequests, listPeopleOptions, type CompanyRequestRow } from "@/features/reports/queries";
+import { departmentFilters } from "@/features/staff/queries";
 import { authorizePage } from "@/lib/authz/page";
 import { policies } from "@/lib/authz/policies";
-import { db } from "@/lib/db/client";
-import { departments } from "@/lib/db/schema";
 import { KIND_SHORT, kindChoices } from "@/lib/leave-kinds";
 import { formatInstantDay } from "@/lib/dates/format";
 import type { SearchParams } from "@/lib/url";
@@ -40,7 +39,7 @@ export default async function CompanyLeavePage({ searchParams }: { searchParams:
   const [{ rows, total, totals }, people, departmentOptions] = await Promise.all([
     listCompanyRequests(viewer, filter, { page }),
     listPeopleOptions(viewer),
-    db().select({ id: departments.id, name: departments.name }).from(departments).orderBy(departments.name),
+    departmentFilters(),
   ]);
   const query = filterToParams(filter);
   const csv = `/api/exports/requests${query.size ? `?${query}` : ""}`;

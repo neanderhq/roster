@@ -29,7 +29,7 @@ export const EXPORT_FILES: readonly ExportFile[] = [
   {
     name: "departments.csv",
     table: "departments",
-    sql: `SELECT id, name::text AS name FROM departments ORDER BY name`,
+    sql: `SELECT id, name::text AS name, archived_at::text AS archived_at FROM departments ORDER BY name`,
   },
   {
     name: "staff.csv",
