@@ -26,8 +26,9 @@ const PAGES: Record<string, { title?: string; shape: Shape; tools?: boolean }> =
 };
 
 /** The loading state of every signed-in page: its title and the shape of what is coming. */
-export function PageSkeleton() {
-  const pathname = usePathname();
+export function PageSkeleton({ path }: { path?: string }) {
+  const address = usePathname();
+  const pathname = path ?? address;
   const { title, shape, tools } = PAGES[pathname] ?? { shape: "record" as const };
   return (
     <Loader label={title ? `Loading ${title}` : "Loading"}>

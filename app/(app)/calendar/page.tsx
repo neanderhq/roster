@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ChevronLeft, ChevronRight, CalendarDays } from "lucide-react";
 import { FilterSelect } from "@/components/app/filters";
-import { choices } from "@/components/app/select-field";
+import { choices } from "@/components/app/choices";
 import { Results } from "@/components/app/view";
 import { EmptyState } from "@/components/app/empty-state";
 import { PageHeader } from "@/components/app/page-header";

@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, startTransition, use, useEffect, useMemo, useOptimistic, useRef, useTransition, type ReactNode } from "react";
+import { createContext, startTransition, use, useEffect, useMemo, useOptimistic, useRef, useState, useTransition, type ReactNode } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { PrefetchKind } from "next/dist/client/components/router-reducer/router-reducer-types";
 import { RowsSkeleton } from "@/components/app/rows-skeleton";
@@ -11,7 +11,16 @@ import { cn } from "@/lib/utils";
  * where it is and only `Results` changes while the server answers.
  */
 type Target = { href: string; kind: "tab" | "filter" };
-type View = { target: Target | null; params: URLSearchParams; openTab: (href: string) => void; filter: (change: (params: URLSearchParams) => void) => void };
+type View = {
+  /** The destination just clicked, and the same once it takes long enough to show its loading shape. */
+  clicked: string | null;
+  coming: string | null;
+  leaveFor: (href: string) => void;
+  target: Target | null;
+  params: URLSearchParams;
+  openTab: (href: string) => void;
+  filter: (change: (params: URLSearchParams) => void) => void;
+};
 
 const ViewContext = createContext<View | null>(null);
 
@@ -22,9 +31,27 @@ export function ViewProvider({ children }: { children: ReactNode }) {
   const [, start] = useTransition();
   const [target, setTarget] = useOptimistic<Target | null>(null);
 
+  const [clicked, leaveFor] = useState<string | null>(null);
+  const [coming, setComing] = useState<string | null>(null);
+  const [seen, setSeen] = useState(pathname);
+  if (seen !== pathname) {
+    setSeen(pathname);
+    leaveFor(null);
+    setComing(null);
+  }
+  // Pages loaded ahead show at once. Otherwise the shape of the next page replaces the old one, never the old data under a new title.
+  useEffect(() => {
+    if (!clicked || clicked === pathname) return;
+    const timer = setTimeout(() => setComing(clicked), 120);
+    return () => clearTimeout(timer);
+  }, [clicked, pathname]);
+
   const view = useMemo<View>(() => {
     const shown = target && target.href.split("?")[0] === pathname ? (target.href.split("?")[1] ?? "") : search;
     return {
+      clicked,
+      coming,
+      leaveFor,
       target,
       params: new URLSearchParams(shown),
       openTab: (href) =>
@@ -45,7 +72,7 @@ export function ViewProvider({ children }: { children: ReactNode }) {
         });
       },
     };
-  }, [target, pathname, search, router, setTarget]);
+  }, [clicked, coming, target, pathname, search, router, setTarget]);
 
   return <ViewContext value={view}>{children}</ViewContext>;
 }

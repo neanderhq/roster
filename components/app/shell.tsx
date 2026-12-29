@@ -1,13 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useSelectedLayoutSegments } from "next/navigation";
+import { useSelectedLayoutSegments } from "next/navigation";
 import { Suspense, useRef, useState, type ReactNode } from "react";
 import { CalendarDays, ClipboardList, Contact, House, Scale, Settings, Stamp, TreePalm, Users, type LucideIcon } from "lucide-react";
 import { BrandIcon, PRODUCT_NAME } from "@/components/app/brand";
+import { PageSkeleton } from "@/components/app/page-skeleton";
 import { RecordNameProvider, useRecordName } from "@/components/app/record-name";
 import { SkipLink } from "@/components/app/skip-link";
-import { KeepWarm, ViewProvider } from "@/components/app/view";
+import { KeepWarm, useView, ViewProvider } from "@/components/app/view";
 import { AppShell } from "@/components/house/app-shell";
 import { PageEnter } from "@/components/house/motion";
 import type { NavItem, NavSection } from "@/features/nav";
@@ -57,24 +58,21 @@ export function Shell(props: Props) {
 function Frame({ company, sections, settings, waiting, account, notice, drawer, children }: Props) {
   // The page in the content area. An open drawer changes the address, but not the page behind it.
   const pathname = `/${useSelectedLayoutSegments().filter((segment) => !segment.startsWith("(")).join("/")}`;
-  const address = usePathname();
   const record = useRecordName();
   const signOutForm = useRef<HTMLFormElement>(null);
   const [signingOut, setSigningOut] = useState(false);
 
-  // The highlight answers a click at once; the page follows when it has loaded.
-  const [clicked, setClicked] = useState<string | null>(null);
-  const [seen, setSeen] = useState(address);
-  if (seen !== address) {
-    setSeen(address);
-    setClicked(null);
-  }
+  // The highlight answers a click at once; a slow page shows its own shape until it has loaded.
+  const { clicked, coming, leaveFor } = useView();
+  const isSetting = (path: string) => settings.some((item) => within(path, item.href));
+  const loading = coming && !(isSetting(coming) && isSetting(pathname)) ? coming : null;
+  const shown = coming ?? pathname;
 
-  const setting = settings.find((item) => within(pathname, item.href));
+  const setting = settings.find((item) => within(shown, item.href));
   const destinationOf = (path: string) =>
-    settings.some((item) => within(path, item.href)) ? SETTINGS_HOME : sections.flatMap((section) => section.items).find((item) => within(path, item.href))?.href;
+    isSetting(path) ? SETTINGS_HOME : sections.flatMap((section) => section.items).find((item) => within(path, item.href))?.href;
 
-  const crumbs = crumbsFor(pathname, sections, setting, record);
+  const crumbs = crumbsFor(shown, sections, setting, record);
 
   return (
     <>
@@ -104,12 +102,12 @@ function Frame({ company, sections, settings, waiting, account, notice, drawer, 
         current={destinationOf(clicked ?? pathname) ?? pathname}
         crumbs={crumbs}
         link={Link}
-        onNavigate={(_event, href) => setClicked(href)}
+        onNavigate={(_event, href) => leaveFor(href)}
       >
         <div id="main" tabIndex={-1}>
           {notice}
           {/* The settings sections share one page, so the list beside them stays still. */}
-          <PageEnter page={setting ? SETTINGS_HOME : pathname}>{children}</PageEnter>
+          {loading ? <PageSkeleton path={loading} /> : <PageEnter page={setting ? SETTINGS_HOME : pathname}>{children}</PageEnter>}
         </div>
         {drawer}
       </AppShell>

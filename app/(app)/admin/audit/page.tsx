@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { DataTable, parsePage, type Column } from "@/components/app/data-table";
-import { choices } from "@/components/app/select-field";
+import { choices } from "@/components/app/choices";
 import { Results } from "@/components/app/view";
 import { ClearFilters, FilterDate, FilterSelect } from "@/components/app/filters";
 import { EmptyState } from "@/components/app/empty-state";
@@ -59,7 +59,7 @@ export default async function AuditPage({ searchParams }: { searchParams: Promis
         const href = entityHref(row.entityType, row.entityId);
         const label = `${row.entityType.replaceAll("_", " ")} ${row.entityId.slice(0, 8)}`;
         return href ? (
-          <Link href={href} className="underline-offset-4 hover:underline">
+          <Link prefetch={false} href={href} className="underline-offset-4 hover:underline">
             {label}
           </Link>
         ) : (

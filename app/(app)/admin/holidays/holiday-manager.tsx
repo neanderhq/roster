@@ -209,6 +209,7 @@ export function HolidayManager({ year, years, holidays }: { year: number; years:
       <div data-panel="">
         <form
           data-control-row=""
+          className="max-sm:grid max-sm:grid-cols-[auto_minmax(0,1fr)] max-sm:py-4"
           onSubmit={async (event) => {
             event.preventDefault();
             setError(null);
@@ -226,12 +227,12 @@ export function HolidayManager({ year, years, holidays }: { year: number; years:
           }}
         >
           <Label htmlFor="new-holiday-date">Date</Label>
-          <DateField id="new-holiday-date" label="Date" start={`${year}-01-01`} value={date} onChange={setDate} className="w-44" invalid={!!error} />
+          <DateField id="new-holiday-date" label="Date" start={`${year}-01-01`} value={date} onChange={setDate} className="w-44 max-sm:w-full" invalid={!!error} />
           <Label htmlFor="new-holiday-name">Name</Label>
           <Input id="new-holiday-name" value={name} maxLength={80} onChange={(e) => setName(e.target.value)} className="min-w-40 flex-1" aria-invalid={!!error} />
-          <Button type="submit">Add holiday</Button>
+          <Button type="submit" className="max-sm:col-start-2 max-sm:justify-self-end">Add holiday</Button>
           {error ? (
-            <p role="alert" className="text-sm text-destructive">
+            <p role="alert" className="text-sm text-destructive max-sm:col-span-2">
               {error}
             </p>
           ) : null}

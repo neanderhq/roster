@@ -2,7 +2,7 @@
 
 import { filterRow, FilterSelect } from "@/components/app/filters";
 import { SearchInput } from "@/components/app/search-input";
-import { choices } from "@/components/app/select-field";
+import { choices } from "@/components/app/choices";
 import { ROLE_OPTIONS, type Option } from "./staff-form";
 
 const STATUSES = [

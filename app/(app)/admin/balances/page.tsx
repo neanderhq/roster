@@ -49,7 +49,7 @@ export default async function BalancesPage({ searchParams }: { searchParams: Pro
       cell: (row) => (
         <span className="flex items-center gap-3">
           <InitialsAvatar id={row.staffId} name={row.name} size="small" />
-          <Link href={open(row)} className="font-medium underline-offset-4 hover:underline">
+          <Link prefetch={false} href={open(row)} className="font-medium underline-offset-4 hover:underline">
             {row.name}
           </Link>
         </span>
@@ -65,7 +65,7 @@ export default async function BalancesPage({ searchParams }: { searchParams: Pro
       key: "requests",
       header: "Requests",
       cell: (row) => (
-        <Link href={`/admin/leave?person=${row.staffId}&year=${year}`} className="underline-offset-4 hover:underline">
+        <Link prefetch={false} href={`/admin/leave?person=${row.staffId}&year=${year}`} className="underline-offset-4 hover:underline">
           View requests
         </Link>
       ),

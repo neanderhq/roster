@@ -36,7 +36,7 @@ export default async function MyLeavePage({ searchParams }: { searchParams: Prom
       header: "Dates",
       primary: true,
       cell: (row) => (
-        <Link href={`/leave/${row.id}`} className="font-medium underline-offset-4 hover:underline">
+        <Link prefetch={false} href={`/leave/${row.id}`} className="font-medium underline-offset-4 hover:underline">
           {formatRange(row.startDate, row.endDate)} {row.startDate.slice(0, 4)}
         </Link>
       ),

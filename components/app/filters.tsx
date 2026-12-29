@@ -2,7 +2,8 @@
 
 import type { ReactNode } from "react";
 import { DateField } from "@/components/app/date-field";
-import { SelectField, type Choice } from "@/components/app/select-field";
+import { type Choice } from "@/components/app/choices";
+import { SelectField } from "@/components/app/select-field";
 import { useView } from "@/components/app/view";
 import { Button } from "@/components/ui/button";
 

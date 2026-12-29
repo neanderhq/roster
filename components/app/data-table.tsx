@@ -51,7 +51,7 @@ export function DataTable<Row>({
                 return (
                   <TableHead key={column.key} className={column.numeric ? "text-right" : undefined} aria-sort={active ? (sort.dir === "asc" ? "ascending" : "descending") : undefined}>
                     {column.sortable ? (
-                      <Link
+                      <Link prefetch={false}
                         href={withParams(path, params, { sort: column.key, dir: nextDir, page: null })}
                         className="inline-flex items-center gap-1 rounded transition-colors hover:text-foreground"
                       >

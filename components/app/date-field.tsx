@@ -54,6 +54,7 @@ export function DateField({
   const [own, setOwn] = useState("");
   const trigger = useRef<HTMLButtonElement>(null);
   const current = value ?? own;
+  const empty = caption ? "Any date" : "Choose a date";
   const shown = current ? `${formatDay(current as IsoDate)} ${current.slice(0, 4)}` : "";
 
   function choose(day: string) {
@@ -73,12 +74,12 @@ export function DateField({
           type="button"
           data-slot="select-trigger"
           data-date={current}
-          aria-label={`${label}: ${shown || "no date"}`}
+          aria-label={`${label}: ${shown || empty}`}
           className={cn("flex h-9 w-full min-w-0 items-center justify-between gap-2 border border-input bg-card px-3 text-sm whitespace-nowrap outline-none transition-[border-color] max-md:h-11", invalid && "border-destructive", className)}
         >
           <span className="flex min-w-0 items-center gap-2">
-            {caption ? <span className="text-muted-foreground">{label}</span> : null}
-            <span className={cn("truncate", !shown && "text-muted-foreground")}>{shown || (caption ? "Any date" : "Choose a date")}</span>
+            {caption ? <span className="text-muted-foreground">{label}</span> : null}{" "}
+            <span className={cn("truncate", !shown && "text-muted-foreground")}>{shown || empty}</span>
           </span>
           <CalendarDays aria-hidden="true" className="size-4 flex-none text-muted-foreground" />
         </button>

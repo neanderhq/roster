@@ -2,9 +2,8 @@
 
 import { useRef, useState } from "react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import type { Choice } from "@/components/app/choices";
 import { cn } from "@/lib/utils";
-
-export type Choice = { value: string; label: string };
 
 // The menu cannot hold an empty value, so "All" and "None" travel under this name.
 const EMPTY = "empty-choice";
@@ -66,6 +65,3 @@ export function SelectField({
     </>
   );
 }
-
-/** Records as choices, after the empty one. */
-export const choices = (empty: string, rows: ReadonlyArray<{ id: string; name: string }>): Choice[] => [{ value: "", label: empty }, ...rows.map((row) => ({ value: row.id, label: row.name }))];

@@ -2,7 +2,7 @@
 
 import { FilterCheck, filterRow, FilterSelect } from "@/components/app/filters";
 import { SearchInput } from "@/components/app/search-input";
-import { choices } from "@/components/app/select-field";
+import { choices } from "@/components/app/choices";
 
 type Option = { id: string; name: string };
 

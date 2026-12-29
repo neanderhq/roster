@@ -1,6 +1,7 @@
 import { DateField } from "@/components/app/date-field";
 import { CheckOption } from "@/components/app/filters";
-import { choices, SelectField } from "@/components/app/select-field";
+import { choices } from "@/components/app/choices";
+import { SelectField } from "@/components/app/select-field";
 import { Panel, PanelBody } from "@/components/app/panel";
 import { PageHeader } from "@/components/app/page-header";
 import { Button } from "@/components/ui/button";

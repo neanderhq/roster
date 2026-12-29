@@ -3,7 +3,7 @@
 import { usePathname } from "next/navigation";
 import { filterRow, FilterSelect } from "@/components/app/filters";
 import { Segments } from "@/components/app/segments";
-import { choices } from "@/components/app/select-field";
+import { choices } from "@/components/app/choices";
 import { useView } from "@/components/app/view";
 import { SearchInput } from "@/components/app/search-input";
 

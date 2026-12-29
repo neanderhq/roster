@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { InitialsAvatar } from "@/components/house/initials-avatar";
 import { DataTable, parsePage, type Column } from "@/components/app/data-table";
-import { choices } from "@/components/app/select-field";
+import { choices } from "@/components/app/choices";
 import { Results } from "@/components/app/view";
 import { ClearFilters, FilterCheck, FilterDate, FilterSelect } from "@/components/app/filters";
 import { Totals } from "@/components/app/panel";
@@ -55,7 +55,7 @@ export default async function CompanyLeavePage({ searchParams }: { searchParams:
       cell: (row) => (
         <span className="flex items-center gap-3">
           <InitialsAvatar id={row.employeeId} name={row.employeeName} size="small" />
-          <Link href={`/admin/balances?person=${row.employeeId}${filter.year ? `&year=${filter.year}` : ""}`} className="font-medium underline-offset-4 hover:underline">
+          <Link prefetch={false} href={`/admin/balances?person=${row.employeeId}${filter.year ? `&year=${filter.year}` : ""}`} className="font-medium underline-offset-4 hover:underline">
             {row.employeeName}
           </Link>
         </span>
@@ -66,7 +66,7 @@ export default async function CompanyLeavePage({ searchParams }: { searchParams:
       key: "dates",
       header: "Dates",
       cell: (row) => (
-        <Link href={`/leave/${row.id}`} className="underline-offset-4 hover:underline">
+        <Link prefetch={false} href={`/leave/${row.id}`} className="underline-offset-4 hover:underline">
           {formatRange(row.startDate, row.endDate)} {row.startDate.slice(0, 4)}
         </Link>
       ),

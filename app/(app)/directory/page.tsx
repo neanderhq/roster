@@ -44,7 +44,7 @@ export default async function DirectoryPage({ searchParams }: { searchParams: Pr
       cell: (row) => (
         <span className="flex items-center gap-3">
           <InitialsAvatar id={row.id} name={row.name} size="small" />
-          <Link href={`/directory/${row.id}`} className="font-medium underline-offset-4 hover:underline">
+          <Link prefetch={false} href={`/directory/${row.id}`} className="font-medium underline-offset-4 hover:underline">
             {row.name}
           </Link>
         </span>

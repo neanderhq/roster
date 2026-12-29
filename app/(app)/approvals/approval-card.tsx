@@ -79,7 +79,7 @@ export function ApprovalCard({ row }: { row: QueueRow }) {
               {row.revision > 1 ? <Badge variant="secondary">Changed</Badge> : null}
             </p>
             <p className="text-sm">
-              <Link href={`/leave/${row.id}`} className="font-medium underline-offset-4 hover:underline">
+              <Link prefetch={false} href={`/leave/${row.id}`} className="font-medium underline-offset-4 hover:underline">
                 {dates}
               </Link>{" "}
               · {plural(row.workingDays, "working day")}
