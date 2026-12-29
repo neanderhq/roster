@@ -1,5 +1,6 @@
 "use client";
 
+import { reach } from "@/lib/reach";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
@@ -30,7 +31,7 @@ function Row({ department }: { department: Department }) {
           disabled={name.trim() === department.name}
           onClick={async () => {
             setError(null);
-            const result = await renameDepartmentAction({ id: department.id, version: department.version, name });
+            const result = await reach(renameDepartmentAction({ id: department.id, version: department.version, name }));
             report(result, {
               success: "Renamed",
               onFieldErrors: (errors) => setError(errors.name?.[0] ?? "Check the name"),
@@ -52,7 +53,7 @@ function Row({ department }: { department: Department }) {
           }
           confirmLabel="Delete department"
           onConfirm={async () => {
-            report(await deleteDepartmentAction({ id: department.id }), { success: "Deleted", onSuccess: () => router.refresh() });
+            report(await reach(deleteDepartmentAction({ id: department.id })), { success: "Deleted", onSuccess: () => router.refresh() });
           }}
         />
       </div>
@@ -72,7 +73,7 @@ export function DepartmentManager({ departments }: { departments: Department[] }
         onSubmit={async (event) => {
           event.preventDefault();
           setError(null);
-          const result = await createDepartmentAction({ name });
+          const result = await reach(createDepartmentAction({ name }));
           report(result, {
             success: "Department added",
             onFieldErrors: (errors) => setError(errors.name?.[0] ?? "Check the name"),

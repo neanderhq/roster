@@ -1,5 +1,6 @@
 "use client";
 
+import { reach } from "@/lib/reach";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { BalanceBreakdown } from "@/components/balance-breakdown";
@@ -36,13 +37,13 @@ function EntitlementEditor({ balance }: { balance: BalanceView }) {
       onSubmit={async (event) => {
         event.preventDefault();
         setErrors({});
-        const result = await setEntitlementAction({
+        const result = await reach(setEntitlementAction({
           staffId: balance.staffId,
           year: balance.year,
           version: balance.version ?? 1,
           annualAllowance: Number(allowance),
           openingBalance: Number(opening),
-        });
+        }));
         report(result, {
           success: "Allowance saved",
           onFieldErrors: setErrors,
@@ -100,7 +101,7 @@ function AdjustmentForm({ balance }: { balance: BalanceView }) {
       onSubmit={async (event) => {
         event.preventDefault();
         setErrors({});
-        const result = await addAdjustmentAction({ staffId: balance.staffId, year: balance.year, deltaDays: Number(delta), reason });
+        const result = await reach(addAdjustmentAction({ staffId: balance.staffId, year: balance.year, deltaDays: Number(delta), reason }));
         report(result, {
           success: "Adjustment added",
           onFieldErrors: setErrors,

@@ -9,6 +9,7 @@ import { AuthMessage, PasswordField } from "@/components/house/auth";
 import { PendingLabel } from "@/components/house/motion";
 import { Button } from "@/components/ui/button";
 import { authClient } from "@/lib/auth/client";
+import { authMessage, reachAuth } from "@/lib/reach";
 
 const INVALID = "This reset link is no longer valid. Request a new one.";
 
@@ -31,10 +32,10 @@ export function ResetPasswordForm({ token }: { token: string | null }) {
       return;
     }
     setPending(true);
-    const { error: failure } = await authClient.resetPassword({ newPassword, token });
+    const { error: failure } = await reachAuth(authClient.resetPassword({ newPassword, token }));
     if (failure) {
       setPending(false);
-      setError(INVALID);
+      setError(authMessage(failure.status, INVALID));
       return;
     }
     router.push("/sign-in?reset=1");

@@ -1,5 +1,6 @@
 "use client";
 
+import { reach } from "@/lib/reach";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Panel, PanelBody } from "@/components/app/panel";
@@ -20,7 +21,7 @@ export function InvitePanel({ userId, name, expires }: { userId: string; name: s
           <Button
             variant="outline"
             onClick={async () => {
-              report(await resendInviteAction({ userId }), { success: "A new invitation was sent", onSuccess: () => router.refresh() });
+              report(await reach(resendInviteAction({ userId })), { success: "A new invitation was sent", onSuccess: () => router.refresh() });
             }}
           >
             {expires ? "Resend invitation" : "Send invitation"}
@@ -32,7 +33,7 @@ export function InvitePanel({ userId, name, expires }: { userId: string; name: s
               description={`The link they were sent stops working. ${name} cannot sign in until you invite them again.`}
               confirmLabel="Revoke invitation"
               onConfirm={async () => {
-                report(await revokeInviteAction({ userId }), { success: "Invitation revoked", onSuccess: () => router.refresh() });
+                report(await reach(revokeInviteAction({ userId })), { success: "Invitation revoked", onSuccess: () => router.refresh() });
               }}
             />
           ) : null}

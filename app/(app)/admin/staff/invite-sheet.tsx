@@ -1,5 +1,6 @@
 "use client";
 
+import { reach } from "@/lib/reach";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { FormSheet, useAddressedDrawer } from "@/components/app/form-sheet";
@@ -22,13 +23,13 @@ export function InviteSheet({ departments, managers }: { departments: Option[]; 
           submitLabel="Send invitation"
           drawer
           onSubmit={async (values) => {
-            const result = await inviteStaffAction({
+            const result = await reach(inviteStaffAction({
               name: values.name,
               email: values.email,
               role: values.role,
               departmentId: values.departmentId || undefined,
               managerId: values.managerId || undefined,
-            });
+            }));
             let fieldErrors: Record<string, string[]> | undefined;
             report(result, {
               success: `Invitation sent to ${values.email}`,

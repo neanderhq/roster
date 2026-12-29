@@ -8,6 +8,7 @@ import { AuthMessage, PasswordField } from "@/components/house/auth";
 import { PendingLabel } from "@/components/house/motion";
 import { Button } from "@/components/ui/button";
 import { authClient } from "@/lib/auth/client";
+import { authMessage, reachAuth } from "@/lib/reach";
 import { safeNextPath } from "@/lib/auth/next-path";
 
 export function SignInForm({ next, passwordReset, setupComplete, setupAvailable }: {
@@ -24,13 +25,13 @@ export function SignInForm({ next, passwordReset, setupComplete, setupAvailable 
     const data = new FormData(event.currentTarget);
     setPending(true);
     setError(null);
-    const { error: failure } = await authClient.signIn.email({
+    const { error: failure } = await reachAuth(authClient.signIn.email({
       email: String(data.get("email") ?? "").trim().toLowerCase(),
       password: String(data.get("password") ?? ""),
-    });
+    }));
     if (failure) {
       setPending(false);
-      setError(failure.status === 429 ? "Too many attempts. Try again in a minute." : "Email or password is incorrect");
+      setError(authMessage(failure.status, "Email or password is incorrect"));
       return;
     }
     // A full navigation, so the next request carries the new cookie through the proxy.

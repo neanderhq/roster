@@ -53,6 +53,20 @@ test("a manager can decide on the page the email links to", async ({ browser }) 
   await expect(mia.getByRole("button", { name: /Approve/ })).toHaveCount(0);
 });
 
+test("a lost connection is reported and the request can be sent again", async ({ browser }) => {
+  const ben = await newPage(browser, "ben@roster.test");
+  await ben.goto("/leave/new");
+  await pickDate(ben, "Start date", "2027-10-26");
+  const submit = ben.getByRole("button", { name: "Submit request" });
+  await expect(submit).toBeEnabled();
+  await ben.context().setOffline(true);
+  await submit.click();
+  await expect(ben.getByRole("alert").filter({ hasText: "Check your connection" })).toBeVisible();
+  await ben.context().setOffline(false);
+  await submit.click();
+  await expect(ben).toHaveURL(/\/leave\/[0-9a-f-]{36}$/);
+});
+
 // Ben's requests are decided by Mia only here; leave-employee.spec.ts uses Eli.
 test("a manager approves and rejects, and the employee sees the outcome", async ({ browser }) => {
   await submitAs(browser, "2027-11-15", "2027-11-16");

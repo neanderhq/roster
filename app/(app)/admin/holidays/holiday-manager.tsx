@@ -1,5 +1,6 @@
 "use client";
 
+import { reach } from "@/lib/reach";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
@@ -59,7 +60,7 @@ function Row({ holiday }: { holiday: Holiday }) {
               disabled={!changed}
               onClick={async () => {
                 setError(null);
-                const result = await updateHolidayAction({ id: holiday.id, version: holiday.version, date, name });
+                const result = await reach(updateHolidayAction({ id: holiday.id, version: holiday.version, date, name }));
                 report(result, {
                   success: "Holiday saved",
                   onFieldErrors: (errors) => setError(Object.values(errors)[0]?.[0] ?? "Check the holiday"),
@@ -80,7 +81,7 @@ function Row({ holiday }: { holiday: Holiday }) {
               description="Removing a holiday can change existing requests."
               confirmLabel="Delete holiday"
               onConfirm={async () => {
-                report(await deleteHolidayAction({ id: holiday.id }), { success: "Holiday deleted", onSuccess: () => router.refresh() });
+                report(await reach(deleteHolidayAction({ id: holiday.id })), { success: "Holiday deleted", onSuccess: () => router.refresh() });
               }}
             />
           </div>
@@ -163,7 +164,7 @@ function PasteDialog({ year }: { year: number }) {
             disabled={busy || !text.trim()}
             onClick={async () => {
               setBusy(true);
-              const result = await previewHolidaysAction({ text });
+              const result = await reach(previewHolidaysAction({ text }));
               setBusy(false);
               report(result, { onSuccess: setPreview });
             }}
@@ -174,7 +175,7 @@ function PasteDialog({ year }: { year: number }) {
             disabled={busy || !preview || preview.errors.length > 0 || preview.rows.length === 0}
             onClick={async () => {
               setBusy(true);
-              const result = await addHolidaysBulkAction({ text });
+              const result = await reach(addHolidaysBulkAction({ text }));
               setBusy(false);
               report(result, {
                 success: (data) => `${data.added} holidays added`,
@@ -213,7 +214,7 @@ export function HolidayManager({ year, years, holidays }: { year: number; years:
           onSubmit={async (event) => {
             event.preventDefault();
             setError(null);
-            const result = await addHolidayAction({ date, name });
+            const result = await reach(addHolidayAction({ date, name }));
             report(result, {
               success: "Holiday added",
               onFieldErrors: (errors) => setError(Object.values(errors)[0]?.[0] ?? "Check the holiday"),

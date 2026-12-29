@@ -1,5 +1,6 @@
 "use client";
 
+import { reach } from "@/lib/reach";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
@@ -56,7 +57,7 @@ export function AccessPanel({
               description={`${name} can sign in again if they have a password; otherwise they get a new invitation.`}
               confirmLabel="Reactivate"
               onConfirm={async () => {
-                const result = await reactivateStaffAction({ userId, version });
+                const result = await reach(reactivateStaffAction({ userId, version }));
                 report(result, { success: `${name} reactivated`, onSuccess: () => router.refresh() });
                 if (result.ok && result.data.warning) toast.warning(result.data.warning);
               }}
@@ -111,12 +112,12 @@ export function AccessPanel({
                   onClick={async () => {
                     setBusy(true);
                     setError(null);
-                    const result = await deactivateStaffAction({
+                    const result = await reach(deactivateStaffAction({
                       userId,
                       version,
                       reason,
                       reassign: reports.map((r) => ({ reportId: r.id, newManagerId: replacements[r.id] || null })),
-                    });
+                    }));
                     setBusy(false);
                     report(result, {
                       success: `${name} deactivated`,

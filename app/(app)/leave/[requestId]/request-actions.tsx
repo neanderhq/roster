@@ -1,5 +1,6 @@
 "use client";
 
+import { reach } from "@/lib/reach";
 import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
@@ -30,7 +31,7 @@ export function RequestActions({
   const [conflict, setConflict] = useState<string | null>(null);
 
   async function run(action: typeof withdrawAction, done: string) {
-    const result = await action({ requestId, version });
+    const result = await reach(action({ requestId, version }));
     if (result.ok) {
       toast.success(done);
       router.refresh();

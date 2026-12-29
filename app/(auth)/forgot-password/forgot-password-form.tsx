@@ -8,6 +8,7 @@ import { AuthMessage } from "@/components/house/auth";
 import { PendingLabel } from "@/components/house/motion";
 import { Button } from "@/components/ui/button";
 import { authClient } from "@/lib/auth/client";
+import { authMessage, reachAuth } from "@/lib/reach";
 
 export function ForgotPasswordForm() {
   const [message, setMessage] = useState<string | null>(null);
@@ -17,14 +18,16 @@ export function ForgotPasswordForm() {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
     setPending(true);
-    const { error } = await authClient.requestPasswordReset({
+    const { error } = await reachAuth(authClient.requestPasswordReset({
       email: String(data.get("email") ?? "").trim().toLowerCase(),
       redirectTo: "/reset-password",
-    });
+    }));
     setPending(false);
-    // The same text for every outcome except a rate limit, so the page never reveals who has an account.
+    // The same text for every outcome except a rate limit or no answer, so the page never reveals who has an account.
     setMessage(
-      error?.status === 429
+      error?.status === 0
+        ? authMessage(0, "")
+        : error?.status === 429
         ? "Too many requests. Try again later."
         : "If that address belongs to an active account, we've sent a reset link.",
     );

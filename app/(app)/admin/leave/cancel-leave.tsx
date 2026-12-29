@@ -1,5 +1,6 @@
 "use client";
 
+import { reach } from "@/lib/reach";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
@@ -25,7 +26,7 @@ export function CancelLeave({ requestId, version, person, dates }: { requestId: 
       return;
     }
     setBusy(true);
-    const result = await cancelAction({ requestId, version, reason });
+    const result = await reach(cancelAction({ requestId, version, reason }));
     report(result, {
       success: `Cancelled ${person}'s leave`,
       onFieldErrors: (errors) => setError(errors.reason?.[0] ?? "Check the reason"),

@@ -7,6 +7,7 @@ import { SecretInput } from "@/components/house/secret-input";
 import { PendingLabel } from "@/components/house/motion";
 import { Label } from "@/components/ui/label";
 import { authClient } from "@/lib/auth/client";
+import { authMessage, reachAuth } from "@/lib/reach";
 import { passwordChangedAction } from "./actions";
 
 export function ChangePasswordForm() {
@@ -27,17 +28,18 @@ export function ChangePasswordForm() {
       return;
     }
     setPending(true);
-    const { error } = await authClient.changePassword({
+    const { error } = await reachAuth(authClient.changePassword({
       currentPassword: String(data.get("currentPassword") ?? ""),
       newPassword,
       revokeOtherSessions: true,
-    });
+    }));
     if (error) {
       setPending(false);
-      setMessage({ kind: "error", text: "Your current password is incorrect" });
+      setMessage({ kind: "error", text: authMessage(error.status, "Your current password is incorrect") });
       return;
     }
-    await passwordChangedAction();
+    // The password is already changed; a lost connection here must not leave the form waiting.
+    await passwordChangedAction().catch(() => undefined);
     setPending(false);
     form.reset();
     setMessage({ kind: "ok", text: "Password changed. You were signed out everywhere else." });

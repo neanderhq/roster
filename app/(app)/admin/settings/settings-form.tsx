@@ -1,5 +1,6 @@
 "use client";
 
+import { reach } from "@/lib/reach";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
@@ -70,7 +71,7 @@ export function SettingsForm({
           event.preventDefault();
           setSaving(true);
           setErrors({});
-          const result = await updateSettingsAction({ version, ...values, defaultAnnualAllowance: Number(values.defaultAnnualAllowance) });
+          const result = await reach(updateSettingsAction({ version, ...values, defaultAnnualAllowance: Number(values.defaultAnnualAllowance) }));
           setSaving(false);
           report(result, {
             success: "Settings saved",

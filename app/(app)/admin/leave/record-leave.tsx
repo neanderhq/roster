@@ -1,5 +1,6 @@
 "use client";
 
+import { reach } from "@/lib/reach";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
@@ -32,7 +33,7 @@ export function RecordLeave({ people }: { people: Array<{ id: string; name: stri
     setBusy(true);
     setErrors({});
     const person = people.find((candidate) => candidate.id === employeeId)?.name ?? "them";
-    const result = await recordLeaveAction({ employeeId, startDate, endDate: endDate || startDate, note });
+    const result = await reach(recordLeaveAction({ employeeId, startDate, endDate: endDate || startDate, note }));
     report(result, {
       success: `Recorded leave for ${person}`,
       onFieldErrors: setErrors,

@@ -1,5 +1,6 @@
 "use client";
 
+import { reach } from "@/lib/reach";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/app/confirm-dialog";
@@ -17,7 +18,7 @@ export function ApplyDefault({ year }: { year: number }) {
       confirmLabel="Apply default allowance"
       destructive={false}
       onConfirm={async () => {
-        report(await applyDefaultAllowanceAction({ year }), {
+        report(await reach(applyDefaultAllowanceAction({ year })), {
           success: (data) => (data.created === 1 ? "1 allowance created" : `${data.created} allowances created`),
           onSuccess: () => router.refresh(),
         });

@@ -1,5 +1,6 @@
 "use client";
 
+import { reach } from "@/lib/reach";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { PendingLabel } from "@/components/house/motion";
@@ -68,7 +69,7 @@ export function LeaveForm({
     const forKey = `${start}|${end}`;
     let cancelled = false;
     const timer = setTimeout(async () => {
-      const result = await previewLeaveAction({ startDate: start, endDate: end, requestId: request?.id });
+      const result = await reach(previewLeaveAction({ startDate: start, endDate: end, requestId: request?.id }));
       if (cancelled) return;
       if (!result.ok) setOutcome({ key: forKey, state: "error", message: result.message });
       else if (!result.data.ok) setOutcome({ key: forKey, state: "error", message: MESSAGES[result.data.code] ?? result.data.message });
@@ -90,8 +91,8 @@ export function LeaveForm({
     setFormError(null);
     const approver = preview.state === "ok" ? preview.data.approver : "your approver";
     const result = request
-      ? await editLeaveAction({ requestId: request.id, version, startDate: start, endDate: end, note })
-      : await submitLeaveAction({ startDate: start, endDate: end, note, idempotencyKey });
+      ? await reach(editLeaveAction({ requestId: request.id, version, startDate: start, endDate: end, note }))
+      : await reach(submitLeaveAction({ startDate: start, endDate: end, note, idempotencyKey }));
     const done = report(result, {
       success: request ? "Request updated. It needs approval again." : `Request sent to ${approver}`,
       onStale: () => {

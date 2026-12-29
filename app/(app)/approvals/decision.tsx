@@ -1,5 +1,6 @@
 "use client";
 
+import { reach } from "@/lib/reach";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
@@ -40,7 +41,7 @@ export function useDecision(row: Decidable) {
   async function approve() {
     if (busy) return;
     setBusy(true);
-    const result = await approveAction({ requestId: row.id, version: row.version });
+    const result = await reach(approveAction({ requestId: row.id, version: row.version }));
     if (result.ok) {
       toast.success(`Approved ${row.employeeName}'s leave`);
       router.refresh();
@@ -55,7 +56,7 @@ export function useDecision(row: Decidable) {
       return;
     }
     setBusy(true);
-    const result = await rejectAction({ requestId: row.id, version: row.version, note });
+    const result = await reach(rejectAction({ requestId: row.id, version: row.version, note }));
     if (result.ok) {
       toast.success(`Rejected ${row.employeeName}'s leave`);
       setRejecting(false);

@@ -1,5 +1,6 @@
 "use client";
 
+import { reach } from "@/lib/reach";
 import { useMemo, useState, useSyncExternalStore } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -31,7 +32,7 @@ export function ImportClient() {
   async function upload(file: File) {
     setUploading(true);
     try {
-      const result = await uploadImportAction({ filename: file.name, content: await file.text() });
+      const result = await reach(uploadImportAction({ filename: file.name, content: await file.text() }));
       if (result.ok) {
         setPreview({ ...result.data, filename: file.name });
         setOutcome(null);
@@ -135,7 +136,7 @@ export function ImportClient() {
                     description="The stored preview will be discarded."
                     confirmLabel="Cancel import"
                     onConfirm={async () => {
-                      const result = await cancelImportAction({ batchId: preview.batchId });
+                      const result = await reach(cancelImportAction({ batchId: preview.batchId }));
                       if (result.ok) {
                         setPreview(null);
                         report(result, { success: "Import cancelled" });
@@ -153,7 +154,7 @@ export function ImportClient() {
                     onConfirm={async () => {
                       setApplying(true);
                       try {
-                        const result = await applyImportAction({ batchId: preview.batchId, sendInvites });
+                        const result = await reach(applyImportAction({ batchId: preview.batchId, sendInvites }));
                         if (result.ok) {
                           setOutcome(result.data.counts);
                           setPreview(null);

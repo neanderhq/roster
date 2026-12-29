@@ -1,5 +1,6 @@
 "use client";
 
+import { reach } from "@/lib/reach";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
@@ -19,7 +20,7 @@ export function RetryNow({ id, recipient }: { id: string; recipient: string }) {
       onClick={async () => {
         if (busy) return;
         setBusy(true);
-        const result = await retryEmailAction({ id });
+        const result = await reach(retryEmailAction({ id }));
         report(result, { success: (data) => (data.queued ? "Retrying now" : "Already on its way") });
         router.refresh();
         setBusy(false);
@@ -40,7 +41,7 @@ export function RetryAll({ count }: { count: number }) {
       onClick={async () => {
         if (busy) return;
         setBusy(true);
-        const result = await retryAllFailedAction({});
+        const result = await reach(retryAllFailedAction({}));
         report(result, { success: (data) => `Retrying ${data.queued} ${data.queued === 1 ? "email" : "emails"}` });
         router.refresh();
         setBusy(false);

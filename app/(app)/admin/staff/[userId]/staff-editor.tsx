@@ -1,5 +1,6 @@
 "use client";
 
+import { reach } from "@/lib/reach";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { StaleSaveNotice } from "@/components/app/stale-save-notice";
@@ -56,7 +57,7 @@ export function StaffEditor({
         managers={managers}
         submitLabel="Save changes"
         onSubmit={async (values) => {
-          const result = await updateStaffAction({
+          const result = await reach(updateStaffAction({
             userId,
             version,
             name: values.name,
@@ -65,7 +66,7 @@ export function StaffEditor({
             departmentId: values.departmentId || null,
             managerId: values.managerId || null,
             role: values.role,
-          });
+          }));
           let fieldErrors: Record<string, string[]> | undefined;
           report(result, {
             success: "Saved",
