@@ -73,7 +73,7 @@ export default async function CompanyLeavePage({ searchParams }: { searchParams:
     },
     { key: "days", numeric: true, header: "Days", cell: (row) => row.workingDays },
     { key: "status", header: "Status", cell: (row) => <StatusBadge status={row.status} /> },
-    { key: "decided", header: "Approver or decider", cell: (row) => row.decidedBy || "—" },
+    { key: "decided", header: "Approver or decider", cell: (row) => <span className="inline-block min-w-28 whitespace-normal">{row.decidedBy || "—"}</span> },
     { key: "changed", header: "Last change", cell: (row) => formatInstant(row.updatedAt, timezone) },
     {
       key: "actions",

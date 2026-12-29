@@ -82,7 +82,8 @@ test("HR records past leave for Chen, then cancels it with a reason", async ({ p
   await expect(row).toContainText("Approved");
   await expect(row).toContainText("Recorded by Hugo");
 
-  await row.getByRole("button", { name: /^Cancel Chen Wei/ }).click();
+  await row.getByRole("button", { name: /^Actions for Chen Wei/ }).click();
+  await page.getByRole("menuitem", { name: "Cancel leave" }).click();
   await page.getByRole("button", { name: "Cancel leave" }).click();
   await expect(page.getByText("Give a reason for cancelling this leave")).toBeVisible();
   await page.getByLabel("Reason").fill("Booked by mistake");
@@ -282,6 +283,22 @@ test("HR ticks several statuses in one list, by keyboard and from an older addre
   await expect(status).toHaveText("All statuses");
   await expect(page).toHaveURL(/\/admin\/leave$/);
   expect(await page.evaluate(() => (window as unknown as { stayed?: boolean }).stayed)).toBe(true);
+});
+
+test("every column of the leave overview fits a normal window", async ({ page }) => {
+  await signIn(page, "hana@roster.test");
+  await page.setViewportSize({ width: 1440, height: 900 });
+  for (const path of ["/admin/leave", "/admin/leave?status=approved", "/admin/leave?person=seed-chen"]) {
+    await page.goto(path);
+    const table = page.locator("[data-table-frame]");
+    await expect(table).toBeVisible();
+    // What the last cell holds ends inside the panel, with its usual space.
+    const past = await table.evaluate((frame) => {
+      const edge = frame.getBoundingClientRect().right;
+      return [...frame.querySelectorAll("tr > :last-child")].filter((cell) => { const range = document.createRange(); range.selectNodeContents(cell); return range.getBoundingClientRect().right > edge - 16; }).length;
+    });
+    expect(past, path).toBe(0);
+  }
 });
 
 test("a row of numbers fills its panel in even rows", async ({ page }) => {

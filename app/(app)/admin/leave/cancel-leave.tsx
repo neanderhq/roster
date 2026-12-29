@@ -1,22 +1,25 @@
 "use client";
 
 import { reach } from "@/lib/reach";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { MoreHorizontal } from "lucide-react";
 import { PendingLabel } from "@/components/house/motion";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useActionResult } from "@/components/app/use-action-result";
 import { cancelAction } from "@/features/approvals/actions";
 
-/** HR cancels approved leave; a reason is required and is sent to the employee. */
+/** The menu of a row. HR cancels approved leave; a reason is required and is sent to the employee. */
 export function CancelLeave({ requestId, version, person, dates }: { requestId: string; version: number; person: string; dates: string }) {
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const opener = useRef<HTMLButtonElement>(null);
   const router = useRouter();
   const report = useActionResult();
 
@@ -41,13 +44,24 @@ export function CancelLeave({ requestId, version, person, dates }: { requestId: 
   }
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>
-        <Button variant="outline" size="sm" aria-label={`Cancel ${person}'s leave on ${dates}`}>
-          Cancel
+    <>
+    <DropdownMenu modal={false}>
+      <DropdownMenuTrigger asChild>
+        <Button ref={opener} variant="ghost" size="icon" aria-label={`Actions for ${person}'s leave on ${dates}`}>
+          <MoreHorizontal aria-hidden="true" />
         </Button>
-      </DialogTrigger>
-      <DialogContent>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        <DropdownMenuItem variant="destructive" onSelect={() => setOpen(true)}>Cancel leave</DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogContent
+        onCloseAutoFocus={(event) => {
+          event.preventDefault();
+          opener.current?.focus();
+        }}
+      >
         <DialogHeader>
           <DialogTitle>Cancel {person}&apos;s leave?</DialogTitle>
           <DialogDescription>
@@ -83,5 +97,6 @@ export function CancelLeave({ requestId, version, person, dates }: { requestId: 
         </DialogFooter>
       </DialogContent>
     </Dialog>
+    </>
   );
 }

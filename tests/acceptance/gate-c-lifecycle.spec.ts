@@ -156,7 +156,8 @@ test("submit → approve, submit → reject, withdraw, cancel before start, HR c
   const ownerBefore = await balance(owner);
   const hana = await pageAs(browser, "hana");
   await hana.goto(`/admin/leave?person=${started.employee_id}&status=approved&from=${started.start_date}&to=${started.start_date}`);
-  await hana.getByRole("button", { name: new RegExp(`^Cancel ${started.name}`) }).first().click();
+  await hana.getByRole("button", { name: new RegExp(`^Actions for ${started.name}`) }).first().click();
+  await hana.getByRole("menuitem", { name: "Cancel leave" }).click();
   await hana.getByLabel("Reason").fill("Recorded by mistake");
   await hana.getByRole("button", { name: "Cancel leave" }).click();
   await expect(hana.getByText(`Cancelled ${started.name}'s leave`)).toBeVisible();
