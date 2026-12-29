@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { choices } from "@/components/app/choices";
 import { SelectField } from "@/components/app/select-field";
 import { PendingLabel } from "@/components/house/motion";
-import { SettingRow } from "@/components/house/setting-row";
+import { SettingRow, SettingRows } from "@/components/house/setting-row";
 import { StaleSaveNotice } from "@/components/app/stale-save-notice";
 import { useActionResult } from "@/components/app/use-action-result";
 import { LogoField } from "./logo-field";
@@ -31,8 +31,6 @@ function From({ value, from, onChange, title, children }: { value: "next" | "thi
     </label>
   );
 }
-
-const field = "w-80 max-w-full text-start max-md:w-full";
 
 export function SettingsForm({
   logo,
@@ -71,7 +69,7 @@ export function SettingsForm({
   const approverName = (id: string) => approvers.find((approver) => approver.id === id)?.name ?? id;
 
   return (
-    <div key={`${version}-${formKey}`} data-panel="" data-setting-rows="">
+    <div key={`${version}-${formKey}`} data-panel="">
       {stale ? (
         <div className="border-b border-(--edge) p-6"><StaleSaveNotice
           values={[
@@ -88,10 +86,16 @@ export function SettingsForm({
           }}
         /></div>
       ) : null}
-      <LogoField name={defaults.companyName} logo={logo} />
-      <form
-        className="border-t border-(--edge)"
-        noValidate
+      <SettingRows inset>
+        <LogoField name={defaults.companyName} logo={logo} />
+      </SettingRows>
+      <SettingRows
+        inset
+        foot={
+          <Button type="submit" formNoValidate disabled={saving}>
+            <PendingLabel busy={saving} label="Save settings" pending="Saving…" />
+          </Button>
+        }
         onSubmit={async (event) => {
           event.preventDefault();
           setSaving(true);
@@ -121,28 +125,27 @@ export function SettingsForm({
           if (!result.ok && result.code === "FALLBACK_APPROVER") setErrors({ fallbackApproverId: [result.message] });
         }}
       >
-        <SettingRow id="companyName" label="Company name" error={error("companyName")}>
-          <Input id="companyName" aria-labelledby="companyName-label" {...invalid("companyName")} value={values.companyName} maxLength={80} onChange={(e) => set("companyName", e.target.value)} className={field} />
+        <SettingRow id="companyName" control="field" label="Company name" error={error("companyName")}>
+          <Input id="companyName" {...invalid("companyName")} value={values.companyName} maxLength={80} onChange={(e) => set("companyName", e.target.value)} />
         </SettingRow>
-        <SettingRow id="timezone" label="Time zone" help="Decides when a day starts." error={error("timezone")}>
-          <SelectField id="timezone" label="Time zone" options={zones.map((zone) => ({ value: zone, label: zone.replaceAll("_", " ") }))} value={values.timezone} onChange={(value) => set("timezone", value)} invalid={!!errors.timezone} describedBy={errors.timezone ? "timezone-error" : undefined} className={field} />
+        <SettingRow id="timezone" control="field" label="Time zone" help="Decides when a day starts." error={error("timezone")}>
+          <SelectField id="timezone" label="Time zone" options={zones.map((zone) => ({ value: zone, label: zone.replaceAll("_", " ") }))} value={values.timezone} onChange={(value) => set("timezone", value)} invalid={!!errors.timezone} describedBy={errors.timezone ? "timezone-error" : undefined} />
         </SettingRow>
         <SettingRow
           id="defaultAnnualAllowance"
+          control="field"
           label="Default annual allowance (days)"
           help={defaults.defaultAnnualAllowance !== now ? `${dayCount(now)} in ${year}, ${dayCount(defaults.defaultAnnualAllowance)} from ${year + 1}` : "For everyone without a number of their own."}
           error={error("defaultAnnualAllowance")}
         >
           <Input
             id="defaultAnnualAllowance"
-            aria-labelledby="defaultAnnualAllowance-label"
             {...invalid("defaultAnnualAllowance")}
             type="number"
             min={0}
             max={366}
             value={values.defaultAnnualAllowance}
             onChange={(e) => set("defaultAnnualAllowance", e.target.value === "" ? 0 : Number(e.target.value))}
-            className={field}
           />
         </SettingRow>
         {asks ? (
@@ -158,15 +161,10 @@ export function SettingsForm({
             </div>
           </SettingRow>
         ) : null}
-        <SettingRow id="fallbackApproverId" label="Fallback approver" help="Gets the requests of people who have no manager." error={error("fallbackApproverId")}>
-          <SelectField id="fallbackApproverId" label="Fallback approver" options={choices("Choose an HR admin", approvers)} value={values.fallbackApproverId} onChange={(value) => set("fallbackApproverId", value)} invalid={!!errors.fallbackApproverId} describedBy={errors.fallbackApproverId ? "fallbackApproverId-error" : undefined} className={field} />
+        <SettingRow id="fallbackApproverId" control="field" label="Fallback approver" help="Gets the requests of people who have no manager." error={error("fallbackApproverId")}>
+          <SelectField id="fallbackApproverId" label="Fallback approver" options={choices("Choose an HR admin", approvers)} value={values.fallbackApproverId} onChange={(value) => set("fallbackApproverId", value)} invalid={!!errors.fallbackApproverId} describedBy={errors.fallbackApproverId ? "fallbackApproverId-error" : undefined} />
         </SettingRow>
-        <div className="flex justify-end border-t border-(--edge) px-6 py-4 max-md:px-4">
-          <Button type="submit" disabled={saving}>
-            <PendingLabel busy={saving} label="Save settings" pending="Saving…" />
-          </Button>
-        </div>
-      </form>
+      </SettingRows>
     </div>
   );
 }

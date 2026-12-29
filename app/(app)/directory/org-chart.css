@@ -8,7 +8,8 @@
 [data-org-box]::before { left: 1px; border-radius: 13px 0 0 13px; background: linear-gradient(to right, var(--card), transparent); }
 [data-org-box]::after { right: 1px; border-radius: 0 13px 13px 0; background: linear-gradient(to left, var(--card), transparent); }
 [data-org-box][data-left]::before, [data-org-box][data-right]::after { opacity: 1; }
-[data-org-box] > button { position: absolute; z-index: 3; top: 50%; display: grid; place-items: center; width: 32px; height: 32px; margin-top: -16px; border: 1px solid var(--edge); border-radius: 50%; background: var(--card); color: var(--foreground); box-shadow: 0 1px 4px rgb(0 0 0 / 12%); visibility: hidden; }
+/* Between the first two rows, where no card can be. */
+[data-org-box] > button { position: absolute; z-index: 4; top: 114px; display: grid; place-items: center; width: 32px; height: 32px; margin-top: -16px; border: 1px solid var(--edge); border-radius: 50%; background: var(--card); color: var(--foreground); box-shadow: 0 1px 4px rgb(0 0 0 / 12%); visibility: hidden; }
 [data-org-box] > button:hover { background: var(--accent); }
 [data-org-box] > button svg { width: 16px; height: 16px; }
 [data-org-box] > button:first-of-type { left: 10px; }
@@ -59,7 +60,7 @@
   [data-org-card] { width: var(--org-card); }
   [data-org-tops] { display: flex; justify-content: safe center; align-items: flex-start; gap: 40px; }
   /* Stays in view while the teams above it move sideways. */
-  [data-org-alone] { position: sticky; left: 24px; grid-template-columns: repeat(auto-fill, var(--org-card)); max-width: calc(100vw - 22rem); }
+  [data-org-alone] { position: sticky; z-index: 3; left: 24px; grid-template-columns: repeat(auto-fill, var(--org-card)); max-width: calc(100vw - 22rem); }
   [data-org-alone] > p { grid-column: 1 / -1; }
   [data-org-tops] > [role="treeitem"]:has(> [data-org-team="row"]) { display: flex; flex-direction: column; align-items: center; }
   /* Teams side by side, joined by a line across. */

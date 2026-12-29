@@ -13,6 +13,8 @@ import "./org-chart.css";
 const ALONE = 24;
 /** The space around the chart inside its box. */
 const EDGE = 24;
+/** The space before the first card after moving. Less than the gap between cards, so the one before it is out of sight. */
+const LEAD = 16;
 const reportsLabel = (count: number) => `${count} direct ${count === 1 ? "report" : "reports"}`;
 
 /**
@@ -66,7 +68,7 @@ export function OrgChart({ people, term, person, departmentId }: { people: OrgPe
       const from = outer.left - box.scrollLeft + EDGE;
       const hidden = inner.right - from - (outer.width - 2 * EDGE);
       const starts = [...box.querySelectorAll('[data-org-tops] [data-org-card]')].map((other) => other.getBoundingClientRect().left - from).sort((a, b) => a - b);
-      box.scrollLeft = hidden > 0 ? (starts.find((left) => left >= hidden) ?? hidden) : 0;
+      box.scrollLeft = hidden > 0 ? (starts.find((left) => left >= hidden) ?? hidden) + EDGE - LEAD : 0;
     }
     // Only when something else is asked for: opening a team must not move the view.
     // eslint-disable-next-line react-hooks/exhaustive-deps
