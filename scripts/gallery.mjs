@@ -89,10 +89,10 @@ async function capture(browser, origin) {
   await expect(page.getByRole('row', { name: /Ana Silva.*ana@roster\.test/ })).toBeInViewport();
   await screenshot('directory.png', 'Directory');
 
-  const calendar = await page.goto(origin + '/calendar?month=2027-03');
+  const calendar = await page.goto(origin + '/calendar?range=1w&from=2027-03-01');
   assert.equal(calendar?.status(), 200);
-  const grid = page.getByRole('region', { name: 'Calendar for March 2027' });
-  await expect(grid.getByRole('img', { name: /Ana Silva: on leave 1–5 Mar/ })).toBeInViewport();
+  const grid = page.getByRole('region', { name: 'Leave from 1 – 7 Mar 2027' });
+  await expect(grid.getByRole('link', { name: /Ana Silva: on leave Mon 1 – Fri 5 Mar/ })).toBeInViewport();
   await screenshot('calendar.png', 'Calendar');
 
   assert.deepEqual(errors, [], 'Unexpected browser errors during gallery capture');

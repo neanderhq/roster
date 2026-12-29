@@ -3,7 +3,6 @@ import Link from "next/link";
 import { PageHeader } from "@/components/app/page-header";
 import { BalanceBreakdown, formatRange } from "@/components/balance-breakdown";
 import { InitialsAvatar } from "@/components/house/initials-avatar";
-import { StatusBadge } from "@/components/status-badge";
 import { Button } from "@/components/ui/button";
 import { approvalQueue } from "@/features/approvals/queries";
 import { loadBalance } from "@/features/balances/queries";
@@ -11,10 +10,10 @@ import { loadAttention } from "@/features/email-admin/queries";
 import { leavePageData } from "@/features/leave/page-data";
 import { loadLeaveDetail, loadLeaveSummary, teamAbsences, type TeamAbsence } from "@/features/leave/queries";
 import { requireUser } from "@/lib/authz/viewer";
-import { formatLongRange, monthOf, weekOf } from "@/lib/dates/format";
+import { monthOf, weekOf } from "@/lib/dates/format";
 import { param, type SearchParams } from "@/lib/url";
-import { RequestSummary, RequestTimeline } from "../leave/[requestId]/request-detail";
-import { DaysLeft, RequestDrawer } from "./drawers";
+import { RequestPeek } from "../leave/[requestId]/request-peek";
+import { DaysLeft } from "./drawers";
 import { WaitingRequest } from "./needs-you";
 
 export const metadata = { title: "Dashboard" };
@@ -128,22 +127,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
         </Section>
       </div>
 
-      {detail ? (
-        <RequestDrawer
-          key={detail.id}
-          title={detail.employeeId === viewer.userId ? "Your leave request" : `${detail.employeeName}'s leave request`}
-          description={
-            <span className="flex flex-wrap items-center gap-2">
-              {formatLongRange(detail.startDate, detail.endDate)} {detail.startDate.slice(0, 4)} <StatusBadge status={detail.status} />
-            </span>
-          }
-        >
-          <RequestSummary detail={detail} viewerId={viewer.userId} today={today} />
-          <section aria-label="Timeline" className="-mx-6 max-sm:-mx-4 [&_li]:border-t-0 max-sm:[&_li]:px-4">
-            <RequestTimeline detail={detail} timezone={timezone} />
-          </section>
-        </RequestDrawer>
-      ) : null}
+      {detail ? <RequestPeek detail={detail} viewerId={viewer.userId} today={today} timezone={timezone} closed="/" /> : null}
     </>
   );
 }

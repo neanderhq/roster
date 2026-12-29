@@ -6,22 +6,25 @@ import { db } from "@/lib/db/client";
 import { departments, holidays, staff, user } from "@/lib/db/schema";
 import type { IsoDate } from "@/lib/dates/iso";
 import { DomainError } from "@/lib/errors";
-import { monthDays } from "./month";
+
+export type Absence = {
+  start: IsoDate;
+  end: IsoDate;
+  workingDays: number;
+  /** Only for someone who may open the request itself. */
+  requestId: string | null;
+};
 
 /**
  * What the calendar may show. There is no field for a note or a reason anywhere in this
- * type, and the query below reads only `v_team_absences`, which has none either.
+ * type, and the absences come from `v_team_absences`, which has none either.
  */
 export type CalendarView = {
-  month: string;
   days: IsoDate[];
-  holidays: IsoDate[];
-  people: Array<{
-    id: string;
-    name: string;
-    department: string | null;
-    absences: Array<{ start: IsoDate; end: IsoDate }>;
-  }>;
+  holidays: Array<{ date: IsoDate; name: string }>;
+  /** People with leave in these days first, then everyone else, both by name. */
+  people: Array<{ id: string; name: string; department: string | null; absences: Absence[] }>;
+  away: number;
 };
 
 /** Who the viewer may see: everyone for HR; otherwise themself, their manager, their peers and their reports. */
@@ -44,50 +47,69 @@ async function peopleInScope(viewer: Viewer, departmentId?: string): Promise<str
   return rows.map((row) => row.id);
 }
 
+/** Lower case without accents, so "jose" finds "José". */
+const plain = (text: string) => text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+
 /**
- * Approved leave in a month for the people the viewer may see. `month` is `YYYY-MM`.
- * `departmentId` narrows HR's view; for others it is ignored, because their scope is
- * already their team.
+ * Approved leave on the given days for the people the viewer may see. `departmentId` narrows
+ * HR's view; for others it is ignored, because their scope is already their team.
  */
-export async function monthAbsences(viewer: Viewer, input: { month: string; departmentId?: string }): Promise<CalendarView> {
+export async function timeline(viewer: Viewer, input: { days: IsoDate[]; departmentId?: string; q?: string; awayOnly?: boolean }): Promise<CalendarView> {
   if (!policies.viewCalendar.check(viewer, viewer.role === "hr_admin" ? "company" : "team")) throw new DomainError("FORBIDDEN", "Not allowed");
-  const days = monthDays(input.month);
+  const { days } = input;
   const first = days[0]!;
   const last = days.at(-1)!;
   const ids = await peopleInScope(viewer, viewer.role === "hr_admin" ? input.departmentId : undefined);
+  const holidayRows = db()
+    .select({ date: holidays.date, name: holidays.name })
+    .from(holidays)
+    .where(and(sql`${holidays.date} >= ${first}::date`, sql`${holidays.date} <= ${last}::date`))
+    .orderBy(holidays.date);
+  if (ids.length === 0) return { days, holidays: (await holidayRows) as CalendarView["holidays"], people: [], away: 0 };
 
-  const [people, absences, holidayRows] = await Promise.all([
-    ids.length === 0
-      ? []
-      : db()
-          .select({ id: user.id, name: user.name, department: departments.name })
-          .from(user)
-          .innerJoin(staff, eq(staff.userId, user.id))
-          .leftJoin(departments, eq(departments.id, staff.departmentId))
-          .where(inArray(user.id, ids))
-          .orderBy(user.name, user.id),
-    ids.length === 0
-      ? { rows: [] as Array<Record<string, unknown>> }
-      : db().execute(sql`
-          SELECT employee_id, to_char(start_date, 'YYYY-MM-DD') AS start_date, to_char(end_date, 'YYYY-MM-DD') AS end_date
-          FROM v_team_absences
-          WHERE employee_id IN (${sql.join(ids.map((id) => sql`${id}`), sql`, `)})
-            AND start_date <= ${last}::date AND end_date >= ${first}::date
-          ORDER BY start_date
-        `),
-    db().select({ date: holidays.date }).from(holidays).where(and(sql`${holidays.date} >= ${first}::date`, sql`${holidays.date} <= ${last}::date`)),
+  const scope = sql.join(ids.map((id) => sql`${id}`), sql`, `);
+  const [people, absences, holidayList] = await Promise.all([
+    db()
+      .select({ id: user.id, name: user.name, department: departments.name, managerId: staff.managerId })
+      .from(user)
+      .innerJoin(staff, eq(staff.userId, user.id))
+      .leftJoin(departments, eq(departments.id, staff.departmentId))
+      .where(inArray(user.id, ids))
+      .orderBy(user.name, user.id),
+    db().execute(sql`
+      SELECT a.employee_id, to_char(a.start_date, 'YYYY-MM-DD') AS start_date, to_char(a.end_date, 'YYYY-MM-DD') AS end_date, a.working_days, r.id AS request_id
+      FROM v_team_absences a
+      JOIN leave_requests r ON r.employee_id = a.employee_id AND r.start_date = a.start_date AND r.end_date = a.end_date AND r.status = 'approved'
+      WHERE a.employee_id IN (${scope}) AND a.start_date <= ${last}::date AND a.end_date >= ${first}::date
+      ORDER BY a.start_date
+    `),
+    holidayRows,
   ]);
 
-  const byPerson = new Map<string, Array<{ start: IsoDate; end: IsoDate }>>();
+  const managers = new Map(people.map((person) => [person.id, person.managerId]));
+  const mayOpen = (personId: string) =>
+    policies.viewLeave.check(viewer, { relation: personId === viewer.userId ? "self" : managers.get(personId) === viewer.userId ? "direct_report" : "unrelated" });
+  const byPerson = new Map<string, Absence[]>();
   for (const row of absences.rows as Array<Record<string, unknown>>) {
-    const list = byPerson.get(String(row.employee_id)) ?? [];
-    list.push({ start: String(row.start_date) as IsoDate, end: String(row.end_date) as IsoDate });
-    byPerson.set(String(row.employee_id), list);
+    const personId = String(row.employee_id);
+    const list = byPerson.get(personId) ?? [];
+    list.push({
+      start: String(row.start_date) as IsoDate,
+      end: String(row.end_date) as IsoDate,
+      workingDays: Number(row.working_days),
+      requestId: mayOpen(personId) ? String(row.request_id) : null,
+    });
+    byPerson.set(personId, list);
   }
+  const wanted = plain(input.q?.trim() ?? "");
+  const rows = people
+    .filter((person) => !wanted || plain(person.name).includes(wanted))
+    .map((person) => ({ id: person.id, name: person.name, department: person.department, absences: byPerson.get(person.id) ?? [] }));
+  const away = rows.filter((person) => person.absences.length > 0);
   return {
-    month: input.month,
     days,
-    holidays: holidayRows.map((row) => row.date as IsoDate).sort(),
-    people: people.map((person) => ({ id: person.id, name: person.name, department: person.department, absences: byPerson.get(person.id) ?? [] })),
+    holidays: holidayList as CalendarView["holidays"],
+    people: input.awayOnly ? away : [...away, ...rows.filter((person) => person.absences.length === 0)],
+    away: away.length,
   };
 }

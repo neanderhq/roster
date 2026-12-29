@@ -160,11 +160,12 @@ test("the calendar shows approved leave and never a reason", async ({ browser })
     const context = await browser.newContext();
     const page = await context.newPage();
     await signIn(page, email);
-    const html = await (await page.goto("/calendar?month=2027-09"))!.text();
+    const html = await (await page.goto("/calendar?range=1w&from=2027-09-13"))!.text();
     expect(html, `${email} ${scope}`).not.toContain("SECRET-NOTE-123");
     expect(html).not.toMatch(/decision_note|"note"/);
     await expect(page.getByRole("heading", { level: 1, name: "Calendar" })).toBeVisible();
-    if (email !== "ana@roster.test") await expect(page.getByRole("img", { name: "Ben Carter: on leave 13–14 Sep" })).toBeVisible();
+    // A team-mate sees that Ben is away, but has no request to open.
+    await expect(page.getByRole(email === "ana@roster.test" ? "img" : "link", { name: "Ben Carter: on leave Mon 13 – Tue 14 Sep, 2 working days" })).toBeVisible();
     await context.close();
   }
   await miaContext.close();
@@ -173,19 +174,40 @@ test("the calendar shows approved leave and never a reason", async ({ browser })
 test("the calendar scopes each person's view", async ({ browser }) => {
   const eli = await (await browser.newContext()).newPage();
   await signIn(eli, "eli@roster.test");
-  await eli.goto("/calendar?month=2027-10");
-  await expect(eli.getByRole("img", { name: /Eli Cohen: on leave 4–7 Oct/ })).toBeVisible();
+  await eli.goto("/calendar?range=1w&from=2027-10-04");
+  const leave = { name: /^Eli Cohen: on leave Mon 4 – Thu 7 Oct/ };
+  await expect(eli.getByRole("link", leave)).toBeVisible();
   await expect(eli.getByRole("rowheader", { name: /Ben Carter/ })).toHaveCount(0);
 
   const hr = await (await browser.newContext()).newPage();
   await signIn(hr, "hugo@roster.test");
-  await hr.goto("/calendar?month=2027-10");
-  await expect(hr.getByRole("img", { name: /Eli Cohen: on leave 4–7 Oct/ })).toBeVisible();
+  await hr.goto("/calendar?range=1w&from=2027-10-04");
+  await expect(hr.getByRole("heading", { level: 2, name: "4 – 10 Oct 2027" })).toBeVisible();
   await expect(hr.getByLabel("Department")).toBeVisible();
-  await hr.getByRole("link", { name: "Next month" }).click();
-  await expect(hr).toHaveURL(/month=2027-11/);
+  // Everyone away comes before everyone else.
+  await expect(hr.getByRole("rowheader").first()).toContainText("Eli Cohen");
+  await hr.getByRole("link", leave).click();
+  const drawer = hr.getByRole("dialog", { name: "Eli Cohen's leave request" });
+  await expect(drawer).toContainText("Approved");
+  await hr.keyboard.press("Escape");
+  await expect(drawer).toBeHidden();
+  await expect(hr).not.toHaveURL(/request=/);
+
+  await hr.getByRole("link", { name: "Next week" }).click();
+  await expect(hr).toHaveURL(/from=2027-10-11/);
   await hr.getByRole("link", { name: "Today" }).click();
-  await expect(hr.getByRole("heading", { level: 2, name: "February 2027" })).toBeVisible();
+  await expect(hr.getByRole("heading", { level: 2, name: "1 – 7 Feb 2027" })).toBeVisible();
+
+  // The chosen range is kept for the next visit.
+  await hr.getByRole("link", { name: "2 weeks" }).click();
+  await expect(hr.getByRole("columnheader")).toHaveCount(15);
+  await hr.goto("/calendar");
+  await expect(hr.getByRole("heading", { level: 2, name: "1 – 14 Feb 2027" })).toBeVisible();
+
+  await hr.goto("/calendar?range=1w&from=2027-10-04");
+  await hr.getByRole("switch", { name: "Only people away" }).click();
+  await expect(hr).toHaveURL(/away=1/);
+  await expect(hr.getByRole("rowheader")).toHaveCount(1);
   await eli.context().close();
   await hr.context().close();
 });
@@ -201,20 +223,27 @@ test("the HR dashboard shows what needs attention, and the email page is quiet",
   await expect(page.getByLabel("Emails by status")).toContainText("Sent");
 });
 
+test("a phone opens the calendar with three days", async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, userAgent: "Mozilla/5.0 (iPhone; CPU iPhone OS 19_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148 Safari/604.1" });
+  const page = await context.newPage();
+  await signIn(page, "hugo@roster.test");
+  await page.goto("/calendar");
+  await expect(page.getByRole("columnheader")).toHaveCount(4);
+  await noOverflow(page);
+  await context.close();
+});
+
 test("the new pages pass axe and fit at 390 px", async ({ page }) => {
   await signIn(page, "hugo@roster.test");
-  for (const path of ["/admin/leave", "/calendar?month=2027-10", "/admin/audit", "/admin/email", "/admin/exports"]) {
+  for (const path of ["/admin/leave", "/calendar?range=2w&from=2027-10-04", "/admin/audit", "/admin/email", "/admin/exports"]) {
     await page.goto(path);
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     await noAxeViolations(page);
   }
   await page.setViewportSize({ width: 390, height: 844 });
-  for (const path of ["/admin/leave", "/calendar?month=2027-10", "/admin/audit", "/admin/email", "/admin/exports"]) {
+  for (const path of ["/admin/leave", "/calendar?range=2w&from=2027-10-04", "/admin/audit", "/admin/email", "/admin/exports"]) {
     await page.goto(path);
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     await noOverflow(page);
   }
-  // Narrow screens get a list per day instead of the grid.
-  await page.goto("/calendar?month=2027-10");
-  await expect(page.getByRole("region", { name: /Who is away in October 2027/ })).toContainText("Eli Cohen");
 });

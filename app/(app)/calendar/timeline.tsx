@@ -1,0 +1,123 @@
+"use client";
+
+import { useState, type CSSProperties } from "react";
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { TreePalm } from "lucide-react";
+import { InitialsAvatar } from "@/components/house/initials-avatar";
+import { Button } from "@/components/ui/button";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import type { Absence, CalendarView } from "@/features/calendar/queries";
+import { formatDay, formatLongRange } from "@/lib/dates/format";
+import { isWeekend, weekday, type IsoDate } from "@/lib/dates/iso";
+import "./timeline.css";
+
+/** Rows drawn at first. People who are away come first, so the answer is always among them. */
+const SHOWN = 100;
+
+/** People down the side, days across, one bar for each leave. */
+export function Timeline({ view, today, title }: { view: CalendarView; today: IsoDate; title: string }) {
+  const [all, setAll] = useState(false);
+  const holidays = new Map(view.holidays.map((holiday) => [holiday.date, holiday.name]));
+  const people = all ? view.people : view.people.slice(0, SHOWN);
+  const mark = (day: IsoDate, index: number) => ({
+    "data-weekend": isWeekend(day) || undefined,
+    "data-holiday": holidays.has(day) || undefined,
+    "data-today": day === today || undefined,
+    "data-week": (index > 0 && weekday(day) === 1) || undefined,
+  });
+
+  return (
+    <>
+      <div role="region" aria-label={`Leave from ${title}`} tabIndex={0} data-table-frame="" data-timeline="" style={{ "--days": view.days.length } as CSSProperties}>
+        <table>
+          <caption className="sr-only">Approved leave from {title}. One row for each person, one column for each day.</caption>
+          <thead>
+            <tr>
+              <th scope="col">Person</th>
+              {view.days.map((day, index) => (
+                <th scope="col" key={day} {...mark(day, index)} aria-current={day === today ? "date" : undefined}>
+                  <span aria-hidden="true">{formatDay(day).slice(0, 3)}</span>
+                  <span aria-hidden="true" data-number="">
+                    {Number(day.slice(8))}
+                    {index === 0 || day.endsWith("-01") ? ` ${formatDay(day).split(" ")[2]}` : ""}
+                  </span>
+                  <span className="sr-only">{formatDay(day)}{day === today ? ", today" : ""}</span>
+                  {holidays.has(day) ? <span data-holiday-name="" title={holidays.get(day)}>{holidays.get(day)}</span> : null}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {people.map((person) => (
+              <tr key={person.id}>
+                <th scope="row">
+                  <span className="flex min-w-0 items-center gap-3">
+                    <span className="max-sm:hidden"><InitialsAvatar id={person.id} name={person.name} size="small" /></span>
+                    <span className="min-w-0">
+                      <span className="block truncate" title={person.name}>{person.name}</span>
+                      {person.department ? <span className="block truncate text-xs leading-4 font-normal text-muted-foreground">{person.department}</span> : null}
+                    </span>
+                  </span>
+                </th>
+                {view.days.map((day, index) => {
+                  const absence = person.absences.find((item) => item.start <= day && item.end >= day);
+                  const starts = absence && (index === 0 || absence.start === day);
+                  return (
+                    <td key={day} {...mark(day, index)}>
+                      {starts ? <Bar name={person.name} absence={absence} span={view.days.filter((item) => item >= day && item <= absence.end).length} last={view.days.at(-1)!} first={day} /> : null}
+                      {absence && !starts ? <span className="sr-only">On leave</span> : null}
+                    </td>
+                  );
+                })}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {people.length < view.people.length ? (
+        <div className="flex items-center gap-3 pt-3 text-sm text-muted-foreground">
+          Showing {people.length} of {view.people.length} people
+          <Button type="button" variant="outline" onClick={() => setAll(true)}>Show all</Button>
+        </div>
+      ) : null}
+    </>
+  );
+}
+
+/** One leave across its days. An end outside the days shown stays open. */
+function Bar({ name, absence, span, first, last }: { name: string; absence: Absence; span: number; first: IsoDate; last: IsoDate }) {
+  const params = new URLSearchParams(useSearchParams().toString());
+  const dates = formatLongRange(absence.start, absence.end);
+  const days = `${absence.workingDays} working ${absence.workingDays === 1 ? "day" : "days"}`;
+  const look = {
+    "data-leave": "",
+    "data-before": absence.start < first || undefined,
+    "data-after": absence.end > last || undefined,
+    "aria-label": `${name}: on leave ${dates}, ${days}`,
+    style: { "--span": span } as CSSProperties,
+  };
+  const inside = (
+    <span aria-hidden="true">
+      <TreePalm />
+      <span data-words="">On leave</span>
+      <span data-until="">· until {formatDay(absence.end).slice(4)}</span>
+    </span>
+  );
+  if (absence.requestId) params.set("request", absence.requestId);
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        {absence.requestId ? (
+          <Link href={`/calendar?${params}`} scroll={false} prefetch={false} {...look}>{inside}</Link>
+        ) : (
+          <span role="img" tabIndex={0} {...look}>{inside}</span>
+        )}
+      </TooltipTrigger>
+      <TooltipContent sideOffset={4} className="text-left">
+        <span className="block font-medium">{name}</span>
+        {dates} · {days}
+      </TooltipContent>
+    </Tooltip>
+  );
+}

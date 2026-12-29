@@ -2,8 +2,9 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { setTestClock } from "../../../lib/clock";
 import { setEmailSender } from "../../../lib/email";
 import { FakeSender } from "../../../lib/email/fake-sender";
-import { monthAbsences } from "../../../features/calendar/queries";
-import { monthDays, shiftMonth } from "../../../features/calendar/month";
+import { timeline } from "../../../features/calendar/queries";
+import { eachDate, type IsoDate } from "../../../lib/dates/iso";
+import { monthOf } from "../../../lib/dates/format";
 import { seedCompany, seedUserId } from "../../../scripts/seed-synthetic";
 import { generateCompany } from "../../fixtures/company";
 import { setupAuthDatabase, state, viewerFor } from "../auth/helpers";
@@ -15,7 +16,11 @@ const mia = viewerFor("mia", "manager", "Mia Okafor");
 const ana = viewerFor("ana", "employee", "Ana Silva");
 const omar = viewerFor("omar", "employee", "Omar Farouk");
 const id = seedUserId;
-const names = (view: Awaited<ReturnType<typeof monthAbsences>>) => view.people.map((person) => person.name).sort();
+const monthAbsences = (viewer: Parameters<typeof timeline>[0], { month, ...rest }: { month: string; departmentId?: string; q?: string; awayOnly?: boolean }) => {
+  const { start, end } = monthOf(`${month}-01` as IsoDate);
+  return timeline(viewer, { days: [...eachDate(start, end)], ...rest });
+};
+const names = (view: Awaited<ReturnType<typeof timeline>>) => view.people.map((person) => person.name).sort();
 
 beforeAll(async () => {
   setEmailSender(new FakeSender());
@@ -29,22 +34,12 @@ afterAll(() => {
   setEmailSender(null);
 });
 
-describe("month helpers", () => {
-  it("lists the days of a month, including a leap February", () => {
-    expect(monthDays("2027-03")).toHaveLength(31);
-    expect(monthDays("2028-02")).toHaveLength(29);
-    expect(monthDays("2027-02")[0]).toBe("2027-02-01");
-    expect(shiftMonth("2027-01", -1)).toBe("2026-12");
-    expect(shiftMonth("2027-12", 1)).toBe("2028-01");
-  });
-});
-
 describe("who sees whom", () => {
   it("shows Ana her team and nobody else's", async () => {
     const view = await monthAbsences(ana, { month: "2027-03" });
     expect(names(view)).toEqual(["Ana Silva", "Ben Carter", "Dana Haile", "Mia Okafor"]);
     expect(names(view)).not.toContain("Omar Farouk");
-    expect(view.people.find((person) => person.name === "Ana Silva")!.absences).toEqual([{ start: "2027-03-01", end: "2027-03-05" }]);
+    expect(view.people.find((person) => person.name === "Ana Silva")!.absences).toMatchObject([{ start: "2027-03-01", end: "2027-03-05" }]);
   });
 
   it("shows Mia her reports and Omar his own team", async () => {
@@ -82,7 +77,7 @@ describe("what appears", () => {
     const july = await monthAbsences(mia, { month: "2027-07" });
     expect(july.people.find((person) => person.name === "Dana Haile")!.absences).toEqual([]); // cancelled
     const april = await monthAbsences(mia, { month: "2027-04" });
-    expect(april.people.find((person) => person.name === "Ben Carter")!.absences).toEqual([{ start: "2027-04-12", end: "2027-04-14" }]);
+    expect(april.people.find((person) => person.name === "Ben Carter")!.absences).toMatchObject([{ start: "2027-04-12", end: "2027-04-14" }]);
   });
 
   it("carries no note field and none of the seeded reasons, for every role", async () => {
@@ -96,6 +91,29 @@ describe("what appears", () => {
   it("marks company holidays in the month", async () => {
     const holiday = await state.database.client.query<{ date: string }>("SELECT to_char(date, 'YYYY-MM-DD') AS date FROM holidays WHERE date >= '2027-01-01' ORDER BY date LIMIT 1");
     const month = holiday.rows[0]!.date.slice(0, 7);
-    expect((await monthAbsences(ana, { month })).holidays).toContain(holiday.rows[0]!.date);
+    expect((await monthAbsences(ana, { month })).holidays.map((item) => item.date)).toContain(holiday.rows[0]!.date);
+  });
+});
+
+describe("the rows", () => {
+  it("puts people who are away first, then everyone else, both by name", async () => {
+    const view = await monthAbsences(hana, { month: "2027-03" });
+    const isAway = view.people.map((person) => person.absences.length > 0);
+    expect(isAway.lastIndexOf(true)).toBe(view.away - 1);
+    expect(isAway.indexOf(false)).toBe(view.away);
+    const only = await monthAbsences(hana, { month: "2027-03", awayOnly: true });
+    expect(only.people).toEqual(view.people.slice(0, view.away));
+  });
+
+  it("finds a name without its accents, and never someone outside the viewer's team", async () => {
+    expect(names(await monthAbsences(ana, { month: "2027-03", q: "bén" }))).toEqual(["Ben Carter"]);
+    expect(names(await monthAbsences(ana, { month: "2027-03", q: "omar" }))).toEqual([]);
+  });
+
+  it("carries a request to open only for someone who may see it", async () => {
+    const anas = async (viewer: Parameters<typeof timeline>[0]) => (await monthAbsences(viewer, { month: "2027-03" })).people.find((person) => person.name === "Ana Silva")!.absences;
+    for (const viewer of [ana, mia, hana]) expect((await anas(viewer))[0]!.requestId).toMatch(/^[0-9a-f-]{36}$/);
+    const ben = viewerFor("ben", "employee", "Ben Carter");
+    expect(await anas(ben)).toMatchObject([{ start: "2027-03-01", end: "2027-03-05", requestId: null }]);
   });
 });

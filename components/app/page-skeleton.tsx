@@ -4,13 +4,13 @@ import { usePathname } from "next/navigation";
 import { Rows } from "@/components/app/rows-skeleton";
 import { PageSkeleton as Loader, Shimmer } from "@/components/house/motion";
 
-type Shape = "home" | "list" | "form" | "record";
+type Shape = "home" | "timeline" | "list" | "form" | "record";
 /** Titles that are known before the page answers. They match each page's own heading. */
 const PAGES: Record<string, { title?: string; shape: Shape; tools?: boolean }> = {
   "/": { shape: "home" },
   "/account": { title: "Your account", shape: "form" },
   "/leave": { title: "My leave", shape: "list", tools: true },
-  "/calendar": { title: "Calendar", shape: "list", tools: true },
+  "/calendar": { title: "Calendar", shape: "timeline", tools: true },
   "/directory": { title: "Directory", shape: "list", tools: true },
   "/approvals": { title: "Approvals", shape: "list", tools: true },
   "/admin/staff": { title: "Staff", shape: "list", tools: true },
@@ -70,6 +70,22 @@ export function PageSkeleton({ path }: { path?: string }) {
             </div>
           </div>
           <Lines count={4} />
+        </div>
+      ) : null}
+      {shape === "timeline" ? (
+        <div data-table-frame="" className="overflow-clip">
+          {Array.from({ length: 9 }, (_, row) => (
+            <div key={row} className="grid grid-cols-[7.5rem_repeat(3,minmax(0,1fr))] border-t border-(--edge) first:border-t-0 sm:grid-cols-[14rem_repeat(7,minmax(0,1fr))]">
+              <div className="flex h-12 items-center px-4 sm:px-6">
+                <Shimmer className="h-4 w-28 max-w-full rounded" />
+              </div>
+              {Array.from({ length: 7 }, (_, day) => (
+                <div key={day} className="flex items-center justify-center border-l border-(--edge) max-sm:nth-[n+5]:hidden">
+                  {row === 0 ? <Shimmer className="h-4 w-8 rounded" /> : null}
+                </div>
+              ))}
+            </div>
+          ))}
         </div>
       ) : null}
       {shape === "list" ? <Rows /> : null}

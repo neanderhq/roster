@@ -169,7 +169,7 @@ test("the calendar payload never carries a note, for any role", async ({ browser
   try {
     for (const persona of ["ana", "mia", "hana"] as const) {
       const page = await pageAs(browser, persona);
-      const response = await page.request.get("/calendar?month=2027-03");
+      const response = await page.request.get("/calendar?range=1w&from=2027-03-01");
       const body = await response.text();
       expect(response.status()).toBe(200);
       expect(body, persona).toContain("Ana Silva");

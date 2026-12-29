@@ -84,9 +84,9 @@ export function useView(): View {
 }
 
 /** What the tabs and filters above it change. Another tab shows its shape at once; a narrower list dims if it takes a moment. */
-export function Results({ className, children }: { className?: string; children: ReactNode }) {
+export function Results({ className, keep = false, children }: { className?: string; /** Another tab is the same picture, moved: keep it in place instead of showing a shape. */ keep?: boolean; children: ReactNode }) {
   const { target } = useView();
-  if (target?.kind === "tab") return <RowsSkeleton />;
+  if (target?.kind === "tab" && !keep) return <RowsSkeleton />;
   return (
     <div aria-busy={target ? true : undefined} className={cn("transition-opacity duration-150", target && "opacity-50 delay-150", className)}>
       {children}

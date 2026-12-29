@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { useRouter } from "next/navigation";
 import { Sheet, SheetBody, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 
 /** The number of days left. Pressing it shows how it is worked out. */
@@ -26,22 +25,5 @@ export function DaysLeft({ year, available, children }: { year: number; availabl
         </SheetContent>
       </Sheet>
     </>
-  );
-}
-
-/** One request over the dashboard. Its address is `/?request=…`, so Back closes it and a link opens it. */
-export function RequestDrawer({ title, description, children }: { title: string; description: ReactNode; children: ReactNode }) {
-  const router = useRouter();
-  const [open, setOpen] = useState(true);
-  return (
-    <Sheet open={open} onOpenChange={setOpen}>
-      <SheetContent onCloseAutoFocus={() => router.push("/", { scroll: false })}>
-        <SheetHeader>
-          <SheetTitle>{title}</SheetTitle>
-          <SheetDescription>{description}</SheetDescription>
-        </SheetHeader>
-        <SheetBody className="flex flex-col gap-6">{children}</SheetBody>
-      </SheetContent>
-    </Sheet>
   );
 }
