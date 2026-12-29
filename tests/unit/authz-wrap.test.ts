@@ -5,6 +5,8 @@ import { policies } from "@/lib/authz/policies";
 import type { Viewer } from "@/lib/authz/viewer";
 
 let current: Viewer;
+const revalidatePath = vi.hoisted(() => vi.fn());
+vi.mock("next/cache", () => ({ revalidatePath }));
 vi.mock("@/lib/authz/viewer", () => ({ requireUser: async () => current }));
 
 const { authorizedAction, authorizedRoute } = await import("@/lib/authz/wrap");
@@ -22,6 +24,17 @@ describe("authorizedAction", () => {
     const handler = vi.fn(async (_v: Viewer, input: { name: string }) => input.name.toUpperCase());
     const action = authorizedAction(policies.manageStaff, schema, handler);
     expect(await action({ name: "ana" })).toEqual({ ok: true, data: "ANA" });
+  });
+
+  it("drops every kept page after a change, and only then", async () => {
+    revalidatePath.mockClear();
+    await authorizedAction(policies.manageStaff, schema, async () => null, { reads: true })({ name: "ana" });
+    await authorizedAction(policies.manageStaff, schema, async () => {
+      throw new DomainError("STALE", "Changed");
+    })({ name: "ana" });
+    expect(revalidatePath).not.toHaveBeenCalled();
+    await authorizedAction(policies.manageStaff, schema, async () => null)({ name: "ana" });
+    expect(revalidatePath).toHaveBeenCalledExactlyOnceWith("/", "layout");
   });
 
   it("answers NOT_FOUND, without running the handler, for a viewer the policy refuses", async () => {

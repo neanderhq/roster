@@ -18,9 +18,9 @@ export const deleteHolidayAction = authorizedAction(policies.manageLeaveSettings
   return null;
 });
 
-export const previewHolidaysAction = authorizedAction(policies.manageLeaveSettings, bulkHolidaysSchema, (viewer, input) =>
-  previewHolidaysBulk(viewer, input),
-);
+export const previewHolidaysAction = authorizedAction(policies.manageLeaveSettings, bulkHolidaysSchema, (viewer, input) => previewHolidaysBulk(viewer, input), {
+  reads: true,
+});
 
 export const addHolidaysBulkAction = authorizedAction(policies.manageLeaveSettings, importHolidaysSchema, (viewer, input) =>
   addHolidaysBulk(viewer, input),

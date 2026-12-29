@@ -52,6 +52,7 @@ function Row({ department }: { department: Department }) {
               : `${department.name} will be removed. This cannot be undone.`
           }
           confirmLabel="Delete department"
+              pendingLabel="Deleting…"
           onConfirm={async () => {
             report(await reach(deleteDepartmentAction({ id: department.id })), { success: "Deleted", onSuccess: () => router.refresh() });
           }}

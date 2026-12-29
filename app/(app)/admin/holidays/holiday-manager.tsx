@@ -103,6 +103,7 @@ export function HolidayManager({ year, years, currentYear, holidays }: { year: n
         title={`Delete ${shown?.name ?? "holiday"}?`}
         description="Leave requests on this day are counted again, and can use one day more."
         confirmLabel="Delete holiday"
+              pendingLabel="Deleting…"
         onConfirm={async () => {
           if (deleting) report(await reach(deleteHolidayAction({ id: deleting.id })), { success: "Holiday deleted", onSuccess: () => router.refresh() });
         }}

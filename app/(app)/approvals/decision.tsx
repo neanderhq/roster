@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { ConflictNotice, conflictMessage } from "@/components/app/conflict-notice";
 import { formatRange } from "@/components/balance-breakdown";
+import { PendingLabel } from "@/components/house/motion";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
@@ -109,13 +110,13 @@ export function useDecision(row: Decidable, approveVariant: "default" | "outline
               Cancel
             </Button>
             <Button variant="destructive" onClick={reject} disabled={busy}>
-              Reject request
+              <PendingLabel busy={busy} label="Reject request" pending="Rejecting…" />
             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
       <Button variant={approveVariant} onClick={approve} disabled={busy} aria-label={`Approve ${row.employeeName}'s leave`}>
-        Approve
+        <PendingLabel busy={busy && !rejecting} label="Approve" pending="Approving…" />
       </Button>
     </>
   );

@@ -135,6 +135,7 @@ export function ImportClient() {
                     title="Cancel this import?"
                     description="The stored preview will be discarded."
                     confirmLabel="Cancel import"
+            pendingLabel="Discarding…"
                     onConfirm={async () => {
                       const result = await reach(cancelImportAction({ batchId: preview.batchId }));
                       if (result.ok) {
@@ -150,6 +151,7 @@ export function ImportClient() {
                     title="Apply this import?"
                     description={`${preview.counts.create} ${preview.counts.create === 1 ? "person" : "people"} will be added, ${preview.counts.update} will be updated and ${preview.counts.unchanged} will stay unchanged.`}
                     confirmLabel="Apply import"
+            pendingLabel="Importing…"
                     destructive={false}
                     onConfirm={async () => {
                       setApplying(true);

@@ -182,6 +182,8 @@ function Sidebar({ rail = false, drawer = false, toggle, close, ...shell }: Shel
                   <DropdownMenu.Separator />
                   {account.page && <DropdownMenu.Item asChild><Link href={account.page.href} data-ui="account-page" onClick={follow(account.page.href, go)}><CircleUserRound aria-hidden="true" /><span>{account.page.label}</span></Link></DropdownMenu.Item>}
                   <ThemeItem />
+                  <DropdownMenu.Separator />
+                  <DropdownMenu.Item data-ui="sign-out" disabled={account.signingOut} onSelect={() => { close?.(); account.signOut() }}><LogOut aria-hidden="true" /><span>Sign out</span></DropdownMenu.Item>
                 </DropdownMenu.Content>
               </DropdownMenu.Portal>
             </DropdownMenu.Root>

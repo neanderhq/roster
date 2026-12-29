@@ -3,6 +3,7 @@
 import { reach } from "@/lib/reach";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { PendingLabel } from "@/components/house/motion";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Panel, PanelBody } from "@/components/app/panel";
@@ -56,6 +57,7 @@ export function AccessPanel({
               title={`Reactivate ${name}?`}
               description={`${name} can sign in again if they have a password; otherwise they get a new invitation.`}
               confirmLabel="Reactivate"
+              pendingLabel="Reactivating…"
               onConfirm={async () => {
                 const result = await reach(reactivateStaffAction({ userId, version }));
                 report(result, { success: `${name} reactivated`, onSuccess: () => router.refresh() });
@@ -131,7 +133,7 @@ export function AccessPanel({
                     if (!result.ok && result.code !== "INVALID") setError(result.message);
                   }}
                 >
-                  Deactivate {name}
+                  <PendingLabel busy={busy} label={`Deactivate ${name}`} pending="Deactivating…" />
                 </Button>
               </DialogFooter>
             </DialogContent>

@@ -29,6 +29,8 @@ import { approveSchema, cancelSchema, rejectSchema, withdrawSchema } from "./sch
 type Spec = {
   requestId: string;
   version: number;
+  /** The dates the caller saw. When they still hold, an older version number is no reason to refuse. */
+  dates?: { start: string; end: string };
   from: LeaveStatus;
   to: LeaveStatus;
   auditAction: string;
@@ -65,11 +67,12 @@ async function transition(viewer: Viewer, spec: Spec): Promise<LeaveSummary> {
       if (!spec.allowed({ ...first, status: spec.from }, { approver, today })) throw new DomainError("NOT_FOUND", "Not found");
       spec.check?.(first, { today });
 
+      const version = spec.dates?.start === first.startDate && spec.dates.end === first.endDate ? first.version : spec.version;
       await lockEntitlement(tx, first.employeeId, first.leaveYear);
       const [row] = await tx
         .update(leaveRequests)
         .set({ ...spec.set, status: spec.to, version: sql`${leaveRequests.version} + 1`, updatedAt: nowIso() } as never)
-        .where(and(eq(leaveRequests.id, spec.requestId), eq(leaveRequests.status, spec.from), eq(leaveRequests.version, spec.version)))
+        .where(and(eq(leaveRequests.id, spec.requestId), eq(leaveRequests.status, spec.from), eq(leaveRequests.version, version)))
         .returning();
 
       if (!row) {
@@ -141,6 +144,7 @@ export async function withdrawLeave(viewer: Viewer, rawInput: unknown): Promise<
   return transition(viewer, {
     requestId: parsed.data.requestId,
     version: parsed.data.version,
+    dates: parsed.data.dates,
     from: "pending",
     to: "withdrawn",
     auditAction: "leave.withdrawn",

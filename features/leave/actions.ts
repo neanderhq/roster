@@ -10,7 +10,7 @@ export const submitLeaveAction = authorizedAction(policies.submitOwnLeave, submi
 
 export const editLeaveAction = authorizedAction(policies.submitOwnLeave, editLeaveSchema, (viewer, input) => editLeave(viewer, input));
 
-export const previewLeaveAction = authorizedAction(policies.submitOwnLeave, previewLeaveSchema, (viewer, input) => previewLeave(viewer, input));
+export const previewLeaveAction = authorizedAction(policies.submitOwnLeave, previewLeaveSchema, (viewer, input) => previewLeave(viewer, input), { reads: true });
 
 export const recordLeaveAction = authorizedAction(
   policies.recordLeaveFor,

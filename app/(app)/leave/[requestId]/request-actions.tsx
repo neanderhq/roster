@@ -13,6 +13,7 @@ import { cancelAction, withdrawAction } from "@/features/approvals/actions";
 export function RequestActions({
   requestId,
   version,
+  dates,
   datesLabel,
   canEdit,
   canWithdraw,
@@ -20,6 +21,7 @@ export function RequestActions({
 }: {
   requestId: string;
   version: number;
+  dates: { start: string; end: string };
   datesLabel: string;
   canEdit: boolean;
   canWithdraw: boolean;
@@ -29,7 +31,7 @@ export function RequestActions({
   const [conflict, setConflict] = useState<string | null>(null);
 
   async function run(action: typeof withdrawAction, done: string) {
-    const result = await reach(action({ requestId, version }));
+    const result = await reach(action({ requestId, version, dates }));
     if (result.ok) {
       toast.success(done);
       router.refresh();
@@ -53,6 +55,7 @@ export function RequestActions({
             title="Withdraw this request?"
             description={`Your request for ${datesLabel} will be withdrawn and its days returned to your balance.`}
             confirmLabel="Withdraw request"
+            pendingLabel="Withdrawing…"
             onConfirm={() => run(withdrawAction, "Request withdrawn")}
           />
         ) : null}
@@ -62,6 +65,7 @@ export function RequestActions({
             title="Cancel this approved leave?"
             description={`Your approved leave for ${datesLabel} will be cancelled and its days returned to your balance.`}
             confirmLabel="Cancel leave"
+            pendingLabel="Cancelling…"
             onConfirm={() => run(cancelAction, "Leave cancelled")}
           />
         ) : null}

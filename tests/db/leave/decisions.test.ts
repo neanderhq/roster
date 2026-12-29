@@ -7,7 +7,7 @@ import { DomainError, type ErrorCode } from "../../../lib/errors";
 import { approvalQueue } from "../../../features/approvals/queries";
 import { approveLeave, cancelLeave, rejectLeave, withdrawLeave } from "../../../features/approvals/service";
 import { addHoliday, deleteHoliday } from "../../../features/holidays/service";
-import { recordLeaveForEmployee, submitLeave } from "../../../features/leave/service";
+import { editLeave, recordLeaveForEmployee, submitLeave } from "../../../features/leave/service";
 import { seedUserId, setupAuthDatabase, state, viewerFor } from "../auth/helpers";
 
 setupAuthDatabase("roster_leave_decisions");
@@ -115,6 +115,16 @@ describe("withdrawing and cancelling", () => {
     expect(await withdrawLeave(dana, { requestId: request.id, version: request.version })).toMatchObject({ status: "withdrawn", replay: false });
     expect(await withdrawLeave(dana, { requestId: request.id, version: request.version })).toMatchObject({ status: "withdrawn", replay: true });
     expect(await events(request.id)).toHaveLength(2);
+  });
+
+  it("withdraws over an older version when the dates are the ones the person saw", async () => {
+    const request = await submit(dana, "2027-08-16", "2027-08-17");
+    const edited = await editLeave(dana, { requestId: request.id, version: request.version, startDate: "2027-08-16", endDate: "2027-08-17", note: "New note" });
+    expect(edited.version).toBeGreaterThan(request.version);
+    expect(await codeOf(withdrawLeave(dana, { requestId: request.id, version: request.version }))).toBe("STALE");
+    const moved = { requestId: request.id, version: request.version, dates: { start: "2027-08-16", end: "2027-08-18" } };
+    expect(await codeOf(withdrawLeave(dana, moved))).toBe("STALE");
+    expect(await withdrawLeave(dana, { ...moved, dates: { start: "2027-08-16", end: "2027-08-17" } })).toMatchObject({ status: "withdrawn", replay: false });
   });
 
   it("gives the days back when Dana cancels approved leave before it starts (20 available)", async () => {

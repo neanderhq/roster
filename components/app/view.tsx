@@ -4,6 +4,7 @@ import { createContext, startTransition, use, useEffect, useMemo, useOptimistic,
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { PrefetchKind } from "next/dist/client/components/router-reducer/router-reducer-types";
 import { RowsSkeleton } from "@/components/app/rows-skeleton";
+import { lastChange } from "@/lib/reach";
 import { cn } from "@/lib/utils";
 
 /*
@@ -123,7 +124,7 @@ export function KeepWarm() {
         onInvalidate: () => setTimeout(() => pages.has(href) && keep(href), 500),
       });
     const timer = setTimeout(() => {
-      if (before !== undefined && Date.now() - before > FRESH_MS) startTransition(() => router.refresh());
+      if (before !== undefined && (before < lastChange() || Date.now() - before > FRESH_MS)) startTransition(() => router.refresh());
       keep(here);
     }, 300);
     return () => clearTimeout(timer);

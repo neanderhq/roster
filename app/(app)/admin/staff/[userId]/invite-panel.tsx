@@ -32,6 +32,7 @@ export function InvitePanel({ userId, name, expires }: { userId: string; name: s
               title={`Revoke ${name}'s invitation?`}
               description={`The link they were sent stops working. ${name} cannot sign in until you invite them again.`}
               confirmLabel="Revoke invitation"
+              pendingLabel="Revoking…"
               onConfirm={async () => {
                 report(await reach(revokeInviteAction({ userId })), { success: "Invitation revoked", onSuccess: () => router.refresh() });
               }}

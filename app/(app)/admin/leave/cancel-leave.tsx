@@ -3,6 +3,7 @@
 import { reach } from "@/lib/reach";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { PendingLabel } from "@/components/house/motion";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
@@ -77,7 +78,7 @@ export function CancelLeave({ requestId, version, person, dates }: { requestId: 
             Keep leave
           </Button>
           <Button variant="destructive" onClick={submit} disabled={busy}>
-            Cancel leave
+            <PendingLabel busy={busy} label="Cancel leave" pending="Cancelling…" />
           </Button>
         </DialogFooter>
       </DialogContent>

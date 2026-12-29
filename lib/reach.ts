@@ -1,11 +1,17 @@
 import type { Result } from "./errors";
 
+let changed = 0;
+/** When something was last saved here. A page seen before that is out of date. */
+export const lastChange = () => changed;
+
 const NO_ANSWER = "No answer from the server. Check your connection and try again.";
 
 /** A lost connection rejects the call instead of answering it. Turn that into a failure the form can show. */
 export async function reach<T>(call: Promise<Result<T>>): Promise<Result<T>> {
   try {
-    return await call;
+    const result = await call;
+    if (result.ok) changed = Date.now();
+    return result;
   } catch (error) {
     // Redirects and missing pages also arrive as errors; Next.js handles those itself.
     if (typeof error === "object" && error !== null && "digest" in error && String(error.digest).startsWith("NEXT_")) throw error;

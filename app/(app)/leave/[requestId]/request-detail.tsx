@@ -81,6 +81,7 @@ export function requestButtons(detail: LeaveDetail, viewerId: string, today: str
     <RequestActions
       requestId={detail.id}
       version={detail.version}
+      dates={{ start: detail.startDate, end: detail.endDate }}
       datesLabel={formatLongRange(detail.startDate, detail.endDate)}
       canEdit
       canWithdraw={detail.status === "pending"}

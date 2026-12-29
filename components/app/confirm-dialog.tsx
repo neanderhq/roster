@@ -11,6 +11,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
+import { PendingLabel } from "@/components/house/motion";
 import { Button } from "@/components/ui/button";
 
 /** Destructive actions confirm here, naming the person and the consequence. */
@@ -22,6 +23,7 @@ export function ConfirmDialog({
   title,
   description,
   confirmLabel,
+  pendingLabel,
   destructive = true,
   onConfirm,
 }: {
@@ -33,6 +35,8 @@ export function ConfirmDialog({
   title: string;
   description: ReactNode;
   confirmLabel: string;
+  /** Shown while the server works, such as "Deleting…". */
+  pendingLabel: string;
   destructive?: boolean;
   onConfirm: () => void | Promise<void>;
 }) {
@@ -63,7 +67,7 @@ export function ConfirmDialog({
               }
             }}
           >
-            {confirmLabel}
+            <PendingLabel busy={busy} label={confirmLabel} pending={pendingLabel} />
           </Button>
         </AlertDialogFooter>
       </AlertDialogContent>
