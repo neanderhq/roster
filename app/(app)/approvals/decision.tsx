@@ -18,7 +18,7 @@ const plural = (count: number, word: string) => `${count} ${word}${count === 1 ?
 export type Decidable = Pick<QueueRow, "id" | "version" | "employeeName" | "startDate" | "endDate" | "workingDays">;
 
 /** Approve and Reject for one request, the same in the approvals list and on the request's own page. */
-export function useDecision(row: Decidable) {
+export function useDecision(row: Decidable, approveVariant: "default" | "outline" = "default") {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [conflict, setConflict] = useState<string | null>(null);
@@ -114,7 +114,7 @@ export function useDecision(row: Decidable) {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-      <Button onClick={approve} disabled={busy} aria-label={`Approve ${row.employeeName}'s leave`}>
+      <Button variant={approveVariant} onClick={approve} disabled={busy} aria-label={`Approve ${row.employeeName}'s leave`}>
         Approve
       </Button>
     </>

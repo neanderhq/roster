@@ -65,7 +65,7 @@ test("Eli submits, edits and withdraws a request", async ({ page }) => {
 
 test("the dashboard and the list show seeded leave", async ({ page }) => {
   await signIn(page, "eli@roster.test");
-  await expect(page.getByRole("heading", { name: "Available" }).or(page.getByText("Available").first())).toBeVisible();
+  await expect(page.getByRole("region", { name: "Your leave" }).getByRole("button", { name: /days? left in 2027/ })).toBeVisible();
   await page.goto("/leave?tab=approved");
   await expect(page.getByRole("table")).toContainText("Oct");
   await page.getByRole("link", { name: /Oct/ }).first().click();

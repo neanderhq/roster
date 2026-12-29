@@ -51,7 +51,7 @@ test("Ana, Mia and Hana each see only their own navigation and data", async ({ b
   await ana.goto("/");
   const figures = await balance("ana");
   expect(figures).toEqual({ available: 18, pending: 0, used: 4 });
-  await expect(ana.getByText("Available").first()).toBeVisible();
+  await expect(ana.getByRole("button", { name: /^18 days left in 2027/ })).toBeVisible();
   await ana.goto("/leave?tab=approved");
   await expect(ana.getByRole("table")).toContainText("Mar");
   await expect(ana.locator("main")).not.toContainText("Ben Carter");

@@ -53,6 +53,32 @@ test("a manager can decide on the page the email links to", async ({ browser }) 
   await expect(mia.getByRole("button", { name: /Approve/ })).toHaveCount(0);
 });
 
+test("the dashboard shows the waiting request, opens it in a drawer and decides it", async ({ browser }) => {
+  const ben = await newPage(browser, "ben@roster.test");
+  await ben.goto("/leave/new");
+  await pickDate(ben, "Start date", "2027-10-28");
+  await ben.getByRole("button", { name: "Submit request" }).click();
+  await expect(ben).toHaveURL(/\/leave\/[0-9a-f-]{36}$/);
+  const id = ben.url().split("/").pop()!;
+  // Someone without anyone to approve for is not shown an empty list of approvals.
+  await ben.goto("/");
+  await expect(ben.getByRole("heading", { name: "Your leave" })).toBeVisible();
+  await expect(ben.getByRole("heading", { name: "Needs you" })).toHaveCount(0);
+  await expect(ben.getByText("You're all caught up")).toHaveCount(0);
+
+  const mia = await newPage(browser, "mia@roster.test");
+  await mia.goto(`/?request=${id}`);
+  const drawer = mia.getByRole("dialog", { name: "Ben Carter's leave request" });
+  await expect(drawer).toContainText("Pending");
+  await drawer.getByRole("button", { name: "Approve Ben Carter's leave" }).click();
+  await expect(drawer).toContainText("Approved");
+  await expect(drawer.getByRole("button", { name: /^Approve/ })).toHaveCount(0);
+  await mia.keyboard.press("Escape");
+  await expect(drawer).toBeHidden();
+  await expect(mia).toHaveURL(/\/$/);
+  await expect(mia.locator(`main a[href="/?request=${id}"]`)).toHaveCount(0);
+});
+
 test("a lost connection is reported and the request can be sent again", async ({ browser }) => {
   const ben = await newPage(browser, "ben@roster.test");
   await ben.goto("/leave/new");

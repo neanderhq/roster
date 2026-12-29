@@ -80,9 +80,8 @@ async function capture(browser, origin) {
     images.set(name, png);
   }
 
-  const balance = page.getByRole('region', { name: 'My leave' });
-  await expect(balance.getByText('Available', { exact: true })).toBeVisible();
-  await expect(balance.getByText('days left in 2027')).toBeVisible();
+  const balance = page.getByRole('region', { name: 'Your leave' });
+  await expect(balance.getByRole('button', { name: /days? left in 2027/ })).toBeVisible();
   await screenshot('cover.png', 'Hello, Hana');
 
   const directory = await page.goto(origin + '/directory');

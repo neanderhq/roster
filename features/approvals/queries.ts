@@ -59,7 +59,7 @@ export async function approvalCount(viewer: Viewer, scope: QueueScope = "mine"):
  */
 export async function approvalQueue(
   viewer: Viewer,
-  { page = 1, scope = "mine" }: { page?: number; scope?: QueueScope } = {},
+  { page = 1, scope = "mine", limit = PAGE_SIZE }: { page?: number; scope?: QueueScope; limit?: number } = {},
 ): Promise<{ rows: QueueRow[]; total: number; page: number; pageSize: number }> {
   const where = and(eq(leaveRequests.status, "pending"), visibleTo(viewer, scope));
 
@@ -89,8 +89,8 @@ export async function approvalQueue(
     .innerJoin(user, eq(user.id, leaveRequests.employeeId))
     .where(where)
     .orderBy(asc(leaveRequests.createdAt), asc(leaveRequests.id))
-    .limit(PAGE_SIZE)
-    .offset((Math.max(page, 1) - 1) * PAGE_SIZE);
+    .limit(limit)
+    .offset((Math.max(page, 1) - 1) * limit);
 
   const rows: QueueRow[] = [];
   for (const row of base) {
@@ -124,7 +124,7 @@ export async function approvalQueue(
       submittedAt: row.createdAt,
     });
   }
-  return { rows, total, page, pageSize: PAGE_SIZE };
+  return { rows, total, page, pageSize: limit };
 }
 
 const MISSING = { employeeId: "", status: "", startDate: "" } as const;

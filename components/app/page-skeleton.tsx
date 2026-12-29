@@ -4,10 +4,10 @@ import { usePathname } from "next/navigation";
 import { Rows } from "@/components/app/rows-skeleton";
 import { PageSkeleton as Loader, Shimmer } from "@/components/house/motion";
 
-type Shape = "cards" | "list" | "form" | "record";
+type Shape = "home" | "list" | "form" | "record";
 /** Titles that are known before the page answers. They match each page's own heading. */
 const PAGES: Record<string, { title?: string; shape: Shape; tools?: boolean }> = {
-  "/": { shape: "cards" },
+  "/": { shape: "home" },
   "/account": { title: "Your account", shape: "form" },
   "/leave": { title: "My leave", shape: "list", tools: true },
   "/calendar": { title: "Calendar", shape: "list", tools: true },
@@ -25,6 +25,21 @@ const PAGES: Record<string, { title?: string; shape: Shape; tools?: boolean }> =
   "/admin/audit": { title: "Audit log", shape: "list", tools: true },
 };
 
+/** A heading with a few people or requests under it, without a box. */
+function Lines({ count }: { count: number }) {
+  return (
+    <div className="min-w-0">
+      <Shimmer className="h-5 w-28 rounded" />
+      {Array.from({ length: count }, (_, index) => (
+        <div key={index} className="mt-4 flex items-center gap-3">
+          <Shimmer className="size-8 rounded-full" />
+          <Shimmer className="h-4 w-48 max-w-2/3 rounded" />
+        </div>
+      ))}
+    </div>
+  );
+}
+
 /** The loading state of every signed-in page: its title and the shape of what is coming. */
 export function PageSkeleton({ path }: { path?: string }) {
   const address = usePathname();
@@ -35,7 +50,7 @@ export function PageSkeleton({ path }: { path?: string }) {
       <div data-page-heading="">
         <div>
           {title ? <p className="text-2xl leading-8 font-semibold tracking-[-.025em]">{title}</p> : <Shimmer className="h-8 w-48 rounded-lg" />}
-          <Shimmer className="mt-1 h-5 w-72 max-w-full rounded-lg" />
+          {shape === "home" ? null : <Shimmer className="mt-1 h-5 w-72 max-w-full rounded-lg" />}
         </div>
       </div>
       {tools ? (
@@ -44,17 +59,17 @@ export function PageSkeleton({ path }: { path?: string }) {
           <Shimmer className="h-9 w-36 rounded-lg" />
         </div>
       ) : null}
-      {shape === "cards" ? (
-        <div className="flex flex-col gap-6">
-          <div className="grid gap-4 sm:grid-cols-3">
-            <Shimmer className="h-30 rounded-[14px]" />
-            <Shimmer className="h-30 rounded-[14px]" />
-            <Shimmer className="h-30 rounded-[14px]" />
+      {shape === "home" ? (
+        <div className="grid gap-x-12 gap-y-10 lg:grid-cols-[minmax(0,1fr)_18rem]">
+          <div className="flex min-w-0 flex-col gap-10">
+            <Lines count={3} />
+            <div>
+              <Shimmer className="h-5 w-24 rounded" />
+              <Shimmer className="mt-3 h-10 w-64 max-w-full rounded-lg" />
+              <Shimmer className="mt-4 h-4 w-80 max-w-full rounded" />
+            </div>
           </div>
-          <div className="grid gap-6 lg:grid-cols-2">
-            <Rows count={4} />
-            <Rows count={4} />
-          </div>
+          <Lines count={4} />
         </div>
       ) : null}
       {shape === "list" ? <Rows /> : null}
