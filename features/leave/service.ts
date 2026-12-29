@@ -5,7 +5,7 @@ import { writeAudit } from "@/lib/audit";
 import type { Viewer } from "@/lib/authz/viewer";
 import { db } from "@/lib/db/client";
 import { getPostgresCode } from "@/lib/db/pg-error";
-import { companyDefault } from "@/features/settings/queries";
+import { personDefault } from "@/features/settings/queries";
 import { lockEntitlement, withTransaction } from "@/lib/db/tx";
 import { leaveRequests, staff } from "@/lib/db/schema";
 import type { IsoDate } from "@/lib/dates/iso";
@@ -273,5 +273,5 @@ export async function previewLeave(viewer: Viewer, rawInput: unknown): Promise<L
 async function peekAvailable(staffId: string, year: number): Promise<number> {
   const row = (await db().execute(sql`SELECT available FROM v_balance_summary WHERE staff_id = ${staffId} AND year = ${year}`)).rows[0] as { available: number } | undefined;
   if (row) return Number(row.available);
-  return companyDefault(year);
+  return personDefault(staffId, year);
 }

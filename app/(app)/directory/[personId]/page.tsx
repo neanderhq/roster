@@ -7,11 +7,12 @@ import { InitialsAvatar } from "@/components/house/initials-avatar";
 import { Button } from "@/components/ui/button";
 import { PersonStatusBadge } from "@/components/app/person-status-badge";
 import { loadDirectoryProfile } from "@/features/directory/queries";
-import { formatWeekdays } from "@/lib/dates/format";
+import { formatDate, formatWeekdays } from "@/lib/dates/format";
 import { authorizePage } from "@/lib/authz/page";
 import { policies } from "@/lib/authz/policies";
 import { loadBalance } from "@/features/balances/queries";
 import { leavePageData } from "@/features/leave/page-data";
+import { loadOpenLeave } from "@/features/leave/leaver";
 import { recentLeave } from "@/features/leave/queries";
 import { ROLE_LABELS } from "@/features/nav";
 import { loadInviteOptions, loadManagerChoices, loadOpenInvitation, loadStaffActivity, loadStaffMember } from "@/features/staff/queries";
@@ -29,13 +30,13 @@ export default async function DirectoryPersonPage({ params }: { params: Promise<
   const profile = await loadDirectoryProfile(viewer, personId);
   if (!profile) notFound();
   const { person, reports, showLeave } = profile;
-  const { today, year } = await leavePageData();
+  const { today, year, timezone } = await leavePageData();
   const [balance, recent] = showLeave ? await Promise.all([loadBalance(person.id, year, today), recentLeave(person.id)]) : [null, []];
   const staff = policies.manageStaff.check(viewer) ? await forHr(person.id) : null;
   return (
     <>
       <RecordName name={person.name} />
-      <PageHeader title={person.name} status={viewer.role === "hr_admin" ? <PersonStatusBadge status={person.status} /> : undefined} description={person.email}
+      <PageHeader title={person.name} status={viewer.role === "hr_admin" ? <PersonStatusBadge status={person.status} invitation={staff?.member.invitation} /> : undefined} description={person.email}
         action={
           <>
             {person.status === "deactivated" ? null : (
@@ -55,6 +56,7 @@ export default async function DirectoryPersonPage({ params }: { params: Promise<
                   managerId: staff.member.managerId ?? "",
                   role: staff.member.role as Role,
                   workingWeekdays: staff.member.workingWeekdays,
+                  startDate: staff.member.startDate ?? "",
                 }}
                 departments={staff.options.departments}
                 managers={staff.managers}
@@ -81,6 +83,7 @@ export default async function DirectoryPersonPage({ params }: { params: Promise<
                   )}
                 </Fact>
                 {staff ? <Fact label="Role">{ROLE_LABELS[staff.member.role as Role] ?? staff.member.role}</Fact> : null}
+                {staff ? <Fact label="Start date">{staff.member.startDate ? formatDate(staff.member.startDate) : "—"}</Fact> : null}
                 {staff ? <Fact label="Working days">{formatWeekdays(staff.member.workingWeekdays)}</Fact> : null}
               </Facts>
             </PanelBody>
@@ -102,13 +105,14 @@ export default async function DirectoryPersonPage({ params }: { params: Promise<
         {staff ? (
           <>
             {person.status === "invited" ? (
-              <InvitePanel userId={person.id} name={person.name} expires={staff.invitation ? new Date(staff.invitation.expiresAt).toLocaleDateString("en-GB", { dateStyle: "medium" }) : null} />
+              <InvitePanel userId={person.id} name={person.name} version={staff.member.version} state={staff.member.invitation ?? "cancelled"} expires={staff.invitation ? new Date(staff.invitation.expiresAt).toLocaleDateString("en-GB", { dateStyle: "medium", timeZone: timezone }) : null} />
             ) : null}
             <AccessPanel
               userId={person.id}
               name={person.name}
               version={staff.member.version}
               deactivated={person.status === "deactivated"}
+              openLeave={staff.openLeave}
               reports={reports}
               managers={staff.managers}
               defaultManagerId={person.managerId}
@@ -123,14 +127,15 @@ export default async function DirectoryPersonPage({ params }: { params: Promise<
 
 /** What only HR sees and changes. Asked for after the policy check, never for anyone else. */
 async function forHr(personId: string) {
-  const [member, options, managers, invitation, activity] = await Promise.all([
+  const [member, options, managers, invitation, activity, openLeave] = await Promise.all([
     loadStaffMember(personId),
     loadInviteOptions(),
     loadManagerChoices(personId),
     loadOpenInvitation(personId),
     loadStaffActivity(personId),
+    loadOpenLeave(personId),
   ]);
-  return member ? { member, options, managers, invitation, activity } : null;
+  return member ? { member, options, managers, invitation, activity, openLeave } : null;
 }
 
 function describe(value: unknown): string {

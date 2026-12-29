@@ -169,7 +169,7 @@ export async function teamOverview(viewer: Viewer, year: number, today: IsoDate)
   if (viewer.role === "employee") return [];
   const result = await db().execute(sql`
     SELECT s.user_id AS id, u.name,
-           COALESCE(b.available, (SELECT default_allowance(allowance_history, default_annual_allowance, ${year}) FROM company_settings WHERE id = 1)) AS available,
+           COALESCE(b.available, (SELECT part_year_allowance(default_allowance(allowance_history, default_annual_allowance, ${year}), ${year}::int, s.start_date) FROM company_settings WHERE id = 1)) AS available,
            COALESCE(b.pending, 0) AS pending,
            to_char(n.start_date, 'YYYY-MM-DD') AS next_start, to_char(n.end_date, 'YYYY-MM-DD') AS next_end
     FROM staff s

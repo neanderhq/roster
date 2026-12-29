@@ -13,6 +13,7 @@ import {
   reactivateStaff,
   renameDepartment,
   resendInvite,
+  removeInvited,
   revokeInvite,
   updateStaff,
 } from "./service";
@@ -37,6 +38,11 @@ export const resendInviteAction = authorizedAction(policies.manageStaff, staffId
 
 export const revokeInviteAction = authorizedAction(policies.manageStaff, staffIdSchema, async (viewer, { userId }) => {
   await revokeInvite(viewer, userId);
+  return null;
+});
+
+export const removeInvitedAction = authorizedAction(policies.manageStaff, asSchema(reactivateSchema), async (viewer, input) => {
+  await removeInvited(viewer, input);
   return null;
 });
 

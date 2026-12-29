@@ -1,18 +1,23 @@
 import "server-only";
-import { and, eq, isNull, sql } from "drizzle-orm";
+import { and, eq, inArray, isNull, lt, sql } from "drizzle-orm";
 import { z } from "zod";
 import { getAuth } from "@/lib/auth/server";
 import { hashToken, newToken } from "@/lib/auth/tokens";
 import { writeAudit } from "@/lib/audit";
 import { getClock } from "@/lib/clock";
 import { withTransaction, type Tx } from "@/lib/db/tx";
-import { account, departments, invitations, session, staff, throttleEvents, user, verification } from "@/lib/db/schema";
+import { account, balanceAdjustments, companySettings, departments, invitations, leaveEntitlements, leaveRequests, session, staff, throttleEvents, user, verification } from "@/lib/db/schema";
 import { appLink } from "@/lib/email/links";
 import { drainAfterCommit, enqueueEmail } from "@/lib/email/outbox";
 import { DomainError, mapPgError } from "@/lib/errors";
 import { logger } from "@/lib/logger";
 import { lockHolidays } from "@/features/leave/approver";
-import { workingWeekdays } from "@/features/leave/core";
+import { loadEmployment } from "@/features/leave/core";
+import { closeLeaverLeave } from "@/features/leave/leaver";
+import { setEntitlementIn } from "@/features/balances/service";
+import { defaultFor, partYear } from "@/lib/allowance";
+import { formatDay } from "@/lib/dates/format";
+import type { IsoDate } from "@/lib/dates/iso";
 import { onWorkingDaysChanged } from "@/features/leave/holiday-hook";
 import type { Viewer } from "@/lib/authz/viewer";
 import {
@@ -120,6 +125,7 @@ export async function createInvite(
     managerId: input.managerId ?? null,
     jobTitle: input.jobTitle || null,
     ...(input.workingWeekdays ? { workingWeekdays: input.workingWeekdays } : {}),
+    startDate: input.startDate ?? null,
   });
   const { token, invitationId } = await insertInvitation(tx, userId, actor?.userId ?? null);
   const emailId = sendEmail
@@ -199,6 +205,34 @@ export async function revokeInvite(actor: Viewer, staffId: string): Promise<void
       entityId: staffId,
       after: { invitationId: open.id },
     });
+  });
+}
+
+/**
+ * Takes someone who never accepted their invitation off the staff list, for good. Refused once
+ * anything hangs on them: a password, people who report to them, leave or a balance change.
+ */
+export async function removeInvited(actor: Viewer, input: { userId: string; version: number }): Promise<void> {
+  requireHr(actor);
+  await withTransaction(async (tx) => {
+    const current = await lockPerson(tx, input.userId);
+    if (!current) throw new DomainError("NOT_FOUND", "Not found");
+    if (current.version !== input.version) throw new DomainError("STALE", "Someone else changed this person");
+    const [credential] = await tx.select({ id: account.id }).from(account).where(eq(account.userId, input.userId)).limit(1);
+    const [report] = await tx.select({ id: staff.userId }).from(staff).where(eq(staff.managerId, input.userId)).limit(1);
+    const [leave] = await tx.select({ id: leaveRequests.id }).from(leaveRequests).where(eq(leaveRequests.employeeId, input.userId)).limit(1);
+    const [adjustment] = await tx.select({ id: balanceAdjustments.id }).from(balanceAdjustments).where(eq(balanceAdjustments.staffId, input.userId)).limit(1);
+    if (current.status !== "invited" || credential) throw new DomainError("INVALID", `${current.name} has joined already. Deactivate them instead.`);
+    if (report) throw new DomainError("INVALID", `People report to ${current.name}. Give them another manager first.`);
+    if (leave || adjustment) throw new DomainError("INVALID", `${current.name} has leave or a balance change on record. Deactivate them instead.`);
+    // Written first: the row stays readable after the person is gone.
+    await writeAudit(tx, { actorId: actor.userId, action: "staff.removed", entityType: "staff", entityId: input.userId, before: { name: current.name, role: current.role, status: "invited" } });
+    await tx.delete(leaveEntitlements).where(eq(leaveEntitlements.staffId, input.userId));
+    await tx.delete(invitations).where(eq(invitations.staffId, input.userId));
+    await tx.delete(verification).where(eq(verification.value, input.userId));
+    await tx.delete(session).where(eq(session.userId, input.userId));
+    await tx.delete(staff).where(eq(staff.userId, input.userId));
+    await tx.delete(user).where(eq(user.id, input.userId));
   });
 }
 
@@ -340,6 +374,7 @@ export type EditableStaff = {
   managerId: string | null;
   role: string;
   workingWeekdays: string;
+  startDate: string | null;
 };
 
 async function lockPerson(tx: Tx, userId: string) {
@@ -352,6 +387,7 @@ async function lockPerson(tx: Tx, userId: string) {
       departmentId: staff.departmentId,
       managerId: staff.managerId,
       workingWeekdays: staff.workingWeekdays,
+      startDate: staff.startDate,
       status: staff.status,
       version: staff.version,
     })
@@ -380,7 +416,35 @@ function explainStaffError(error: unknown, subject: string): never {
   throw mapped ?? error;
 }
 
-const EDITABLE_KEYS = ["name", "email", "jobTitle", "departmentId", "managerId", "role", "workingWeekdays"] as const;
+const EDITABLE_KEYS = ["name", "email", "jobTitle", "departmentId", "managerId", "role", "workingWeekdays", "startDate"] as const;
+
+/**
+ * An allowance that still is what the old start date gave follows the new one. One that HR set
+ * by hand stays. Refused when leave lies before the new first day, or when days are missing.
+ */
+async function onStartDateChanged(tx: Tx, actor: Viewer, staffId: string, before: string | null, after: string | null): Promise<void> {
+  const refuse = (message: string) => new DomainError("INVALID", message, { startDate: [message] });
+  if (after) {
+    const [earlier] = await tx
+      .select({ start: leaveRequests.startDate })
+      .from(leaveRequests)
+      .where(and(eq(leaveRequests.employeeId, staffId), inArray(leaveRequests.status, ["pending", "approved"]), lt(leaveRequests.startDate, after)))
+      .orderBy(leaveRequests.startDate)
+      .limit(1);
+    if (earlier) throw refuse(`There is leave before this day, from ${formatDay(earlier.start as IsoDate)} ${earlier.start.slice(0, 4)}`);
+  }
+  const [settings] = await tx.select({ defaultAnnualAllowance: companySettings.defaultAnnualAllowance, allowanceHistory: companySettings.allowanceHistory }).from(companySettings).limit(1);
+  const rows = await tx.select({ year: leaveEntitlements.year, days: leaveEntitlements.annualAllowance }).from(leaveEntitlements).where(eq(leaveEntitlements.staffId, staffId)).orderBy(leaveEntitlements.year);
+  for (const { year, days } of rows) {
+    const usual = defaultFor(settings!, year);
+    const next = partYear(usual, year, after);
+    if (days !== partYear(usual, year, before) || days === next) continue;
+    await setEntitlementIn(tx, actor, { staffId, year, annualAllowance: next }).catch((error: unknown) => {
+      if (error instanceof DomainError && error.code === "NEGATIVE_BALANCE") throw refuse(`The allowance for ${year} would be ${next}, and more days are already taken or planned`);
+      throw error;
+    });
+  }
+}
 
 export async function updateStaff(actor: Viewer, rawInput: unknown): Promise<{ version: number; emailChanged: boolean }> {
   requireHr(actor);
@@ -393,8 +457,9 @@ export async function updateStaff(actor: Viewer, rawInput: unknown): Promise<{ v
   const outcome = await withTransaction(async (tx) => {
     emailId = null;
     recounted = [];
-    // Requests take the holiday lock before they touch the person, so a recount must too.
-    if (input.workingWeekdays && input.workingWeekdays !== (await workingWeekdays(tx, input.userId))) await lockHolidays(tx, "exclusive");
+    // Requests take the holiday lock before they touch the person, so a change that reaches leave must too.
+    const employment = await loadEmployment(tx, input.userId);
+    if ((input.workingWeekdays ?? employment.weekdays) !== employment.weekdays || (input.startDate !== undefined && input.startDate !== employment.startDate)) await lockHolidays(tx, "exclusive");
     const current = await lockPerson(tx, input.userId);
     if (!current) throw new DomainError("NOT_FOUND", "Not found");
     if (current.version !== input.version) {
@@ -411,6 +476,7 @@ export async function updateStaff(actor: Viewer, rawInput: unknown): Promise<{ v
       managerId: input.managerId,
       role: input.role,
       workingWeekdays: input.workingWeekdays ?? current.workingWeekdays,
+      startDate: input.startDate === undefined ? current.startDate : input.startDate,
     };
     const changed = EDITABLE_KEYS.filter((key) => before[key] !== after[key]);
     if (changed.length === 0) return { version: current.version, emailChanged: false };
@@ -428,6 +494,7 @@ export async function updateStaff(actor: Viewer, rawInput: unknown): Promise<{ v
           departmentId: after.departmentId,
           managerId: after.managerId,
           workingWeekdays: after.workingWeekdays,
+          startDate: after.startDate,
           version: sql`${staff.version} + 1`,
         })
         .where(and(eq(staff.userId, input.userId), eq(staff.version, input.version)))
@@ -459,6 +526,7 @@ export async function updateStaff(actor: Viewer, rawInput: unknown): Promise<{ v
         before: Object.fromEntries(changed.map((key) => [key, before[key]])),
         after: Object.fromEntries(changed.map((key) => [key, after[key]])),
       });
+      if (before.startDate !== after.startDate) await onStartDateChanged(tx, actor, input.userId, before.startDate, after.startDate);
       if (before.workingWeekdays !== after.workingWeekdays) recounted = await onWorkingDaysChanged(tx, input.userId, actor.userId);
       return { version: updated.version, emailChanged };
     } catch (error) {
@@ -478,6 +546,7 @@ function pick(row: EditableStaff): EditableStaff {
     departmentId: row.departmentId,
     managerId: row.managerId,
     workingWeekdays: row.workingWeekdays,
+    startDate: row.startDate,
     role: row.role,
   };
 }
@@ -602,13 +671,17 @@ async function setBan(userId: string, ban: { reason: string } | null, requestHea
   }
 }
 
-export async function deactivateStaff(actor: Viewer, rawInput: unknown, requestHeaders?: Headers): Promise<AccessResult> {
+export async function deactivateStaff(actor: Viewer, rawInput: unknown, requestHeaders?: Headers): Promise<AccessResult & { closedLeave: number }> {
   requireHr(actor);
   const parsed = deactivateSchema.safeParse(rawInput);
   if (!parsed.success) throw validationError(parsed.error);
   const input = parsed.data;
 
-  const version = await withTransaction(async (tx) => {
+  let outbox: string[] = [];
+  const { version, closedLeave } = await withTransaction(async (tx) => {
+    outbox = [];
+    // Nobody can send or decide a request while their leave is being closed.
+    await lockHolidays(tx, "exclusive");
     const current = await lockPerson(tx, input.userId);
     if (!current) throw new DomainError("NOT_FOUND", "Not found");
     if (current.version !== input.version) {
@@ -655,15 +728,17 @@ export async function deactivateStaff(actor: Viewer, rawInput: unknown, requestH
       const open = await openInvitation(tx, input.userId);
       if (open) await tx.update(invitations).set({ revokedAt: now }).where(eq(invitations.id, open.id));
       await tx.delete(session).where(eq(session.userId, input.userId));
+      const leave = await closeLeaverLeave(tx, input.userId, actor);
+      outbox = leave.outbox;
       await writeAudit(tx, {
         actorId: actor.userId,
         action: "staff.deactivated",
         entityType: "staff",
         entityId: input.userId,
         before: { status: current.status },
-        after: { status: "deactivated", reason: input.reason, reassigned: input.reassign },
+        after: { status: "deactivated", reason: input.reason, reassigned: input.reassign, closedLeave: leave.closed },
       });
-      return updated!.version;
+      return { version: updated!.version, closedLeave: leave.closed };
     } catch (error) {
       if (error instanceof DomainError) throw error;
       const mapped = mapPgError(error);
@@ -673,8 +748,9 @@ export async function deactivateStaff(actor: Viewer, rawInput: unknown, requestH
       throw mapped ?? error;
     }
   });
+  await drainAfterCommit(outbox);
   const warning = await setBan(input.userId, { reason: input.reason }, requestHeaders);
-  return { version, warning };
+  return { version, warning, closedLeave };
 }
 
 export async function reactivateStaff(actor: Viewer, rawInput: unknown, requestHeaders?: Headers): Promise<AccessResult & { invited: boolean }> {

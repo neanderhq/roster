@@ -177,7 +177,7 @@ export async function listBalanceReport(viewer: Viewer, year: number, today: Iso
   requireHr(viewer);
   if (people?.length === 0) return [];
   const wanted = people ? sql`s.user_id IN (${sql.join(people.map((id) => sql`${id}`), sql`, `)})` : sql`vb.staff_id IS NOT NULL OR s.status IN ('active', 'invited')`;
-  const fallback = await companyDefault(year);
+  const fallback = sql`part_year_allowance(${await companyDefault(year)}::int, ${year}::int, s.start_date)`;
   const result = await db().execute<{
     staff_id: string;
     name: string;

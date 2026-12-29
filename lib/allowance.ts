@@ -11,6 +11,17 @@ export function defaultFor(settings: DefaultAllowance, year: number): number {
   return earlier?.days ?? settings.defaultAnnualAllowance;
 }
 
+/**
+ * The allowance in the year someone starts: a twelfth for each month from the month of their first
+ * day on, rounded up to a half day. Nothing before that year. The database has the same rule in
+ * `part_year_allowance()`.
+ */
+export function partYear(days: number, year: number, startDate: string | null): number {
+  const first = startDate ? Number(startDate.slice(0, 4)) : year - 1;
+  if (first !== year) return first < year ? days : 0;
+  return Math.ceil(((days * (13 - Number(startDate!.slice(5, 7)))) / 12) * 2) / 2;
+}
+
 /** The settings after the default becomes `days` from the year `from` on. Years before it keep theirs. */
 export function changeDefault(settings: DefaultAllowance, days: number, from: number): DefaultAllowance {
   const before = defaultFor(settings, from - 1);

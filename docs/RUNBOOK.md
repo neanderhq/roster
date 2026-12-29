@@ -136,8 +136,12 @@ HR manages people at `/directory` and departments at `/admin/departments`
 - **Changing an email** signs the person out everywhere, ends any password-reset link and
   revokes their open invitation (a new one goes to the new address if they have not joined yet).
 - **Deactivating** needs a reason and a new manager (or none) for every direct report. It ends
-  sessions at once, blocks sign-in and password reset, and keeps all history. Reactivating
+  sessions at once, blocks sign-in and password reset, withdraws waiting requests, cancels approved
+  leave that has not started, and keeps all history. Reactivating does not bring leave back; it
   restores sign-in if the person has a password, otherwise it sends a new invitation.
+- **Start date:** in the year someone starts they get a part of the allowance (see ADR 0014).
+- **Invitations** can expire or be cancelled; the directory says so. "Remove person" deletes someone
+  who never joined and on whom nothing hangs.
 - If HR sees a warning that the ban could not be applied, the person is still locked out
   (`getViewer()` checks `staff.status`); retry from the person's page.
 - The database refuses a loop in reporting lines, a manager who is not a manager or HR
@@ -224,6 +228,8 @@ The engine (no screens yet; see `docs/adr/0008-leave-engine.md`) is `features/le
 - **Kinds, half days and working days:** only annual leave uses the allowance; sick, unpaid and
   parental leave are recorded beside it. HR sets the weekdays someone works in "Edit person"; a
   change recounts leave that is pending or has not started. See ADR 0013.
+- **Reminders:** the scheduled `POST /api/jobs/outbox` reminds whoever decides a request after 3 days,
+  then every 7 days. The numbers are in `features/leave/reminders.ts`.
 - **Withdrawing or cancelling:** whoever decides the person's leave is told by email.
 - **Holidays:** adding, moving or removing a holiday recounts pending and not-yet-started approved
   requests that cover the date. A request that ends up with 0 working days is withdrawn and the

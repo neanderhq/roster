@@ -5,6 +5,7 @@ import { companySettings, holidays, leaveRequests, staff } from "@/lib/db/schema
 import { parseIsoDate, compare, type IsoDate } from "@/lib/dates/iso";
 import { leaveYear, sameLeaveYear } from "@/lib/dates/leave-year";
 import { today as todayIn } from "@/lib/dates/today";
+import { formatDay } from "@/lib/dates/format";
 import { countWorkingDays, FULL_WEEK, type HalfDays } from "@/lib/dates/working-days";
 import { usesAllowance, type LeaveKind } from "@/lib/leave-kinds";
 import { DomainError, mapPgError } from "@/lib/errors";
@@ -61,10 +62,10 @@ export async function loadHolidaysIn(executor: Executor): Promise<ReadonlySet<Is
   return new Set(rows.map((row) => row.date as IsoDate));
 }
 
-/** The weekdays a person works, "12345" for Monday to Friday. */
-export async function workingWeekdays(executor: Executor, employeeId: string): Promise<string> {
-  const [row] = await executor.select({ weekdays: staff.workingWeekdays }).from(staff).where(eq(staff.userId, employeeId)).limit(1);
-  return row?.weekdays ?? FULL_WEEK;
+/** The weekdays a person works, "12345" for Monday to Friday, and their first day when HR entered one. */
+export async function loadEmployment(executor: Executor, employeeId: string): Promise<{ weekdays: string; startDate: IsoDate | null }> {
+  const [row] = await executor.select({ weekdays: staff.workingWeekdays, startDate: staff.startDate }).from(staff).where(eq(staff.userId, employeeId)).limit(1);
+  return { weekdays: row?.weekdays ?? FULL_WEEK, startDate: (row?.startDate ?? null) as IsoDate | null };
 }
 
 export type DateRange = { start: IsoDate; end: IsoDate; year: number } & Required<HalfDays>;
@@ -89,9 +90,14 @@ export function parseRange(input: { startDate: string; endDate: string } & HalfD
 
 export type Priced = { days: number; excludedWeekends: number; excludedHolidays: IsoDate[]; approver: Approver };
 
-/** NO_WORKING_DAYS, then NO_APPROVER. */
+/** Leave before the first day, NO_WORKING_DAYS, then NO_APPROVER. */
 export async function priceRange(executor: Executor, employeeId: string, range: DateRange, holidaySet: ReadonlySet<IsoDate>): Promise<Priced> {
-  const count = countWorkingDays(range.start, range.end, holidaySet, { ...range, weekdays: await workingWeekdays(executor, employeeId) });
+  const { weekdays, startDate } = await loadEmployment(executor, employeeId);
+  if (startDate && compare(range.start, startDate) < 0) {
+    const message = `Leave can start on the first day at work, ${formatDay(startDate)} ${startDate.slice(0, 4)}, or later`;
+    throw new DomainError("INVALID_DATES", message, { startDate: [message] });
+  }
+  const count = countWorkingDays(range.start, range.end, holidaySet, { ...range, weekdays });
   if (count.days <= 0) {
     throw new DomainError("NO_WORKING_DAYS", "These dates have no working days (days off and company holidays do not count)", { startDate: ["Include a working day"] });
   }

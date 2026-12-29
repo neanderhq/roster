@@ -88,6 +88,7 @@ describe("searchDirectory", () => {
         manager: "Mia Okafor",
         role: "employee",
         status: "invited",
+        invitation: "open",
       },
     ]);
   });

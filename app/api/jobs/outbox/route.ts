@@ -2,6 +2,7 @@ import "server-only";
 import { createHash, timingSafeEqual } from "node:crypto";
 import { getEnv } from "@/lib/env";
 import { cleanupOutbox, drainOutbox } from "@/lib/email/outbox";
+import { queueReminders } from "@/features/leave/reminders";
 import { cleanupImports } from "@/features/imports/service";
 import { logger } from "@/lib/logger";
 
@@ -21,16 +22,21 @@ function authorised(request: Request): boolean {
   return timingSafeEqual(digest(match[1]!), digest(JOBS_SECRET));
 }
 
-/** Scheduler entry point: drains due emails, then removes expired rows. Returns counts only. */
+/** Scheduler entry point: queues reminders, drains due emails, then removes expired rows. Returns counts only. */
 export async function POST(request: Request): Promise<Response> {
   if (!authorised(request)) {
     return Response.json({ error: "unauthorized" }, { status: 401, headers });
   }
   try {
+    // A reminder that cannot be queued must not keep other emails from being sent.
+    const reminders = await queueReminders().catch((error: unknown) => {
+      logger.error("jobs.reminders_failed", { reason: error instanceof Error ? error.name : "unknown" });
+      return 0;
+    });
     const drained = await drainOutbox({ limit: 50, budgetMs: 20_000 });
     const cleaned = await cleanupOutbox();
     const importsCleaned = await cleanupImports();
-    return Response.json({ ...drained, cleaned, importsCleaned }, { headers });
+    return Response.json({ ...drained, reminders, cleaned, importsCleaned }, { headers });
   } catch (error) {
     logger.error("jobs.outbox_failed", { reason: error instanceof Error ? error.name : "unknown" });
     return Response.json({ error: "failed" }, { status: 500, headers });

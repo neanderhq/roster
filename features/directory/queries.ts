@@ -9,7 +9,7 @@ import { departments, staff, user } from "@/lib/db/schema";
 import { policies } from "@/lib/authz/policies";
 import { relationTo } from "@/lib/authz/relationship";
 import type { OrgPerson } from "./org";
-import { loadActiveReports } from "@/features/staff/queries";
+import { invitationState, loadActiveReports, type InvitationState } from "@/features/staff/queries";
 
 export const DIRECTORY_SORT_KEYS = ["name", "department", "title"] as const;
 export const HR_SORT_KEYS = ["name", "email", "title", "department", "manager", "role", "status"] as const;
@@ -33,6 +33,7 @@ export type DirectoryRow = {
   /** Only for HR. */
   role?: string;
   status?: "invited" | "active" | "deactivated";
+  invitation?: InvitationState | null;
 };
 
 type StaffStatus = Exclude<DirectoryRow["status"], undefined>;
@@ -85,6 +86,7 @@ export async function searchDirectory(viewer: Viewer, params: DirectorySearchPar
         manager: managerUser.name,
         role: user.role,
         status: staff.status,
+        invitation: invitationState(),
       })
       .from(staff)
       .innerJoin(user, eq(user.id, staff.userId))
@@ -106,7 +108,7 @@ export async function searchDirectory(viewer: Viewer, params: DirectorySearchPar
   ]);
 
   return {
-    rows: rows.map(({ role, status, ...row }) => (isHr ? { ...row, role, status } : row)),
+    rows: rows.map(({ role, status, invitation, ...row }) => (isHr ? { ...row, role, status, invitation } : row)),
     total: total?.value ?? 0,
     /** False while nobody the viewer sees has a title: then the column says nothing. */
     hasTitles: titled !== undefined,

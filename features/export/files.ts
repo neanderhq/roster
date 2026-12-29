@@ -37,7 +37,7 @@ export const EXPORT_FILES: readonly ExportFile[] = [
     sql: `SELECT s.user_id AS id, u.name, u.email, s.job_title AS title, s.department_id, d.name::text AS department,
             u.role, s.manager_id, m.email AS manager_email, s.status,
             s.invited_at::text AS invited_at, s.activated_at::text AS activated_at,
-            s.deactivated_at::text AS deactivated_at, s.deactivation_reason, s.working_weekdays
+            s.deactivated_at::text AS deactivated_at, s.deactivation_reason, s.working_weekdays, s.start_date::text AS start_date
           FROM staff s
           JOIN "user" u ON u.id = s.user_id
           LEFT JOIN departments d ON d.id = s.department_id

@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { check, foreignKey, index, integer, pgEnum, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { check, date, foreignKey, index, integer, pgEnum, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
 import { user } from "./auth";
 import { departments } from "./departments";
 
@@ -22,6 +22,8 @@ export const staff = pgTable(
     deactivationReason: text("deactivation_reason"),
     /** ISO weekdays this person works, in order. "12345" is Monday to Friday. */
     workingWeekdays: text("working_weekdays").notNull().default("12345"),
+    /** Their first day at work. A first year is part of a year, and leave starts on this day or later. */
+    startDate: date("start_date", { mode: "string" }),
     version: integer("version").notNull().default(1),
   },
   (table) => [

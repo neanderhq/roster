@@ -52,7 +52,7 @@ export type LockedEntitlement = {
 export async function lockEntitlement(tx: Tx, staffId: string, year: number): Promise<LockedEntitlement> {
   await tx.execute(sql`
     INSERT INTO leave_entitlements (staff_id, year, annual_allowance, opening_balance)
-    SELECT ${staffId}, ${year}::int, default_allowance(allowance_history, default_annual_allowance, ${year}::int), 0
+    SELECT ${staffId}, ${year}::int, part_year_allowance(default_allowance(allowance_history, default_annual_allowance, ${year}::int), ${year}::int, (SELECT start_date FROM staff WHERE user_id = ${staffId})), 0
     FROM company_settings
     WHERE id = 1 AND NOT EXISTS (SELECT 1 FROM leave_entitlements WHERE staff_id = ${staffId} AND year = ${year}::int)
     FOR SHARE

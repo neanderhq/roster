@@ -63,7 +63,7 @@ export async function updateSettings(actor: Viewer, rawInput: unknown): Promise<
     if (changes && input.defaultFrom === "next") {
       const saved = await tx.execute(sql`
         INSERT INTO leave_entitlements (staff_id, year, annual_allowance, opening_balance)
-        SELECT user_id, ${thisYear}::int, ${defaultFor(current, thisYear)}::int, 0 FROM staff WHERE status IN ('active', 'invited') ORDER BY user_id
+        SELECT user_id, ${thisYear}::int, part_year_allowance(${defaultFor(current, thisYear)}::int, ${thisYear}::int, start_date), 0 FROM staff WHERE status IN ('active', 'invited') ORDER BY user_id
         ON CONFLICT DO NOTHING
       `);
       kept = saved.rowCount ?? 0;

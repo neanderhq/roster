@@ -8,6 +8,7 @@ import { LeaveRecordedEmail, leaveRecordedPayloadSchema } from "./leave-recorded
 import { RequestApprovedEmail, requestApprovedPayloadSchema } from "./request-approved";
 import { RequestChangedEmail, requestChangedPayloadSchema } from "./request-changed";
 import { RequestRejectedEmail, requestRejectedPayloadSchema } from "./request-rejected";
+import { RequestReminderEmail, requestReminderPayloadSchema } from "./request-reminder";
 import { RequestWithdrawnEmail, requestWithdrawnPayloadSchema } from "./request-withdrawn";
 import { RequestSubmittedEmail, requestSubmittedPayloadSchema } from "./request-submitted";
 import { PasswordChangedEmail, passwordChangedPayloadSchema } from "./password-changed";
@@ -65,6 +66,11 @@ export const registry = {
     payloadSchema: requestRejectedPayloadSchema,
     subject: () => "Your leave was not approved",
     component: (payload) => RequestRejectedEmail(payload),
+  }),
+  request_reminder: define({
+    payloadSchema: requestReminderPayloadSchema,
+    subject: (payload) => `Reminder: leave request from ${payload.employeeName}`,
+    component: (payload) => RequestReminderEmail(payload),
   }),
   request_withdrawn: define({
     payloadSchema: requestWithdrawnPayloadSchema,

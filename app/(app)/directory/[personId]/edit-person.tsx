@@ -9,7 +9,7 @@ import { useActionResult } from "@/components/app/use-action-result";
 import { Button } from "@/components/ui/button";
 import { updateStaffAction } from "@/features/staff/actions";
 import type { StaffFormValues } from "@/features/staff/schema";
-import { formatWeekdays } from "@/lib/dates/format";
+import { formatDate, formatWeekdays } from "@/lib/dates/format";
 import { FULL_WEEK } from "@/lib/dates/working-days";
 import { ROLE_OPTIONS, StaffForm, type Option } from "../person-form";
 
@@ -59,6 +59,7 @@ function Editor({ userId, version, defaults, departments, managers, onSaved }: P
                   { label: "Role", value: ROLE_OPTIONS.find((role) => role.value === stale.role)?.label ?? stale.role },
                   { label: "Department", value: name(departments, stale.departmentId) },
                   { label: "Manager", value: name(managers, stale.managerId) },
+                  { label: "Start date", value: stale.startDate ? formatDate(stale.startDate) : "" },
                   { label: "Working days", value: formatWeekdays(stale.workingWeekdays) },
                 ]}
                 onReload={() => {
@@ -85,6 +86,7 @@ function Editor({ userId, version, defaults, departments, managers, onSaved }: P
             managerId: values.managerId || null,
             role: values.role,
             workingWeekdays: values.workingWeekdays,
+            startDate: values.startDate || null,
           }));
           let fieldErrors: Record<string, string[]> | undefined;
           report(result, {
@@ -99,6 +101,7 @@ function Editor({ userId, version, defaults, departments, managers, onSaved }: P
                   jobTitle: current.jobTitle ?? "",
                   departmentId: current.departmentId ?? "",
                   managerId: current.managerId ?? "",
+                  startDate: current.startDate ?? "",
                   workingWeekdays: current.workingWeekdays ?? FULL_WEEK,
                   role: (current.role ?? "employee") as StaffFormValues["role"],
                   version: Number(current.version),

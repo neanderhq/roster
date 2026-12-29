@@ -104,7 +104,7 @@ export default async function DirectoryPage({ searchParams }: { searchParams: Pr
   ];
   if (isHr) {
     columns.push({ key: "role", header: "Role", sortable: true, cell: (row) => ROLE_LABELS[row.role as Role] ?? row.role });
-    columns.push({ key: "status", header: "Status", sortable: true, cell: (row) => <PersonStatusBadge status={row.status!} /> });
+    columns.push({ key: "status", header: "Status", sortable: true, cell: (row) => <PersonStatusBadge status={row.status!} invitation={row.invitation} /> });
   }
 
   return (

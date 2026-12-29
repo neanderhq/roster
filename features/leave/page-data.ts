@@ -4,7 +4,7 @@ import { loadSettings } from "@/features/settings/queries";
 import { today as todayIn } from "@/lib/dates/today";
 import type { IsoDate } from "@/lib/dates/iso";
 import { db } from "@/lib/db/client";
-import { workingWeekdays } from "./core";
+import { loadEmployment } from "./core";
 import { openLeave } from "./queries";
 
 /** What every leave page needs: the company time zone, today in it, and every holiday's name by date. */
@@ -18,6 +18,6 @@ export async function leavePageData(): Promise<{ timezone: string; today: IsoDat
 /** What the leave form needs for the person filling it in. */
 export async function leaveFormData(userId: string) {
   const { today, holidays } = await leavePageData();
-  const [weekdays, ownLeave] = await Promise.all([workingWeekdays(db(), userId), openLeave(userId, today)]);
-  return { today, holidays, weekdays, ownLeave };
+  const [{ weekdays, startDate }, ownLeave] = await Promise.all([loadEmployment(db(), userId), openLeave(userId, today)]);
+  return { today, firstDay: startDate && startDate > today ? startDate : today, holidays, weekdays, ownLeave };
 }

@@ -15,6 +15,9 @@ import { toast } from "sonner";
 import { ConfirmDialog } from "@/components/app/confirm-dialog";
 import { useActionResult } from "@/components/app/use-action-result";
 import { deactivateStaffAction, reactivateStaffAction } from "@/features/staff/actions";
+import { formatDates } from "@/components/balance-breakdown";
+import type { OpenLeaveRow } from "@/features/leave/leaver";
+import { KIND_LABELS } from "@/lib/leave-kinds";
 import type { Option } from "../person-form";
 
 export function AccessPanel({
@@ -22,6 +25,7 @@ export function AccessPanel({
   name,
   version,
   deactivated,
+  openLeave,
   reports,
   managers,
   defaultManagerId,
@@ -30,6 +34,8 @@ export function AccessPanel({
   name: string;
   version: number;
   deactivated: boolean;
+  /** Waiting and planned leave, which deactivating closes, and leave that has begun, which stays. */
+  openLeave: OpenLeaveRow[];
   reports: Option[];
   managers: Option[];
   defaultManagerId: string | null;
@@ -55,7 +61,7 @@ export function AccessPanel({
               destructive={false}
               trigger={<Button variant="outline">Reactivate</Button>}
               title={`Reactivate ${name}?`}
-              description={`${name} can sign in again if they have a password; otherwise they get a new invitation.`}
+              description={`${name} can sign in again if they have a password; otherwise they get a new invitation. Leave that was closed stays closed.`}
               confirmLabel="Reactivate"
               pendingLabel="Reactivating…"
               onConfirm={async () => {
@@ -73,7 +79,7 @@ export function AccessPanel({
   return (
     <Panel title="Access">
       <PanelBody className="flex flex-col gap-4">
-        <p className="text-sm text-muted-foreground">Deactivating blocks sign-in at once. Requests, balances and history stay.</p>
+        <p className="text-sm text-muted-foreground">Deactivating blocks sign-in at once and closes leave that has not started. Balances and history stay.</p>
         <div>
           <Dialog open={open} onOpenChange={setOpen}>
             <DialogTrigger asChild>
@@ -88,6 +94,7 @@ export function AccessPanel({
                 </DialogDescription>
               </DialogHeader>
               <div className="flex flex-col gap-4">
+                <LeaveToClose name={name} rows={openLeave} />
                 {reports.map((r) => (
                   <div key={r.id} className="flex flex-col gap-2">
                     <Label htmlFor={`manager-${r.id}`}>New manager for {r.name}</Label>
@@ -122,7 +129,7 @@ export function AccessPanel({
                     }));
                     setBusy(false);
                     report(result, {
-                      success: `${name} deactivated`,
+                      success: result.ok && result.data.closedLeave ? `${name} deactivated and ${result.data.closedLeave === 1 ? "1 leave request" : `${result.data.closedLeave} leave requests`} closed` : `${name} deactivated`,
                       onFieldErrors: (errors) => setError(Object.values(errors)[0]?.[0] ?? "Check the form"),
                       onSuccess: () => {
                         setOpen(false);
@@ -141,5 +148,33 @@ export function AccessPanel({
         </div>
       </PanelBody>
     </Panel>
+  );
+}
+
+/** What happens to the leaver's leave, named before it happens. */
+function LeaveToClose({ name, rows }: { name: string; rows: OpenLeaveRow[] }) {
+  const [closing, staying] = [rows.filter((row) => !row.started), rows.filter((row) => row.started)];
+  if (rows.length === 0) return <p className="text-sm text-muted-foreground">{name} has no open leave.</p>;
+  return (
+    <div className="flex flex-col gap-2 text-sm">
+      {closing.length > 0 ? (
+        <>
+          <p className="font-medium">{closing.length === 1 ? "This leave is closed" : `These ${closing.length} leave requests are closed`}</p>
+          <ul className="max-h-44 overflow-y-auto rounded-lg border border-(--edge)" aria-label="Leave that is closed">
+            {closing.map((row) => (
+              <li key={row.id} className="flex flex-wrap justify-between gap-x-4 border-t border-(--edge) px-3 py-2 first:border-t-0">
+                <span>{formatDates(row)}</span>
+                <span className="text-muted-foreground">
+                  {KIND_LABELS[row.kind]} · {row.status === "pending" ? "Waiting" : "Approved"}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : null}
+      {staying.map((row) => (
+        <p key={row.id} className="text-muted-foreground">Leave on {formatDates(row)} has already started and stays as it is.</p>
+      ))}
+    </div>
   );
 }

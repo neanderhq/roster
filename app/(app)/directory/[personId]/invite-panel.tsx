@@ -6,38 +6,54 @@ import { Button } from "@/components/ui/button";
 import { Panel, PanelBody } from "@/components/app/panel";
 import { ConfirmDialog } from "@/components/app/confirm-dialog";
 import { useActionResult } from "@/components/app/use-action-result";
-import { resendInviteAction, revokeInviteAction } from "@/features/staff/actions";
+import { removeInvitedAction, resendInviteAction, revokeInviteAction } from "@/features/staff/actions";
 
-export function InvitePanel({ userId, name, expires }: { userId: string; name: string; expires: string | null }) {
+/** Someone who has not joined: how their invitation stands, and what HR can do about it. */
+export function InvitePanel({ userId, name, version, state, expires }: { userId: string; name: string; version: number; state: "open" | "expired" | "cancelled"; /** The day the newest link stops or stopped working. */ expires: string | null }) {
   const router = useRouter();
   const report = useActionResult();
+  const open = state === "open";
+  const text = {
+    open: `${name} has not accepted yet. The link works until ${expires}.`,
+    expired: `The link stopped working on ${expires}. ${name} cannot join until you send a new one.`,
+    cancelled: `The invitation was cancelled. ${name} cannot join until you send a new one.`,
+  }[state];
   return (
     <Panel title="Invitation">
       <PanelBody className="flex flex-col gap-4">
-        <p className="text-sm text-muted-foreground">
-          {expires ? `${name} has not accepted yet. The link expires ${expires}.` : `${name} has no open invitation. Send a new one.`}
-        </p>
-        <div className="flex gap-2">
+        <p className="text-sm text-muted-foreground">{text}</p>
+        <div className="flex flex-wrap gap-2">
           <Button
             variant="outline"
             onClick={async () => {
               report(await reach(resendInviteAction({ userId })), { success: "A new invitation was sent", onSuccess: () => router.refresh() });
             }}
           >
-            {expires ? "Resend invitation" : "Send invitation"}
+            {open ? "Resend invitation" : "Send new invitation"}
           </Button>
-          {expires ? (
+          {open ? (
             <ConfirmDialog
-              trigger={<Button variant="outline">Revoke</Button>}
-              title={`Revoke ${name}'s invitation?`}
+              trigger={<Button variant="outline">Cancel invitation</Button>}
+              title={`Cancel ${name}'s invitation?`}
               description={`The link they were sent stops working. ${name} cannot sign in until you invite them again.`}
-              confirmLabel="Revoke invitation"
-              pendingLabel="Revoking…"
+              cancelLabel="Keep invitation"
+              confirmLabel="Cancel invitation"
+              pendingLabel="Cancelling…"
               onConfirm={async () => {
-                report(await reach(revokeInviteAction({ userId })), { success: "Invitation revoked", onSuccess: () => router.refresh() });
+                report(await reach(revokeInviteAction({ userId })), { success: "Invitation cancelled", onSuccess: () => router.refresh() });
               }}
             />
           ) : null}
+          <ConfirmDialog
+            trigger={<Button variant="outline">Remove person</Button>}
+            title={`Remove ${name}?`}
+            description={`${name} disappears from the directory and their invitation stops working. This cannot be undone, but you can invite them again.`}
+            confirmLabel={`Remove ${name}`}
+            pendingLabel="Removing…"
+            onConfirm={async () => {
+              report(await reach(removeInvitedAction({ userId, version })), { success: `${name} removed`, onSuccess: () => router.replace("/directory") });
+            }}
+          />
         </div>
       </PanelBody>
     </Panel>

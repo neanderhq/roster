@@ -46,14 +46,15 @@ function describe(start: IsoDate, end: IsoDate, holidays: ReadonlySet<IsoDate>, 
 export type EditedRequest = { id: string; version: number; kind: LeaveKind; startDate: string; endDate: string; startsAtNoon: boolean; endsAtNoon: boolean; note: string; status: "pending" | "approved" };
 
 export function LeaveForm({
-  today,
+  firstDay,
   holidays,
   weekdays,
   ownLeave,
   request,
   drawer,
 }: {
-  today: string;
+  /** The first day this person can take: today, or their first day at work. */
+  firstDay: string;
   /** Names by date. */
   holidays: Readonly<Record<string, string>>;
   /** The weekdays this person works. */
@@ -155,8 +156,8 @@ export function LeaveForm({
           <DateField
             id="start-date"
             label="Start date"
-            min={today}
-            start={today}
+            min={firstDay}
+            start={firstDay}
             holidays={holidayDates}
             value={start}
             onChange={(day) => {
@@ -167,7 +168,7 @@ export function LeaveForm({
         </div>
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="end-date">End date</Label>
-          <DateField id="end-date" label="End date" min={start || today} start={start || today} holidays={holidayDates} value={end} onChange={setEnd} />
+          <DateField id="end-date" label="End date" min={start || firstDay} start={start || firstDay} holidays={holidayDates} value={end} onChange={setEnd} />
         </div>
       </div>
       <HalfDayFields id="half" start={start} end={end} value={halves} onChange={setHalves} />

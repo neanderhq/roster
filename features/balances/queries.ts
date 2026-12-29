@@ -8,6 +8,7 @@ import { db } from "@/lib/db/client";
 import { balanceAdjustments, leaveRequests, staff, user } from "@/lib/db/schema";
 import { compare, type IsoDate } from "@/lib/dates/iso";
 import { countWorkingDays } from "@/lib/dates/working-days";
+import { partYear } from "@/lib/allowance";
 import { LEAVE_KINDS, usesAllowance, type LeaveKind } from "@/lib/leave-kinds";
 import { companyDefault } from "@/features/settings/queries";
 import { loadHolidaySet } from "@/features/holidays/queries";
@@ -60,7 +61,7 @@ export async function getBalance(viewer: Viewer, staffId: string, year: number, 
 
 /** The same figures without the viewer check, for callers that already authorized (HR pages). */
 export async function loadBalance(staffId: string, year: number, today: IsoDate): Promise<BalanceView | null> {
-  const [person] = await db().select({ id: staff.userId, weekdays: staff.workingWeekdays }).from(staff).where(eq(staff.userId, staffId)).limit(1);
+  const [person] = await db().select({ id: staff.userId, weekdays: staff.workingWeekdays, startDate: staff.startDate }).from(staff).where(eq(staff.userId, staffId)).limit(1);
   if (!person) return null;
 
   const summary = (
@@ -72,7 +73,7 @@ export async function loadBalance(staffId: string, year: number, today: IsoDate)
     `)
   ).rows[0] as Record<string, unknown> | undefined;
 
-  const fallback = await companyDefault(year);
+  const fallback = partYear(await companyDefault(year), year, person.startDate);
 
   const [adjustmentRows, requestRows, holidays] = await Promise.all([
     db()
@@ -168,7 +169,7 @@ export async function listBalances(
   if (params.departmentId && /^[0-9a-f-]{36}$/i.test(params.departmentId)) conditions.push(eq(staff.departmentId, params.departmentId));
   const where = and(...conditions);
 
-  const defaultAllowance = await companyDefault(params.year);
+  const defaultAllowance = sql`part_year_allowance(${await companyDefault(params.year)}::int, ${params.year}::int, staff.start_date)`;
 
   const [countRow] = (
     await db().execute(sql`

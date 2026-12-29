@@ -12,6 +12,7 @@ const KINDS = [
   "leave_recorded",
   "leave_auto_withdrawn",
   "request_withdrawn",
+  "request_reminder",
   "leave_cancelled",
 ] as const satisfies readonly EmailKind[];
 

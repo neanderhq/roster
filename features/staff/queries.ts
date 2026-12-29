@@ -1,6 +1,7 @@
 import "server-only";
 import { and, count, desc, eq, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
+import { getClock } from "@/lib/clock";
 import { db } from "@/lib/db/client";
 import { auditLog, departments, invitations, staff, user } from "@/lib/db/schema";
 
@@ -39,9 +40,11 @@ export async function loadStaffMember(userId: string) {
       manager: manager.name,
       status: staff.status,
       version: staff.version,
+      invitation: invitationState(),
       deactivatedAt: staff.deactivatedAt,
       deactivationReason: staff.deactivationReason,
       workingWeekdays: staff.workingWeekdays,
+      startDate: staff.startDate,
     })
     .from(staff)
     .innerJoin(user, eq(user.id, staff.userId))
@@ -50,6 +53,13 @@ export async function loadStaffMember(userId: string) {
     .limit(1);
   return row ?? null;
 }
+
+export type InvitationState = "open" | "expired" | "cancelled";
+
+/** How the newest invitation of someone who has not joined stands. For a query that has `staff`. */
+export const invitationState = () => sql<InvitationState | null>`CASE WHEN ${staff.status} = 'invited' THEN COALESCE((
+  SELECT CASE WHEN i.revoked_at IS NOT NULL THEN 'cancelled' WHEN i.expires_at <= ${getClock().now().toISOString()}::timestamptz THEN 'expired' ELSE 'open' END
+  FROM invitations i WHERE i.staff_id = ${staff.userId} ORDER BY i.created_at DESC, i.id LIMIT 1), 'cancelled') END`;
 
 export async function loadOpenInvitation(userId: string) {
   const [row] = await db()

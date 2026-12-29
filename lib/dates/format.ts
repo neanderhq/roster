@@ -10,6 +10,9 @@ export function formatDay(date: IsoDate): string {
   return `${WEEKDAYS[weekday(date)]} ${dayMonth(date)}`;
 }
 
+/** "9 Jun 2027" */
+export const formatDate = (date: string): string => `${dayMonth(date)} ${date.slice(0, 4)}`;
+
 /** "Mon 7 – Fri 11 Jun", "Mon 7 Jun" or "Fri 28 May – Mon 1 Jun". */
 export function formatLongRange(start: IsoDate, end: IsoDate): string {
   if (start === end) return formatDay(start);

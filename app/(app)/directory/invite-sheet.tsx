@@ -28,6 +28,7 @@ export function InviteSheet({ departments, managers }: { departments: Option[]; 
               email: values.email,
               role: values.role,
               workingWeekdays: values.workingWeekdays,
+              startDate: values.startDate || null,
               departmentId: values.departmentId || undefined,
               managerId: values.managerId || undefined,
             }));

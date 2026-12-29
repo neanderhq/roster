@@ -15,6 +15,7 @@ type LeaveEmailKind =
   | "request_approved"
   | "request_rejected"
   | "request_withdrawn"
+  | "request_reminder"
   | "leave_cancelled"
   | "leave_cancelled_by_hr"
   | "leave_recorded"
@@ -118,6 +119,20 @@ export async function notifyCancelledByHr(tx: Tx, request: LeaveRow, actorName: 
   const [row] = await tx.select({ managerId: staff.managerId }).from(staff).where(eq(staff.userId, request.employeeId)).limit(1);
   const manager = row?.managerId ? await activePeople(tx, [row.managerId]) : [];
   return send(tx, "leave_cancelled_by_hr", [employee, ...manager], request, { employeeName: employee.name, actorName }, transitionKey(request));
+}
+
+/** Deactivating someone closed their approved leave: tell their manager, unless the manager did it. */
+export async function notifyLeaverClosed(tx: Tx, request: LeaveRow, actorId: string) {
+  if (request.status !== "cancelled") return [];
+  const employee = await personById(tx, request.employeeId);
+  const [row] = await tx.select({ managerId: staff.managerId }).from(staff).where(eq(staff.userId, request.employeeId)).limit(1);
+  if (!employee || !row?.managerId || row.managerId === actorId) return [];
+  return send(tx, "leave_cancelled_by_hr", await activePeople(tx, [row.managerId]), request, { employeeName: employee.name }, transitionKey(request));
+}
+
+/** A request has waited too long. `number` counts the reminders for this version of it, from 0. */
+export async function notifyReminder(tx: Tx, request: LeaveRow, employeeName: string, number: number) {
+  return send(tx, "request_reminder", await approverRecipients(tx, request.employeeId), request, { employeeName }, (recipientId) => `reminder:${request.id}:${request.revision}:${number}:${recipientId}`);
 }
 
 /** A holiday change altered a request: the approver hears about new days, and everyone about a withdrawal. */

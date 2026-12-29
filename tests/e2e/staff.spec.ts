@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { choose, settled } from "../support/fields";
+import { choose, pickDate, settled } from "../support/fields";
 
 test.skip(process.env.E2E_AUTH !== "1", "needs the auth container with a seeded database");
 
@@ -134,6 +134,36 @@ test("staff list and departments pass axe and fit at 390 px", async ({ page }) =
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
 });
 
+test("HR invites a July joiner, cancels the invitation and removes the person", async ({ page }) => {
+  await signIn(page, "hugo@roster.test");
+  await page.goto("/directory");
+  await page.getByRole("button", { name: "Invite person" }).click();
+  const drawer = page.getByRole("dialog", { name: "Invite person" });
+  await drawer.getByLabel("Name").fill("July Joiner");
+  await drawer.getByLabel("Email").fill("july.joiner@roster.test");
+  await pickDate(page, "Start date", "2027-07-05");
+  await drawer.getByRole("button", { name: /^Send invitation|^Invite/ }).click();
+  await expect(drawer).toBeHidden();
+  await page.goto("/directory?q=July%20Joiner");
+  await page.getByRole("link", { name: "July Joiner" }).click();
+  await expect(page.getByText("5 Jul 2027")).toBeVisible();
+
+  await page.getByRole("button", { name: "Cancel invitation" }).click();
+  const question = page.getByRole("alertdialog", { name: "Cancel July Joiner's invitation?" });
+  await expect(question.getByRole("button")).toHaveText(["Keep invitation", "Cancel invitation"]);
+  await question.getByRole("button", { name: "Cancel invitation" }).click();
+  await expect(page.getByText("The invitation was cancelled.")).toBeVisible();
+  await expect(page.locator("main").getByText("Invitation cancelled")).toBeVisible();
+  await settled(page);
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+
+  await page.getByRole("button", { name: "Remove person" }).click();
+  await page.getByRole("button", { name: "Remove July Joiner" }).click();
+  await expect(page).toHaveURL(/\/directory$/);
+  await page.getByLabel("Search directory").fill("July Joiner");
+  await expect(page.getByRole("link", { name: "July Joiner" })).toHaveCount(0);
+});
+
 test("HR deactivates Omar while he is signed in elsewhere, and his next page load lands on sign-in", async ({ browser }) => {
   const omarContext = await browser.newContext();
   const omar = await omarContext.newPage();
@@ -145,6 +175,10 @@ test("HR deactivates Omar while he is signed in elsewhere, and his next page loa
   await hr.goto("/directory?q=Omar");
   await hr.getByRole("link", { name: /^Omar/ }).click();
   await hr.getByRole("button", { name: "Deactivate", exact: true }).click();
+  const dialog = hr.getByRole("dialog");
+  await expect(dialog.getByText(/no open leave|closed$|already started/).first()).toBeVisible();
+  await settled(hr);
+  expect((await new AxeBuilder({ page: hr }).analyze()).violations).toEqual([]);
   await hr.getByLabel("Reason").fill("Left the company");
   await hr.getByRole("button", { name: /^Deactivate Omar/ }).click();
   await expect(hr.getByText(/deactivated/i).first()).toBeVisible();

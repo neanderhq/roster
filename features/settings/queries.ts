@@ -1,7 +1,7 @@
 import "server-only";
 import { and, asc, eq, sql } from "drizzle-orm";
 import { cache } from "react";
-import { defaultFor } from "@/lib/allowance";
+import { defaultFor, partYear } from "@/lib/allowance";
 import { db } from "@/lib/db/client";
 import { companyLogo, companySettings, staff, user } from "@/lib/db/schema";
 
@@ -36,6 +36,12 @@ export async function companyDefault(year: number): Promise<number> {
     .where(eq(companySettings.id, 1))
     .limit(1);
   return row ? defaultFor(row, year) : 0;
+}
+
+/** The same for one person, whose first year may be part of a year. */
+export async function personDefault(staffId: string, year: number): Promise<number> {
+  const [[person], days] = await Promise.all([db().select({ startDate: staff.startDate }).from(staff).where(eq(staff.userId, staffId)).limit(1), companyDefault(year)]);
+  return partYear(days, year, person?.startDate ?? null);
 }
 
 /**

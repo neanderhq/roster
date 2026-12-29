@@ -22,6 +22,7 @@ export function ConfirmDialog({
   onCloseAutoFocus,
   title,
   description,
+  cancelLabel = "Cancel",
   confirmLabel,
   pendingLabel,
   destructive = true,
@@ -35,6 +36,8 @@ export function ConfirmDialog({
   onCloseAutoFocus?: (event: Event) => void;
   title: string;
   description: ReactNode;
+  /** Say what stays when the action itself is a cancellation, so two buttons never both say "Cancel". */
+  cancelLabel?: string;
   confirmLabel: string;
   /** Shown while the server works, such as "Deleting…". */
   pendingLabel: string;
@@ -56,7 +59,7 @@ export function ConfirmDialog({
           <AlertDialogDescription>{description}</AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel disabled={busy}>{blocked ? "Close" : "Cancel"}</AlertDialogCancel>
+          <AlertDialogCancel disabled={busy}>{blocked ? "Close" : cancelLabel}</AlertDialogCancel>
           {blocked ?? <Button
             variant={destructive ? "destructive" : "default"}
             disabled={busy}
