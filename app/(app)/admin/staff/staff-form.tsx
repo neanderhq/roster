@@ -5,11 +5,11 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { NativeSelect } from "@/components/ui/native-select";
+import { SheetBody, SheetFooter } from "@/components/ui/sheet";
+import { PendingLabel } from "@/components/house/motion";
 import { staffFormSchema, type StaffFormValues } from "@/features/staff/schema";
 import type { FieldErrors } from "@/lib/errors";
-
-const selectClass =
-  "h-9 w-full rounded-md border border-input bg-background px-3 text-sm outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50";
 
 export type Option = { id: string; name: string };
 
@@ -34,12 +34,15 @@ export function StaffForm({
   departments,
   managers,
   submitLabel,
+  drawer = false,
   onSubmit,
 }: {
   defaults: StaffFormValues;
   departments: Option[];
   managers: Option[];
   submitLabel: string;
+  /** In a drawer the fields scroll and the button stays at the bottom. */
+  drawer?: boolean;
   onSubmit: (values: StaffFormValues) => Promise<FieldErrors | void>;
 }) {
   const {
@@ -65,8 +68,8 @@ export function StaffForm({
     ) : null;
   const invalid = (field: keyof StaffFormValues) => (errors[field] ? { "aria-invalid": true, "aria-describedby": `${field}-error` } : {});
 
-  return (
-    <form onSubmit={submit} noValidate className="flex flex-col gap-4">
+  const fields = (
+    <div className="grid gap-x-4 gap-y-5 sm:grid-cols-2">
       <div className="flex flex-col gap-2">
         <Label htmlFor="name">Name</Label>
         <Input id="name" maxLength={120} {...invalid("name")} {...register("name")} />
@@ -84,44 +87,55 @@ export function StaffForm({
       </div>
       <div className="flex flex-col gap-2">
         <Label htmlFor="role">Role</Label>
-        <select id="role" className={selectClass} {...register("role")}>
+        <NativeSelect id="role" {...register("role")}>
           {ROLE_OPTIONS.map((option) => (
             <option key={option.value} value={option.value}>
               {option.label}
             </option>
           ))}
-        </select>
+        </NativeSelect>
         {error("role")}
       </div>
       <div className="flex flex-col gap-2">
         <Label htmlFor="departmentId">Department</Label>
-        <select id="departmentId" className={selectClass} {...register("departmentId")}>
+        <NativeSelect id="departmentId" {...register("departmentId")}>
           <option value="">None</option>
           {departments.map((department) => (
             <option key={department.id} value={department.id}>
               {department.name}
             </option>
           ))}
-        </select>
+        </NativeSelect>
         {error("departmentId")}
       </div>
       <div className="flex flex-col gap-2">
         <Label htmlFor="managerId">Manager</Label>
-        <select id="managerId" className={selectClass} {...invalid("managerId")} {...register("managerId")}>
+        <NativeSelect id="managerId" {...invalid("managerId")} {...register("managerId")}>
           <option value="">None</option>
           {managers.map((manager) => (
             <option key={manager.id} value={manager.id}>
               {manager.name}
             </option>
           ))}
-        </select>
+        </NativeSelect>
         {error("managerId")}
       </div>
-      <div>
-        <Button type="submit" disabled={isSubmitting}>
-          {isSubmitting ? "Saving…" : submitLabel}
-        </Button>
-      </div>
+    </div>
+  );
+  const save = (
+    <Button type="submit" disabled={isSubmitting}>
+      <PendingLabel busy={isSubmitting} label={submitLabel} pending={drawer ? "Sending…" : "Saving…"} />
+    </Button>
+  );
+  return drawer ? (
+    <form onSubmit={submit} noValidate className="flex min-h-0 flex-1 flex-col">
+      <SheetBody>{fields}</SheetBody>
+      <SheetFooter>{save}</SheetFooter>
+    </form>
+  ) : (
+    <form onSubmit={submit} noValidate className="flex flex-col gap-5">
+      {fields}
+      <div className="flex justify-end">{save}</div>
     </form>
   );
 }

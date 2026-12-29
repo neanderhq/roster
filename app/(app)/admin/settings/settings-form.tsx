@@ -5,15 +5,14 @@ import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { NativeSelect } from "@/components/ui/native-select";
+import { PendingLabel } from "@/components/house/motion";
 import { StaleSaveNotice } from "@/components/app/stale-save-notice";
 import { useActionResult } from "@/components/app/use-action-result";
 import { updateSettingsAction } from "@/features/settings/actions";
 
 type Values = { companyName: string; timezone: string; defaultAnnualAllowance: number; fallbackApproverId: string };
 type Approver = { id: string; name: string };
-
-const selectClass =
-  "h-9 w-full rounded-md border border-input bg-background px-3 text-sm outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50";
 
 export function SettingsForm({
   version,
@@ -44,7 +43,7 @@ export function SettingsForm({
   const approverName = (id: string) => approvers.find((approver) => approver.id === id)?.name ?? id;
 
   return (
-    <div key={`${version}-${formKey}`} className="flex max-w-xl flex-col gap-4">
+    <div key={`${version}-${formKey}`} data-panel="" className="flex max-w-2xl flex-col gap-5 p-6 max-sm:p-4">
       {stale ? (
         <StaleSaveNotice
           values={[
@@ -62,7 +61,7 @@ export function SettingsForm({
         />
       ) : null}
       <form
-        className="flex flex-col gap-4"
+        className="flex flex-col gap-5"
         noValidate
         onSubmit={async (event) => {
           event.preventDefault();
@@ -120,19 +119,19 @@ export function SettingsForm({
         </div>
         <div className="flex flex-col gap-2">
           <Label htmlFor="fallbackApproverId">Fallback approver</Label>
-          <select id="fallbackApproverId" className={selectClass} value={values.fallbackApproverId} onChange={(e) => set("fallbackApproverId", e.target.value)} aria-invalid={!!errors.fallbackApproverId}>
+          <NativeSelect id="fallbackApproverId" value={values.fallbackApproverId} onChange={(e) => set("fallbackApproverId", e.target.value)} aria-invalid={!!errors.fallbackApproverId}>
             <option value="">Choose an HR admin</option>
             {approvers.map((approver) => (
               <option key={approver.id} value={approver.id}>
                 {approver.name}
               </option>
             ))}
-          </select>
+          </NativeSelect>
           {error("fallbackApproverId")}
         </div>
-        <div>
+        <div className="flex justify-end">
           <Button type="submit" disabled={saving}>
-            {saving ? "Saving…" : "Save settings"}
+            <PendingLabel busy={saving} label="Save settings" pending="Saving…" />
           </Button>
         </div>
       </form>

@@ -1,32 +1,22 @@
 import Link from "next/link";
+import { ChevronRight, TreePalm } from "lucide-react";
 import { EmptyState } from "@/components/app/empty-state";
 import { PageHeader } from "@/components/app/page-header";
+import { Panel, rowClass, rowLink } from "@/components/app/panel";
+import { InitialsAvatar } from "@/components/house/initials-avatar";
 import { BalanceBreakdown, formatRange } from "@/components/balance-breakdown";
 import { StatusBadge } from "@/components/status-badge";
-import { buttonVariants } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import { approvalCount } from "@/features/approvals/queries";
 import { loadBalance } from "@/features/balances/queries";
 import { leavePageData } from "@/features/leave/page-data";
 import { loadAttention } from "@/features/email-admin/queries";
-import { loadLeaveSummary, teamAbsences } from "@/features/leave/queries";
+import { loadLeaveSummary, teamAbsences, type TeamAbsence } from "@/features/leave/queries";
 import { requireUser } from "@/lib/authz/viewer";
 import { monthOf, weekOf } from "@/lib/dates/format";
-import { cn } from "@/lib/utils";
 import { BalanceCards } from "../balance-cards";
 
 export const metadata = { title: "Dashboard" };
-
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
-  const id = `${title.toLowerCase().replace(/[^a-z]+/g, "-")}-heading`;
-  return (
-    <section aria-labelledby={id} className="flex flex-col gap-3">
-      <h2 id={id} className="text-base font-semibold">
-        {title}
-      </h2>
-      {children}
-    </section>
-  );
-}
 
 const requestLink = (id: string) => `/leave/${id}`;
 
@@ -52,18 +42,21 @@ export default async function Dashboard() {
         title={`Hello, ${firstName}`}
         description="Your leave, your team and what needs attention."
         action={
-          <Link href="/leave/new" className={cn(buttonVariants())}>
-            Request leave
-          </Link>
+          <Button asChild>
+            <Link href="/leave/new">Request leave</Link>
+          </Button>
         }
       />
-      <div className="flex flex-col gap-8">
-        <Section title="My leave">
+      <div className="flex flex-col gap-6">
+        <section aria-labelledby="my-leave-heading">
+          <h2 id="my-leave-heading" className="sr-only">
+            My leave
+          </h2>
           {balance ? (
             <BalanceCards
               year={year}
               cards={[
-                { id: "available", label: "Available", value: balance.available, detail: `days left in ${year}`, large: true },
+                { id: "available", label: "Available", value: balance.available, detail: `days left in ${year}` },
                 { id: "pending", label: "Pending", value: balance.pending, detail: "waiting for approval" },
                 { id: "used", label: "Used", value: balance.used, detail: `${balance.usedTaken} taken · ${balance.usedUpcoming} upcoming` },
               ]}
@@ -71,106 +64,115 @@ export default async function Dashboard() {
               <BalanceBreakdown balance={balance} />
             </BalanceCards>
           ) : (
-            <EmptyState title="No balance yet" description="HR has not set up your allowance." />
+            <EmptyState icon={TreePalm} title="No balance yet" description="HR has not set up your allowance." />
           )}
-        </Section>
+        </section>
 
-        <Section title="Your next leave">
-          {summary.next ? (
-            <p className="text-sm">
-              <Link href={requestLink(summary.next.id)} className="font-medium underline underline-offset-4">
-                {formatRange(summary.next.startDate, summary.next.endDate)} {summary.next.startDate.slice(0, 4)}
-              </Link>{" "}
-              · {summary.next.workingDays} working {summary.next.workingDays === 1 ? "day" : "days"}
-            </p>
-          ) : (
-            <EmptyState
-              title="No upcoming leave"
-              description="Approved leave that has not ended appears here."
-              action={
-                <Link href="/leave/new" className={cn(buttonVariants())}>
-                  Request leave
-                </Link>
-              }
-            />
-          )}
-        </Section>
-
-        <Section title="Waiting for approval">
-          {summary.pending.length === 0 ? (
-            <p className="text-sm text-muted-foreground">Nothing is waiting for approval.</p>
-          ) : (
-            <ul className="flex flex-col gap-2">
-              {summary.pending.map((row) => (
-                <li key={row.id} className="flex flex-wrap items-center gap-3 rounded-lg border p-3 text-sm">
-                  <Link href={requestLink(row.id)} className="font-medium underline underline-offset-4">
-                    {formatRange(row.startDate, row.endDate)} {row.startDate.slice(0, 4)}
-                  </Link>
-                  <span>{row.workingDays} working {row.workingDays === 1 ? "day" : "days"}</span>
-                  <StatusBadge status="pending" />
-                  {row.approver ? <span className="text-muted-foreground">{row.approver}</span> : null}
-                </li>
-              ))}
-            </ul>
-          )}
-        </Section>
-
-        <Section title="Out this week on your team">
-          {absences.length === 0 ? (
-            <p className="text-sm text-muted-foreground">Nobody on your team is away this week.</p>
-          ) : (
-            <ul className="flex flex-col gap-1 text-sm">
-              {absences.map((absence) => (
-                <li key={`${absence.employeeId}-${absence.startDate}`}>
-                  <span className="font-medium">{absence.name}</span> · {formatRange(absence.startDate, absence.endDate)}
-                </li>
-              ))}
-            </ul>
-          )}
-        </Section>
-        {approver ? (
-          <Section title="Approvals">
-            <p className="text-sm">
-              <Link href="/approvals" className="font-medium underline underline-offset-4">
-                Waiting for you: {waiting}
-              </Link>
-            </p>
-            <h3 className="text-sm font-medium">Your team this month</h3>
-            {monthAbsences.length === 0 ? (
-              <p className="text-sm text-muted-foreground">Nobody on your team is away this month.</p>
-            ) : (
-              <ul className="flex flex-col gap-1 text-sm">
-                {monthAbsences.map((absence) => (
-                  <li key={`${absence.employeeId}-${absence.startDate}`}>
-                    <span className="font-medium">{absence.name}</span> · {formatRange(absence.startDate, absence.endDate)}
-                  </li>
-                ))}
+        <div className="grid items-start gap-6 lg:grid-cols-2">
+          {approver ? (
+            <Panel title="Approvals">
+              <ul data-panel-list="">
+                <Counted href="/approvals" label="Waiting for you" value={waiting} />
               </ul>
-            )}
-          </Section>
-        ) : null}
-        {attention ? (
-          <Section title="Needs attention">
-            <ul className="flex flex-col gap-0 text-sm sm:gap-1 [&>li]:flex [&>li]:min-h-11 [&>li]:items-center sm:[&>li]:min-h-0">
-              <li>
-                <Link href="/admin/staff?status=invited" className="font-medium underline underline-offset-4">
-                  Pending invitations: {attention.pendingInvites}
-                </Link>
-              </li>
-              <li>
-                <Link href="/admin/email" className="font-medium underline underline-offset-4">
-                  Failed or dead emails: {attention.problemEmails}
-                </Link>
-              </li>
-              <li>
-                <Link href="/admin/balances" className="font-medium underline underline-offset-4">
-                  Negative balances to review: {attention.negativeBalances}
-                </Link>
-              </li>
+            </Panel>
+          ) : null}
+
+          {attention ? (
+            <Panel title="Needs attention" className="lg:row-span-2">
+              <ul data-panel-list="">
+                <Counted href="/admin/staff?status=invited" label="Pending invitations" value={attention.pendingInvites} />
+                <Counted href="/admin/email" label="Failed or dead emails" value={attention.problemEmails} />
+                <Counted href="/admin/balances" label="Negative balances to review" value={attention.negativeBalances} />
+              </ul>
+            </Panel>
+          ) : null}
+
+          <Panel title="Your next leave">
+            <ul data-panel-list="">
+              {summary.next ? (
+                <li className={rowClass}>
+                  <Link href={requestLink(summary.next.id)} className={`${rowLink} flex-1`}>
+                    {formatRange(summary.next.startDate, summary.next.endDate)} {summary.next.startDate.slice(0, 4)}
+                  </Link>
+                  <span className="text-muted-foreground">{days(summary.next.workingDays)}</span>
+                </li>
+              ) : (
+                <Nothing>No upcoming leave</Nothing>
+              )}
             </ul>
-          </Section>
-        ) : null}
+          </Panel>
+
+          <Panel title="Waiting for approval">
+            <ul data-panel-list="">
+              {summary.pending.map((row) => (
+                <li key={row.id} className={`${rowClass} flex-wrap`}>
+                  <div className="min-w-0 flex-1">
+                    <Link href={requestLink(row.id)} className={rowLink}>
+                      {formatRange(row.startDate, row.endDate)} {row.startDate.slice(0, 4)}
+                    </Link>
+                    <p className="text-muted-foreground">
+                      {days(row.workingDays)}
+                      {row.approver ? ` · ${row.approver}` : ""}
+                    </p>
+                  </div>
+                  <StatusBadge status="pending" />
+                </li>
+              ))}
+              {summary.pending.length === 0 ? <Nothing>Nothing is waiting for approval.</Nothing> : null}
+            </ul>
+          </Panel>
+
+          <Panel title="Out this week on your team">
+            <Absences rows={absences} empty="Nobody on your team is away this week." />
+          </Panel>
+
+          {approver ? (
+            <Panel title="Your team this month">
+              <Absences rows={monthAbsences} empty="Nobody on your team is away this month." />
+            </Panel>
+          ) : null}
+        </div>
       </div>
     </>
+  );
+}
+
+const days = (count: number) => `${count} working ${count === 1 ? "day" : "days"}`;
+
+function Nothing({ children }: { children: React.ReactNode }) {
+  return <li className="text-muted-foreground">{children}</li>;
+}
+
+function Counted({ href, label, value }: { href: string; label: string; value: number }) {
+  return (
+    <li className={rowClass}>
+      <Link href={href} className={`${rowLink} flex flex-1 items-center justify-between gap-3`}>
+        <span>
+          {label}
+          <span className="sr-only">: </span>
+        </span>
+        <span className="flex items-center gap-2">
+          <span data-count-badge="">{value}</span>
+          <ChevronRight aria-hidden="true" className="size-4 text-muted-foreground" />
+        </span>
+      </Link>
+    </li>
+  );
+}
+
+function Absences({ rows, empty }: { rows: TeamAbsence[]; empty: string }) {
+  return (
+    <ul data-panel-list="">
+      {rows.map((absence) => (
+        <li key={`${absence.employeeId}-${absence.startDate}`} className={rowClass}>
+          <InitialsAvatar id={absence.employeeId} name={absence.name} size="small" />
+          <Link href={`/directory/${absence.employeeId}`} className={`${rowLink} min-w-0 flex-1 truncate`}>
+            {absence.name}
+          </Link>
+          <span className="text-muted-foreground">{formatRange(absence.startDate, absence.endDate)}</span>
+        </li>
+      ))}
+      {rows.length === 0 ? <Nothing>{empty}</Nothing> : null}
+    </ul>
   );
 }

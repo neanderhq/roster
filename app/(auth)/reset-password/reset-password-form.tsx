@@ -4,9 +4,10 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { AuthForm } from "@/components/auth-form";
+import { AuthPage } from "@/components/app/auth-page";
+import { AuthMessage, PasswordField } from "@/components/house/auth";
+import { PendingLabel } from "@/components/house/motion";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { authClient } from "@/lib/auth/client";
 
 const INVALID = "This reset link is no longer valid. Request a new one.";
@@ -40,26 +41,25 @@ export function ResetPasswordForm({ token }: { token: string | null }) {
   }
 
   return (
-    <>
-      <h1 className="auth-title">Choose a new password</h1>
-      <AuthForm onSubmit={onSubmit} className="auth-form">
-        <div className="auth-field">
-          <Label htmlFor="password">New password</Label>
-          <Input id="password" name="password" type="password" autoComplete="new-password" required className="auth-input" />
-          <p className="text-xs text-muted-foreground">12 to 128 characters.</p>
-        </div>
-        <div className="auth-field">
-          <Label htmlFor="confirmation">Confirm password</Label>
-          <Input id="confirmation" name="confirmation" type="password" autoComplete="new-password" required className="auth-input" />
-        </div>
-        {error ? <p role="alert" className="text-sm text-destructive">{error}</p> : null}
-        <Button type="submit" disabled={pending || !token} className="auth-submit">
-          {pending ? "Saving…" : "Change password"}
+    <AuthPage
+      title="Choose a new password"
+      description="Use it the next time you sign in."
+      options={
+        <Button asChild variant="secondary">
+          <Link href="/forgot-password">Request a new link</Link>
+        </Button>
+      }
+    >
+      <AuthForm onSubmit={onSubmit}>
+        <PasswordField label="New password" autoComplete="new-password">
+          <p data-auth-hint="">12 to 128 characters.</p>
+        </PasswordField>
+        <PasswordField label="Confirm password" id="confirmation" autoComplete="new-password" />
+        {error ? <AuthMessage>{error}</AuthMessage> : null}
+        <Button type="submit" disabled={pending || !token}>
+          <PendingLabel busy={pending} label="Change password" pending="Saving…" />
         </Button>
       </AuthForm>
-      <div className="auth-alt">
-        <Button asChild variant="secondary"><Link href="/forgot-password">Request a new link</Link></Button>
-      </div>
-    </>
+    </AuthPage>
   );
 }

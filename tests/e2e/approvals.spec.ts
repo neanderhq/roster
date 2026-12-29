@@ -13,7 +13,7 @@ async function signIn(page: Page, email: string) {
   await page.context().setExtraHTTPHeaders({ "x-forwarded-for": `203.19.${test.info().workerIndex % 250}.${attempt}` });
   await page.goto("/sign-in");
   await page.getByLabel("Email").fill(email);
-  await page.getByLabel("Password").fill(PASSWORD);
+  await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Hello");
 }
@@ -49,7 +49,7 @@ test("a manager approves and rejects, and the employee sees the outcome", async 
   const mia = await newPage(browser, "mia@roster.test");
   await mia.goto("/approvals");
   await expect(mia.getByRole("heading", { level: 1, name: "Approvals" })).toBeVisible();
-  await expect(mia.getByRole("navigation", { name: "Main" }).first().locator("[data-badge]")).toBeVisible();
+  await expect(mia.getByRole("navigation", { name: "Main" }).first().locator("[data-count-badge]")).toBeVisible();
 
   const first = mia.getByRole("article", { name: "Leave request from Ben Carter" }).filter({ hasText: "15" }).filter({ hasText: "Nov" });
   await expect(first).toContainText("Balance after approval");

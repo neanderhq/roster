@@ -17,17 +17,17 @@ export function InviteSheet({ departments, managers }: { departments: Option[]; 
       <SheetTrigger asChild>
         <Button>Invite person</Button>
       </SheetTrigger>
-      <SheetContent className="overflow-y-auto sm:max-w-md">
+      <SheetContent>
         <SheetHeader>
           <SheetTitle>Invite person</SheetTitle>
           <SheetDescription>They get an email with a link to set a password.</SheetDescription>
         </SheetHeader>
-        <div className="px-4 pb-4">
           <StaffForm
             defaults={EMPTY_STAFF_FORM}
             departments={departments}
             managers={managers}
             submitLabel="Send invitation"
+            drawer
             onSubmit={async (values) => {
               const result = await inviteStaffAction({
                 name: values.name,
@@ -48,7 +48,6 @@ export function InviteSheet({ departments, managers }: { departments: Option[]; 
               return fieldErrors;
             }}
           />
-        </div>
       </SheetContent>
     </Sheet>
   );

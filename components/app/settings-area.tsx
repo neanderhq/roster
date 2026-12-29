@@ -1,0 +1,37 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import type { ReactNode } from "react";
+import { PageEnter, SlideMark } from "@/components/house/motion";
+import type { NavItem } from "@/features/nav";
+
+/** Settings pages share one section list: a column beside the page, or a row above it on a phone. */
+export function SettingsArea({ sections, children }: { sections: NavItem[]; children: ReactNode }) {
+  const pathname = usePathname();
+  if (!sections.some((item) => item.href === pathname)) return children;
+  return (
+    <div className="grid gap-6 lg:grid-cols-[184px_minmax(0,1fr)] lg:gap-8">
+      <nav
+        aria-label="Settings"
+        data-slide-track=""
+        className="flex gap-1 self-start max-lg:-mx-4 max-lg:overflow-x-auto max-lg:px-4 max-lg:pb-1 lg:sticky lg:top-20 lg:flex-col"
+      >
+        <SlideMark className="rounded-lg bg-(--nav-active)" />
+        {sections.map((item) => (
+          <Link
+            key={item.href}
+            href={item.href}
+            aria-current={item.href === pathname ? "page" : undefined}
+            className="flex h-9 flex-none items-center rounded-lg px-3 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground aria-[current=page]:bg-(--nav-active) aria-[current=page]:text-foreground max-md:h-11"
+          >
+            {item.label}
+          </Link>
+        ))}
+      </nav>
+      <div className="min-w-0">
+        <PageEnter page={pathname}>{children}</PageEnter>
+      </div>
+    </div>
+  );
+}

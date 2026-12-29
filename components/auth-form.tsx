@@ -9,15 +9,15 @@ const getServerSnapshot = () => false;
 
 export function AuthForm({ children, className, onSubmit }: {
   children: ReactNode;
-  className: string;
+  className?: string;
   onSubmit: FormEventHandler<HTMLFormElement>;
 }) {
   const hydrated = useSyncExternalStore(subscribe, getClientSnapshot, getServerSnapshot);
 
   // Disabled fields are excluded from native submission until React attaches onSubmit.
   return (
-    <form onSubmit={onSubmit} noValidate>
-      <fieldset disabled={!hydrated} className={cn("min-w-0", className)}>
+    <form method="post" onSubmit={onSubmit} noValidate data-auth-waiting={hydrated ? undefined : ""}>
+      <fieldset disabled={!hydrated} data-auth-form={className ? undefined : ""} className={cn("min-w-0", className)}>
         {children}
       </fieldset>
     </form>

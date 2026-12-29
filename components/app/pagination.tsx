@@ -1,11 +1,8 @@
 import Link from "next/link";
-import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
 import { withParams, type SearchParams } from "@/lib/url";
 
 export const PAGE_SIZE = 25;
-
-const linkClass = "inline-flex h-9 items-center rounded-md border px-3 text-sm hover:bg-accent";
-const disabledClass = "inline-flex h-9 items-center rounded-md border px-3 text-sm text-muted-foreground opacity-50";
 
 export function Pagination({
   path,
@@ -30,25 +27,17 @@ export function Pagination({
       </p>
       <div className="flex items-center gap-2">
         {page > 1 ? (
-          <Link className={linkClass} href={withParams(path, params, { page: page - 1 === 1 ? null : String(page - 1) })} rel="prev">
-            Previous
-          </Link>
+          <Button asChild variant="outline"><Link href={withParams(path, params, { page: page - 1 === 1 ? null : String(page - 1) })} rel="prev">Previous</Link></Button>
         ) : (
-          <span className={disabledClass} aria-disabled="true">
-            Previous
-          </span>
+          <Button variant="outline" disabled>Previous</Button>
         )}
-        <span className={cn("px-1")}>
+        <span className="px-1 text-muted-foreground">
           Page {page} of {pages}
         </span>
         {page < pages ? (
-          <Link className={linkClass} href={withParams(path, params, { page: String(page + 1) })} rel="next">
-            Next
-          </Link>
+          <Button asChild variant="outline"><Link href={withParams(path, params, { page: String(page + 1) })} rel="next">Next</Link></Button>
         ) : (
-          <span className={disabledClass} aria-disabled="true">
-            Next
-          </span>
+          <Button variant="outline" disabled>Next</Button>
         )}
       </div>
     </nav>

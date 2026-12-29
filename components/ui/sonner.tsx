@@ -1,5 +1,6 @@
 "use client"
 
+import { useSyncExternalStore } from "react"
 import {
   CircleCheckIcon,
   InfoIcon,
@@ -9,17 +10,25 @@ import {
 } from "lucide-react"
 import { Toaster as Sonner, type ToasterProps } from "sonner"
 
+// The class on <html> is the truth; the theme switch and theme.ts set it.
+const onTheme = (listener: () => void) => {
+  const watch = new MutationObserver(listener)
+  watch.observe(document.documentElement, { attributeFilter: ["class"] })
+  return () => watch.disconnect()
+}
+
 const Toaster = ({ ...props }: ToasterProps) => {
+  const dark = useSyncExternalStore(onTheme, () => document.documentElement.classList.contains("dark"), () => false)
   return (
     <Sonner
-      theme="system"
+      theme={dark ? "dark" : "light"}
       className="toaster group"
       icons={{
         success: <CircleCheckIcon className="size-4" />,
         info: <InfoIcon className="size-4" />,
         warning: <TriangleAlertIcon className="size-4" />,
         error: <OctagonXIcon className="size-4" />,
-        loading: <Loader2Icon className="size-4 animate-spin" />,
+        loading: <Loader2Icon className="size-4 " data-loader="spin" />,
       }}
       style={
         {

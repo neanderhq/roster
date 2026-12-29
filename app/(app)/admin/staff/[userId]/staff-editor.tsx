@@ -31,7 +31,7 @@ export function StaffEditor({
   const name = (list: Option[], id: string | null | undefined) => list.find((item) => item.id === id)?.name ?? "";
 
   return (
-    <div className="flex max-w-xl flex-col gap-4">
+    <div className="flex flex-col gap-4">
       {stale ? (
         <StaleSaveNotice
           values={[

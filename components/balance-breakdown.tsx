@@ -19,7 +19,7 @@ function line(row: BreakdownLine) {
 
 function Term({ label, value, children, negative }: { label: string; value: string; children?: React.ReactNode; negative?: boolean }) {
   return (
-    <div className="flex flex-col gap-1 border-b py-2 last:border-b-0">
+    <div className="flex flex-col gap-1 border-b border-(--edge) py-2.5 last:border-b-0">
       <div className="flex items-baseline justify-between gap-4">
         <dt className="text-sm font-medium">{label}</dt>
         <dd className={`text-sm tabular-nums ${negative ? "font-semibold text-destructive" : ""}`}>{value}</dd>

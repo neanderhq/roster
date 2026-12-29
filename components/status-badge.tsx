@@ -1,26 +1,23 @@
 import { Ban, CheckCircle2, Clock, Undo2, XCircle, type LucideIcon } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { Badge } from "@/components/ui/badge";
 
 export type LeaveStatus = "pending" | "approved" | "rejected" | "withdrawn" | "cancelled";
 
-const STATUS: Record<LeaveStatus, { label: string; icon: LucideIcon; className: string }> = {
-  pending: { label: "Pending", icon: Clock, className: "bg-status-pending-bg text-status-pending-fg" },
-  approved: { label: "Approved", icon: CheckCircle2, className: "bg-status-approved-bg text-status-approved-fg" },
-  rejected: { label: "Rejected", icon: XCircle, className: "bg-status-rejected-bg text-status-rejected-fg" },
-  withdrawn: { label: "Withdrawn", icon: Undo2, className: "bg-status-neutral-bg text-status-neutral-fg" },
-  cancelled: { label: "Cancelled", icon: Ban, className: "bg-status-neutral-bg text-status-neutral-fg" },
+const STATUS: Record<LeaveStatus, { label: string; icon: LucideIcon; tone?: "warning" | "success" | "critical" }> = {
+  pending: { label: "Pending", icon: Clock, tone: "warning" },
+  approved: { label: "Approved", icon: CheckCircle2, tone: "success" },
+  rejected: { label: "Rejected", icon: XCircle, tone: "critical" },
+  withdrawn: { label: "Withdrawn", icon: Undo2 },
+  cancelled: { label: "Cancelled", icon: Ban },
 };
 
 /** Colour is never the only signal: every status has its own label and icon. */
 export function StatusBadge({ status, className }: { status: LeaveStatus; className?: string }) {
-  const { label, icon: Icon, className: tone } = STATUS[status];
+  const { label, icon: Icon, tone } = STATUS[status];
   return (
-    <span
-      data-status={status}
-      className={cn("inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium", tone, className)}
-    >
-      <Icon aria-hidden className="size-3" />
+    <Badge variant="secondary" tone={tone} data-status={status} className={className}>
+      <Icon aria-hidden />
       {label}
-    </span>
+    </Badge>
   );
 }

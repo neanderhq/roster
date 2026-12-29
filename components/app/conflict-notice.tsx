@@ -19,7 +19,7 @@ export function conflictMessage(result: Failure): string {
 /** Shown when a decision lost to someone else's; reloading shows the current state. */
 export function ConflictNotice({ message, onReload }: { message: string; onReload: () => void }) {
   return (
-    <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-status-pending-fg/40 bg-status-pending-bg p-3 text-sm text-status-pending-fg">
+    <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-status-pending-bg p-3 text-sm text-status-pending-fg">
       <p className="font-medium">{message} — reload to see the current state.</p>
       <Button variant="outline" size="sm" onClick={onReload}>
         Reload

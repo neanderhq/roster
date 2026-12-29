@@ -1,27 +1,31 @@
 import "./style.css";
-import "./family-controls.css";
+import "@/components/house/motion.css";
+import "@/components/house/actions-and-data.css";
+import "@/components/house/standard.css";
 import type { ReactNode } from "react";
-import { connection } from "next/server";
 import localFont from "next/font/local";
+import { headers } from "next/headers";
+import { connection } from "next/server";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Toaster } from "@/components/ui/sonner";
+import { themeScript } from "@/components/house/theme";
 import project from "../project.json";
 
-// Inter variable font, SIL Open Font License 1.1 (see app/fonts/OFL.txt).
-const inter = localFont({
-  src: "./fonts/InterVariable.woff2",
-  variable: "--font-inter",
-  weight: "100 900",
-  display: "swap",
-});
+// Inter, served by the app itself under its own name so the shared styles find it.
+const inter = localFont({ src: "./fonts/InterVariable.woff2", weight: "100 900", display: "swap", declarations: [{ prop: "font-family", value: "Inter" }] });
 
 export const metadata = { title: project.name };
 
 export default async function Layout({ children }: { children: ReactNode }) {
   // The CSP nonce is generated per request, so every page must render per request.
   await connection();
+  const nonce = (await headers()).get("x-nonce") ?? undefined;
   return (
-    <html lang="en" className={inter.variable}>
+    <html lang="en" className={inter.className} suppressHydrationWarning>
+      <head>
+        {/* Light or dark is set before the first paint. */}
+        <script nonce={nonce} suppressHydrationWarning dangerouslySetInnerHTML={{ __html: themeScript }} />
+      </head>
       <body>
         <TooltipProvider>{children}</TooltipProvider>
         <Toaster />

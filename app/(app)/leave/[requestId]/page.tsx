@@ -1,7 +1,11 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PageHeader } from "@/components/app/page-header";
+import { Fact, Facts, Panel, PanelBody } from "@/components/app/panel";
+import { RecordName } from "@/components/app/record-name";
+import { InitialsAvatar } from "@/components/house/initials-avatar";
 import { StatusBadge } from "@/components/status-badge";
+import { Button } from "@/components/ui/button";
 import { leavePageData } from "@/features/leave/page-data";
 import { loadLeaveDetail, type TimelineEvent } from "@/features/leave/queries";
 import { authorizePage } from "@/lib/authz/page";
@@ -36,79 +40,73 @@ export default async function LeaveDetailPage({ params }: { params: Promise<{ re
 
   return (
     <>
-      <PageHeader title={datesLabel} description={`${detail.employeeName} · ${plural(detail.workingDays, "working day")} · ${detail.startDate.slice(0, 4)}`} />
-      <div className="flex max-w-2xl flex-col gap-8">
-        <section aria-labelledby="summary-heading" className="flex flex-col gap-3">
-          <h2 id="summary-heading" className="text-base font-semibold">
-            Summary
-          </h2>
-          <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <div>
-              <dt className="text-sm text-muted-foreground">Status</dt>
-              <dd className="pt-1">
-                <StatusBadge status={detail.status} />
-              </dd>
-            </div>
-            <div>
-              <dt className="text-sm text-muted-foreground">Revision</dt>
-              <dd className="text-sm">{detail.revision}</dd>
-            </div>
-            {detail.approver ? (
-              <div>
-                <dt className="text-sm text-muted-foreground">Waiting for</dt>
-                <dd className="text-sm">{detail.approver.kind === "manager" ? `${own ? "Your manager" : "Their manager"}${detail.approver.name ? ` (${detail.approver.name})` : ""}` : "HR"}</dd>
-              </div>
+      <RecordName name={datesLabel} />
+      <PageHeader
+        title={datesLabel}
+        status={<StatusBadge status={detail.status} />}
+        description={`${detail.employeeName} · ${plural(detail.workingDays, "working day")} · ${detail.startDate.slice(0, 4)}`}
+        action={
+          own ? undefined : (
+            <Button asChild variant="outline">
+              <Link href={`/directory/${detail.employeeId}`}>View {detail.employeeName}</Link>
+            </Button>
+          )
+        }
+      />
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+        <Panel title="Summary">
+          <PanelBody className="flex flex-col gap-5">
+            <Facts>
+              <Fact label="Working days">{detail.workingDays}</Fact>
+              <Fact label="Revision">{detail.revision}</Fact>
+              {detail.approver ? (
+                <Fact label="Waiting for" wide>
+                  {detail.approver.kind === "manager" ? `${own ? "Your manager" : "Their manager"}${detail.approver.name ? ` (${detail.approver.name})` : ""}` : "HR"}
+                </Fact>
+              ) : null}
+              {detail.note ? (
+                <Fact label="Note" wide>
+                  <span className="whitespace-pre-wrap">{detail.note}</span>
+                </Fact>
+              ) : null}
+              {detail.decisionNote ? (
+                <Fact label="Decision note" wide>
+                  <span className="whitespace-pre-wrap">{detail.decisionNote}</span>
+                </Fact>
+              ) : null}
+            </Facts>
+            {own ? (
+              <RequestActions
+                requestId={detail.id}
+                version={detail.version}
+                datesLabel={datesLabel}
+                canEdit={detail.status === "pending" || (detail.status === "approved" && future)}
+                editNeedsApproval={detail.status === "approved"}
+                canWithdraw={detail.status === "pending"}
+                canCancel={detail.status === "approved" && future}
+              />
             ) : null}
-            {detail.note ? (
-              <div className="sm:col-span-2">
-                <dt className="text-sm text-muted-foreground">Note</dt>
-                <dd className="whitespace-pre-wrap break-words text-sm">{detail.note}</dd>
-              </div>
-            ) : null}
-            {detail.decisionNote ? (
-              <div className="sm:col-span-2">
-                <dt className="text-sm text-muted-foreground">Decision note</dt>
-                <dd className="whitespace-pre-wrap break-words text-sm">{detail.decisionNote}</dd>
-              </div>
-            ) : null}
-          </dl>
-          {own ? (
-            <RequestActions
-              requestId={detail.id}
-              version={detail.version}
-              datesLabel={datesLabel}
-              canEdit={detail.status === "pending" || (detail.status === "approved" && future)}
-              editNeedsApproval={detail.status === "approved"}
-              canWithdraw={detail.status === "pending"}
-              canCancel={detail.status === "approved" && future}
-            />
-          ) : (
-            <p className="text-sm text-muted-foreground">
-              <Link href={`/directory/${detail.employeeId}`} className="underline underline-offset-4">
-                View {detail.employeeName}
-              </Link>
-            </p>
-          )}
-        </section>
+          </PanelBody>
+        </Panel>
 
-        <section aria-labelledby="timeline-heading" className="flex flex-col gap-3">
-          <h2 id="timeline-heading" className="text-base font-semibold">
-            Timeline
-          </h2>
-          <ol className="flex flex-col gap-3 border-l pl-4">
+        <Panel title="Timeline">
+          <ol data-panel-list="">
             {detail.events.map((event) => (
-              <li key={event.id} className="flex flex-col gap-0.5 text-sm">
-                <p>
-                  <span className="font-medium">{event.actorName ?? "Neander Employee Directory & Leave"}</span> {describe(event)}
-                </p>
-                {event.note ? <p className="whitespace-pre-wrap break-words text-muted-foreground">“{event.note}”</p> : null}
-                <p className="text-xs text-muted-foreground">
-                  <time dateTime={event.at}>{formatInstant(event.at, timezone)}</time> · revision {event.revision}
-                </p>
+              <li key={event.id}>
+                <InitialsAvatar id={event.actorId} name={event.actorName} size="small" />
+                <div className="min-w-0 flex-1">
+                  <p>
+                    <span className="font-medium">{event.actorName ?? "Neander Employee Directory & Leave"}</span> {describe(event)}
+                  </p>
+                  {event.note ? <p className="break-words whitespace-pre-wrap text-muted-foreground">“{event.note}”</p> : null}
+                  <p className="text-xs text-muted-foreground">
+                    <time dateTime={event.at}>{formatInstant(event.at, timezone)}</time> · revision {event.revision}
+                  </p>
+                </div>
               </li>
             ))}
           </ol>
-        </section>
+        </Panel>
       </div>
     </>
   );

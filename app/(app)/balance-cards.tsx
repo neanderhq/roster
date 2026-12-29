@@ -1,38 +1,53 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { CircleCheck, Clock, TreePalm } from "lucide-react";
+import { Sheet, SheetBody, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 
-type Card = { id: string; label: string; value: number; detail?: string; large?: boolean };
+const ICONS = {
+  available: [TreePalm, "work"],
+  pending: [Clock, "attention"],
+  used: [CircleCheck, "complete"],
+} as const;
 
-/** Three balance cards. Each opens the same sheet with every term of the balance and the rows behind it. */
+type Card = { id: keyof typeof ICONS; label: string; value: number; detail?: string };
+
+/** Three balance cards. Each opens the same drawer with every term of the balance and the rows behind it. */
 export function BalanceCards({ year, cards, children }: { year: number; cards: Card[]; children: ReactNode }) {
   const [open, setOpen] = useState(false);
   return (
     <>
       <ul className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        {cards.map((card) => (
-          <li key={card.id}>
-            <button
-              type="button"
-              onClick={() => setOpen(true)}
-              className="flex h-full w-full flex-col gap-1 rounded-xl border bg-card p-6 text-left hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2"
-            >
-              <span className="text-sm text-muted-foreground">{card.label}</span>
-              <span className={card.large ? "text-4xl font-semibold tabular-nums" : "text-2xl font-semibold tabular-nums"}>{card.value}</span>
-              {card.detail ? <span className="text-xs text-muted-foreground">{card.detail}</span> : null}
-              <span className="sr-only">Show how this is worked out</span>
-            </button>
-          </li>
-        ))}
+        {cards.map((card) => {
+          const [Icon, tone] = ICONS[card.id];
+          return (
+            <li key={card.id}>
+              <button
+                type="button"
+                data-panel=""
+                data-stat=""
+                onClick={() => setOpen(true)}
+                className="flex h-full w-full cursor-pointer flex-col px-6 py-5 text-left transition-colors hover:bg-accent/60"
+              >
+                <span className="flex w-full items-center justify-between gap-2 text-sm text-muted-foreground">
+                  {card.label}
+                  <Icon data-widget-icon={tone} aria-hidden="true" size={16} />
+                </span>
+                <span className="mt-2 text-2xl leading-8 font-semibold tracking-tight tabular-nums">{card.value}</span>
+                {card.detail ? <span className="text-xs leading-5 text-muted-foreground">{card.detail}</span> : null}
+                <span className="sr-only">Show how this is worked out</span>
+              </button>
+            </li>
+          );
+        })}
       </ul>
       <Sheet open={open} onOpenChange={setOpen}>
-        <SheetContent className="overflow-y-auto p-6 sm:max-w-md">
-          <SheetHeader className="p-0">
+        <SheetContent>
+          <SheetHeader>
             <SheetTitle>Your balance for {year}</SheetTitle>
             <SheetDescription>Every number comes from the rows listed under it.</SheetDescription>
           </SheetHeader>
-          {children}
+          <SheetBody>{children}</SheetBody>
         </SheetContent>
       </Sheet>
     </>

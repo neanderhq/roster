@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { Users } from "lucide-react";
+import { InitialsAvatar } from "@/components/house/initials-avatar";
 import { DataTable, parsePage, type Column } from "@/components/app/data-table";
 import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/app/empty-state";
@@ -44,9 +46,12 @@ export default async function BalancesPage({ searchParams }: { searchParams: Pro
       header: "Name",
       primary: true,
       cell: (row) => (
-        <Link href={open(row)} className="font-medium underline-offset-4 hover:underline">
-          {row.name}
-        </Link>
+        <span className="flex items-center gap-3">
+          <InitialsAvatar id={row.staffId} name={row.name} size="small" />
+          <Link href={open(row)} className="font-medium underline-offset-4 hover:underline">
+            {row.name}
+          </Link>
+        </span>
       ),
     },
     { key: "department", header: "Department", cell: (row) => row.department ?? "—" },
@@ -83,17 +88,15 @@ export default async function BalancesPage({ searchParams }: { searchParams: Pro
         description={`Allowances, opening balances and adjustments for ${year}.`}
         action={<ApplyDefault year={year} />}
       />
-      <div className="flex flex-col gap-4">
-        <BalanceFilters year={year} departments={departmentOptions} currentYear={currentYear} />
-        {rows.length === 0 ? (
-          <EmptyState title="No one matches" description="Try a different search or department." />
-        ) : (
-          <>
-            <DataTable columns={columns} rows={rows} rowKey={(row) => row.staffId} path="/admin/balances" params={params} caption={`Balances for ${year}`} />
-            <Pagination path="/admin/balances" params={params} page={page} total={total} />
-          </>
-        )}
-      </div>
+      <BalanceFilters year={year} departments={departmentOptions} currentYear={currentYear} />
+      {rows.length === 0 ? (
+        <EmptyState icon={Users} title="No one matches" description="Try a different search or department." />
+      ) : (
+        <>
+          <DataTable columns={columns} rows={rows} rowKey={(row) => row.staffId} path="/admin/balances" params={params} caption={`Balances for ${year}`} />
+          <Pagination path="/admin/balances" params={params} page={page} total={total} />
+        </>
+      )}
       {selected && selectedPerson ? (
         <BalanceSheet balance={selected} name={selectedPerson} closeHref={withParams("/admin/balances", params, { person: null })} />
       ) : null}

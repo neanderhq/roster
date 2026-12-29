@@ -1,0 +1,125 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useRef, useState, type ReactNode } from "react";
+import { CalendarDays, ClipboardList, Contact, House, Scale, Settings, Stamp, TreePalm, Users, type LucideIcon } from "lucide-react";
+import { BrandIcon, PRODUCT_NAME } from "@/components/app/brand";
+import { RecordNameProvider, useRecordName } from "@/components/app/record-name";
+import { SkipLink } from "@/components/app/skip-link";
+import { AppShell } from "@/components/house/app-shell";
+import { PageEnter } from "@/components/house/motion";
+import type { NavItem, NavSection } from "@/features/nav";
+
+const ICONS: Record<string, LucideIcon> = {
+  "/": House,
+  "/leave": TreePalm,
+  "/calendar": CalendarDays,
+  "/directory": Contact,
+  "/approvals": Stamp,
+  "/admin/staff": Users,
+  "/admin/leave": ClipboardList,
+  "/admin/balances": Scale,
+};
+
+const SETTINGS_HOME = "/admin/settings";
+
+export type ShellAccount = { id: string; name: string; email: string; role: string };
+type Props = {
+  company: string;
+  sections: NavSection[];
+  settings: NavItem[];
+  /** Requests waiting for this person, shown beside Approvals. */
+  waiting: number;
+  account: ShellAccount;
+  notice?: ReactNode;
+  children: ReactNode;
+};
+
+const within = (pathname: string, href: string) => (href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`));
+
+export function Shell(props: Props) {
+  return (
+    <RecordNameProvider>
+      <Frame {...props} />
+    </RecordNameProvider>
+  );
+}
+
+function Frame({ company, sections, settings, waiting, account, notice, children }: Props) {
+  const pathname = usePathname();
+  const record = useRecordName();
+  const signOutForm = useRef<HTMLFormElement>(null);
+  const [signingOut, setSigningOut] = useState(false);
+
+  // The highlight answers a click at once; the page follows when it has loaded.
+  const [clicked, setClicked] = useState<string | null>(null);
+  const [seen, setSeen] = useState(pathname);
+  if (seen !== pathname) {
+    setSeen(pathname);
+    setClicked(null);
+  }
+
+  const setting = settings.find((item) => within(pathname, item.href));
+  const destinationOf = (path: string) =>
+    settings.some((item) => within(path, item.href)) ? SETTINGS_HOME : sections.flatMap((section) => section.items).find((item) => within(path, item.href))?.href;
+
+  const crumbs = crumbsFor(pathname, sections, setting, record);
+
+  return (
+    <>
+      <SkipLink />
+      <form ref={signOutForm} method="post" action="/sign-out" hidden />
+      <AppShell
+        brand={{ name: PRODUCT_NAME, href: "/", mark: <BrandIcon /> }}
+        workspace={{ name: company }}
+        groups={sections.map((section) => ({
+          caption: section.label,
+          items: section.items.map((item) => ({
+            ...item,
+            icon: ICONS[item.href] ?? House,
+            count: item.href === "/approvals" && waiting > 0 ? waiting : undefined,
+          })),
+        }))}
+        manage={settings.length > 0 ? [{ href: SETTINGS_HOME, label: "Settings", icon: Settings }] : undefined}
+        account={{
+          ...account,
+          page: { href: "/account", label: "Your account" },
+          signingOut,
+          signOut: () => {
+            setSigningOut(true);
+            signOutForm.current?.requestSubmit();
+          },
+        }}
+        current={destinationOf(clicked ?? pathname) ?? pathname}
+        crumbs={crumbs}
+        link={Link}
+        onNavigate={(_event, href) => setClicked(href)}
+      >
+        <div id="main" tabIndex={-1}>
+          {notice}
+          {/* The settings sections share one page, so the list beside them stays still. */}
+          <PageEnter page={setting ? SETTINGS_HOME : pathname}>{children}</PageEnter>
+        </div>
+      </AppShell>
+    </>
+  );
+}
+
+type Crumb = { label: string; href?: string };
+
+function crumbsFor(pathname: string, sections: NavSection[], setting: NavItem | undefined, record: string | null): Crumb[] {
+  if (setting) return [{ label: "Manage" }, { label: "Settings", href: SETTINGS_HOME }, { label: setting.label }];
+  for (const section of sections) {
+    const item = section.items.find((candidate) => within(pathname, candidate.href));
+    if (!item) continue;
+    const crumbs: Crumb[] = [{ label: section.label }, { label: item.label, href: item.href }];
+    const rest = pathname.slice(item.href.length).split("/").filter(Boolean);
+    if (item.href === "/" || rest.length === 0) return crumbs;
+    if (rest[0] === "new") return [...crumbs, { label: "Request leave" }];
+    const name = record ?? (item.href === "/leave" ? "Request" : "Profile");
+    if (rest[1] === "edit") return [...crumbs, { label: name, href: `${item.href}/${rest[0]}` }, { label: "Edit" }];
+    return [...crumbs, { label: name }];
+  }
+  return [{ label: "Workspace" }, { label: pathname === "/account" ? "Your account" : "Page not found" }];
+}

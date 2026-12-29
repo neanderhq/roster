@@ -11,7 +11,7 @@ export function StaleSaveNotice({
   onReload: () => void;
 }) {
   return (
-    <div role="alert" className="flex flex-col gap-3 rounded-lg border border-status-pending-fg/40 bg-status-pending-bg p-4 text-sm text-status-pending-fg">
+    <div role="alert" className="flex flex-col gap-3 rounded-lg bg-status-pending-bg p-4 text-sm text-status-pending-fg">
       <p className="font-medium">Someone else changed this while you were editing.</p>
       <p>Your changes were not saved. The current values are:</p>
       <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">

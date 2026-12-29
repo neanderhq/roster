@@ -1,9 +1,12 @@
 import Link from "next/link";
+import { Users } from "lucide-react";
+import { InitialsAvatar } from "@/components/house/initials-avatar";
 import { DataTable, parsePage, parseSort, type Column } from "@/components/app/data-table";
 import { EmptyState } from "@/components/app/empty-state";
 import { PageHeader } from "@/components/app/page-header";
 import { Pagination } from "@/components/app/pagination";
 import { PersonStatusBadge } from "@/components/app/person-status-badge";
+import { Button } from "@/components/ui/button";
 import { ROLE_LABELS } from "@/features/nav";
 import { listStaff, loadInviteOptions, STAFF_SORT_KEYS } from "@/features/staff/queries";
 import type { Role } from "@/lib/auth/permissions";
@@ -41,9 +44,12 @@ export default async function StaffPage({ searchParams }: { searchParams: Promis
       sortable: true,
       primary: true,
       cell: (row) => (
-        <Link href={`/admin/staff/${row.id}`} className="font-medium underline-offset-4 hover:underline">
-          {row.name}
-        </Link>
+        <span className="flex items-center gap-3">
+          <InitialsAvatar id={row.id} name={row.name} size="small" />
+          <Link href={`/admin/staff/${row.id}`} className="font-medium underline-offset-4 hover:underline">
+            {row.name}
+          </Link>
+        </span>
       ),
     },
     { key: "email", header: "Email", sortable: true, cell: (row) => row.email },
@@ -59,16 +65,18 @@ export default async function StaffPage({ searchParams }: { searchParams: Promis
       <PageHeader
         title="Staff"
         description="Everyone in the company, their reporting lines and roles."
-        action={<InviteSheet departments={options.departments} managers={options.managers} />}
+        action={
+          <>
+            <Button asChild variant="outline">
+              <Link href="/admin/departments">Manage departments</Link>
+            </Button>
+            <InviteSheet departments={options.departments} managers={options.managers} />
+          </>
+        }
       />
-      <p className="pb-4 text-sm">
-        <Link href="/admin/departments" className="underline underline-offset-4">
-          Manage departments
-        </Link>
-      </p>
       <StaffFilters departments={options.departments} />
       {rows.length === 0 ? (
-        <EmptyState title="No one matches" description="Try a different search or clear the filters." />
+        <EmptyState icon={Users} title="No one matches" description="Try a different search or clear the filters." />
       ) : (
         <>
           <DataTable columns={columns} rows={rows} rowKey={(row) => row.id} path="/admin/staff" params={params} sort={sort} caption="Staff" />

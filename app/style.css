@@ -1,100 +1,47 @@
 @import "tailwindcss";
 
-/* Dark mode follows the operating system; there is no manual toggle yet. */
-@custom-variant dark (@media (prefers-color-scheme: dark));
+@custom-variant dark (&:is(.dark *));
 
 /*
- * Design tokens: the Neander template family spec (stock shadcn neutral). Near-black
- * primary, neutral greys, status colours always paired with a text label. Indigo, the
- * product colour, appears only in the logo mark (--brand). Spacing uses Tailwind's 4 px
- * scale; type is 12/16 small, 14/20 body, 16/24 section title, 24/32 page title.
+ * The shared Neander look lives in components/house: standard.css holds the colors, type, spacing,
+ * buttons, cards and tables, and is imported last. This file only names what this app adds.
  */
 :root {
-  --radius: 0.625rem; /* 10 px: buttons and inputs 8, cards 14, dialogs 16 */
+  --product-mark: #9a3412; /* the logo circle, the one color this app chooses */
 
-  --background: #ffffff;
-  --foreground: #171717;
-  --surface: #ffffff;
-  --surface-foreground: #171717;
-  --muted: #f5f5f5;
-  --muted-foreground: #737373;
-  --border: #e5e5e5;
-  --input: #e5e5e5;
-  --ring: #a3a3a3;
-
-  --brand: #4f46e5; /* indigo 600, logo mark only */
-  --brand-foreground: #ffffff;
-  --primary: #171717;
-  --primary-foreground: #ffffff;
-  --secondary: #f5f5f5;
-  --secondary-foreground: #171717;
-  --accent: #f5f5f5; /* hover and current-item surface */
-  --accent-foreground: #171717;
-  --destructive: #dc2626;
-  --destructive-foreground: #ffffff;
-
-  --card: var(--surface);
-  --card-foreground: var(--surface-foreground);
-  --popover: var(--surface);
-  --popover-foreground: var(--surface-foreground);
-
-  --status-pending-bg: #fef3c7;
-  --status-pending-fg: #78350f;
-  --status-approved-bg: #dcfce7;
-  --status-approved-fg: #14532d;
-  --status-rejected-bg: #fee2e2;
-  --status-rejected-fg: #7f1d1d;
-  --status-neutral-bg: #f5f5f5;
-  --status-neutral-fg: #404040;
+  --status-pending-bg: #fff1d5;
+  --status-pending-fg: #794705;
+  --status-approved-bg: #e1f3e9;
+  --status-approved-fg: #185c40;
+  --status-rejected-bg: #fce7e7;
+  --status-rejected-fg: #982c34;
+  --status-info-bg: #dbe8fb;
+  --status-info-fg: #204e83;
+  --status-neutral-bg: #f1f3f5;
+  --status-neutral-fg: #39434f;
 }
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #fafafa;
-    --surface: #171717;
-    --surface-foreground: #fafafa;
-    --muted: #262626;
-    --muted-foreground: #a3a3a3;
-    --border: #2e2e2e;
-    --input: #404040;
-    --ring: #737373;
-
-    --brand: #6366f1;
-    --brand-foreground: #ffffff;
-    --primary: #e5e5e5;
-    --primary-foreground: #171717;
-    --secondary: #262626;
-    --secondary-foreground: #fafafa;
-    --accent: #262626;
-    --accent-foreground: #fafafa;
-    --destructive: #ef4444;
-    --destructive-foreground: #171717;
-
-    --status-pending-bg: #422006;
-    --status-pending-fg: #fde68a;
-    --status-approved-bg: #052e16;
-    --status-approved-fg: #bbf7d0;
-    --status-rejected-bg: #450a0a;
-    --status-rejected-fg: #fecaca;
-    --status-neutral-bg: #262626;
-    --status-neutral-fg: #d4d4d4;
-  }
+.dark {
+  --status-pending-bg: #38290c;
+  --status-pending-fg: #f4cb82;
+  --status-approved-bg: #12301f;
+  --status-approved-fg: #94dab4;
+  --status-rejected-bg: #411c20;
+  --status-rejected-fg: #f5b0b5;
+  --status-info-bg: #1c3557;
+  --status-info-fg: #a5cbf7;
+  --status-neutral-bg: #2b2e33;
+  --status-neutral-fg: #cbd2da;
 }
 
 @theme inline {
-  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
 
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --color-surface: var(--surface);
-  --color-surface-foreground: var(--surface-foreground);
   --color-card: var(--card);
   --color-card-foreground: var(--card-foreground);
   --color-popover: var(--popover);
   --color-popover-foreground: var(--popover-foreground);
-  --color-brand: var(--brand);
-  --color-brand-foreground: var(--brand-foreground);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
   --color-secondary: var(--secondary);
@@ -115,6 +62,8 @@
   --color-status-approved-fg: var(--status-approved-fg);
   --color-status-rejected-bg: var(--status-rejected-bg);
   --color-status-rejected-fg: var(--status-rejected-fg);
+  --color-status-info-bg: var(--status-info-bg);
+  --color-status-info-fg: var(--status-info-fg);
   --color-status-neutral-bg: var(--status-neutral-bg);
   --color-status-neutral-fg: var(--status-neutral-fg);
 
@@ -127,9 +76,6 @@
 @layer base {
   * {
     @apply border-border outline-ring/50;
-  }
-  body {
-    @apply bg-background text-foreground font-sans antialiased;
   }
   :focus-visible {
     outline: 2px solid var(--ring);
@@ -149,8 +95,11 @@
       position: absolute;
       inset: min(0px, calc((100% - 44px) / 2));
     }
-    :is(input:not([type="checkbox"], [type="radio"], [type="hidden"]), select, textarea) {
+    :is(input:not([type="checkbox"], [type="radio"], [type="hidden"]), select, textarea, [data-action]) {
       min-height: 44px;
+    }
+    :is(input:not([type="checkbox"], [type="radio"], [type="hidden"]), select, textarea) {
+      font-size: 16px;
     }
   }
   @media (prefers-reduced-motion: reduce) {
@@ -161,110 +110,7 @@
   }
 }
 
-/*
- * Sign-in and the other signed-out screens: brand above one card, product line below.
- * The shared Neander template login layout (grey page, white card, near-black submit).
- * Unlayered, so these win over the shadcn component utilities they restyle.
- */
-.auth-page {
-  display: grid;
-  min-height: 100dvh;
-  place-items: center;
-  padding: 40px 20px;
-  background: #f5f5f5;
-}
-.auth-column {
-  display: flex;
-  width: min(100%, 440px);
-  flex-direction: column;
-  gap: 28px;
-}
-.auth-brand {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-  font-size: 28px;
-  font-weight: 600;
-  line-height: 1.2;
-  letter-spacing: -0.035em;
-}
-.auth-card {
-  border: 1px solid var(--border);
-  border-radius: 16px;
-  background: var(--card);
-  color: var(--card-foreground);
-  padding: 32px;
-  box-shadow: 0 1px 2px rgb(0 0 0 / 0.04);
-}
-.auth-title {
-  font-size: 24px;
-  line-height: 32px;
-  font-weight: 600;
-  letter-spacing: -0.025em;
-}
-.auth-title:focus { outline: none; }
-.auth-description {
-  margin-top: 10px;
-  font-size: 14px;
-  line-height: 1.6;
-  color: var(--muted-foreground);
-}
-.auth-form {
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-  margin-top: 28px;
-}
-.auth-field {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-.auth-label-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-.auth-inline-link {
-  font-size: 12px;
-  color: var(--muted-foreground);
-  text-underline-offset: 4px;
-}
-.auth-inline-link:hover { text-decoration: underline; }
-.auth-input {
-  height: 44px;
-  background: #fff;
-}
-.auth-submit {
-  width: 100%;
-  min-height: 44px;
-  background: #171717;
-  color: #fff;
-}
-.auth-submit:hover { background: #2e2e2e; }
-.auth-alt {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin-top: 24px;
-  padding-top: 24px;
-  border-top: 1px solid var(--border);
-}
-.auth-alt > * {
-  width: 100%;
-  min-height: 44px;
-}
-.auth-footer {
-  text-align: center;
-  font-size: 12px;
-  color: #6b6b6b; /* #737373 is 4.35:1 on the grey page; this keeps 4.5:1 */
-}
-@media (prefers-color-scheme: dark) {
-  .auth-page { background: var(--background); }
-  .auth-footer { color: var(--muted-foreground); }
-  .auth-input { background: var(--card); }
-  .auth-submit { background: var(--foreground); color: var(--background); }
-  .auth-submit:hover { background: #d4d4d8; }
-}
+/* The sign-in button waits for the page to be ready without looking switched off. */
+[data-auth-card] [data-auth-waiting] [data-action]:disabled { opacity: 1; }
+/* The page's scroll target for "Skip to main content" needs no frame of its own. */
+#main { outline: none; }

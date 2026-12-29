@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState, useSyncExternalStore } from "react";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -83,23 +84,23 @@ export function ImportClient() {
           </CardHeader>
           <CardContent className="flex flex-wrap gap-2 text-sm">
             {COUNT_LABELS.map((label) => (
-              <span key={label} className="rounded-full border px-3 py-1">
+              <Badge key={label} variant="secondary">
                 {outcome[label]} {label}
-              </span>
+              </Badge>
             ))}
           </CardContent>
         </Card>
       ) : null}
 
       {preview ? (
-        <Card>
+        <Card className="pb-0">
           <CardHeader>
             <CardTitle>Review {preview.filename}</CardTitle>
             <CardDescription>Check the preview before applying it.</CardDescription>
           </CardHeader>
-          <CardContent className="flex flex-col gap-4">
-            <Tabs defaultValue="create">
-              <TabsList className="flex w-full flex-wrap justify-start">
+          <CardContent className="flex flex-col px-0">
+            <Tabs defaultValue="create" className="gap-4">
+              <TabsList className="mx-6 max-w-[calc(100%-3rem)] justify-start overflow-x-auto max-md:h-12">
                 {COUNT_LABELS.map((label) => (
                   <TabsTrigger key={label} value={label}>
                     {label} ({preview.counts[label]})
@@ -114,14 +115,14 @@ export function ImportClient() {
             </Tabs>
 
             {preview.counts.error > 0 ? (
-              <div className="flex flex-col gap-2 sm:flex-row">
+              <div className="flex flex-wrap justify-end gap-2 border-t border-(--edge) px-6 py-4">
                 <Button asChild variant="outline">
                   <a href={`/api/imports/errors?batchId=${encodeURIComponent(preview.batchId)}`}>Download errors as CSV</a>
                 </Button>
                 <Button disabled>Apply import</Button>
               </div>
             ) : (
-              <div className="flex flex-col gap-3 border-t pt-4 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex flex-col gap-3 border-t border-(--edge) px-6 py-4 sm:flex-row sm:items-center sm:justify-between">
                 <label className="flex items-center gap-2 text-sm font-medium">
                   <Checkbox checked={sendInvites} onCheckedChange={(checked) => setSendInvites(checked === true)} />
                   Send invitations to new people
@@ -186,38 +187,38 @@ function groupRows(rows: ValidatedImportRow[]) {
 }
 
 function RowTable({ rows, variant }: { rows: ValidatedImportRow[]; variant: (typeof COUNT_LABELS)[number] }) {
-  if (rows.length === 0) return <p className="text-sm text-muted-foreground">No rows in this tab.</p>;
+  if (rows.length === 0) return <p className="border-t border-(--edge) px-6 py-10 text-center text-sm text-muted-foreground">No rows in this tab.</p>;
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full min-w-160 border-collapse text-sm">
+    <div data-table-scroll="" role="region" aria-label={`${variant} rows`} tabIndex={0} className="mt-0! overflow-x-auto">
+      <table className="w-full min-w-160 text-sm">
         <thead>
-          <tr className="text-left">
-            <th className="w-16 border-b p-2">Row</th>
-            {variant === "error" ? <th className="border-b p-2">Errors</th> : <th className="border-b p-2">Person</th>}
-            {variant === "update" ? <th className="border-b p-2">Changes</th> : null}
+          <tr>
+            <th className="w-16">Row</th>
+            {variant === "error" ? <th>Errors</th> : <th>Person</th>}
+            {variant === "update" ? <th>Changes</th> : null}
           </tr>
         </thead>
         <tbody>
           {rows.map((row) => (
             <tr key={row.rowNumber} className="align-top">
-              <td className="border-b p-2">{row.rowNumber}</td>
-              <td className="border-b p-2">
+              <td>{row.rowNumber}</td>
+              <td>
                 {variant === "error"
                   ? (row.action === "error" ? row.errors : []).map((error) => (
-                      <p key={`${row.rowNumber}-${error.field}-${error.message}`}>
-                        {error.field}: {error.message}
-                      </p>
-                    ))
+                    <p key={`${row.rowNumber}-${error.field}-${error.message}`}>
+                      {error.field}: {error.message}
+                    </p>
+                  ))
                   : `${row.row?.email ?? "Unknown email"} — ${row.row?.full_name ?? "Unknown name"}`}
               </td>
               {variant === "update" ? (
-                <td className="border-b p-2">
+                <td>
                   {row.action === "update"
                     ? Object.entries(row.diff ?? {}).map(([field, change]) => (
-                        <p key={field}>
-                          {field}: {formatValue(change.from)} → {formatValue(change.to)}
-                        </p>
-                      ))
+                      <p key={field}>
+                        {field}: {formatValue(change.from)} → {formatValue(change.to)}
+                      </p>
+                    ))
                     : null}
                 </td>
               ) : null}

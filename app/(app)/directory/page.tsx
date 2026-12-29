@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { Users } from "lucide-react";
+import { InitialsAvatar } from "@/components/house/initials-avatar";
 import { DataTable, parsePage, parseSort, type Column } from "@/components/app/data-table";
 import { EmptyState } from "@/components/app/empty-state";
 import { PageHeader } from "@/components/app/page-header";
@@ -39,9 +41,12 @@ export default async function DirectoryPage({ searchParams }: { searchParams: Pr
       sortable: true,
       primary: true,
       cell: (row) => (
-        <Link href={`/directory/${row.id}`} className="font-medium underline-offset-4 hover:underline">
-          {row.name}
-        </Link>
+        <span className="flex items-center gap-3">
+          <InitialsAvatar id={row.id} name={row.name} size="small" />
+          <Link href={`/directory/${row.id}`} className="font-medium underline-offset-4 hover:underline">
+            {row.name}
+          </Link>
+        </span>
       ),
     },
     { key: "email", header: "Email", cell: (row) => row.email },
@@ -59,6 +64,7 @@ export default async function DirectoryPage({ searchParams }: { searchParams: Pr
       <DirectoryFilters departments={filters.departments} managers={filters.managers} canIncludeDeactivated={isHr} />
       {rows.length === 0 ? (
         <EmptyState
+          icon={Users}
           title={term ? `No one matches '${term}'` : "No one matches"}
           description="Try a different search or clear the filters."
         />

@@ -3,9 +3,10 @@
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { AuthForm } from "@/components/auth-form";
+import { AuthPage } from "@/components/app/auth-page";
+import { AuthMessage } from "@/components/house/auth";
+import { PendingLabel } from "@/components/house/motion";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { authClient } from "@/lib/auth/client";
 
 export function ForgotPasswordForm() {
@@ -30,21 +31,25 @@ export function ForgotPasswordForm() {
   }
 
   return (
-    <>
-      <h1 className="auth-title">Forgot your password?</h1>
-      <AuthForm onSubmit={onSubmit} className="auth-form">
-        <div className="auth-field">
-          <Label htmlFor="email">Email</Label>
-          <Input id="email" name="email" type="email" autoComplete="username" required className="auth-input" />
+    <AuthPage
+      title="Forgot your password?"
+      description="Enter your email address and we will send you a link to choose a new one."
+      options={
+        <Button asChild variant="secondary">
+          <Link href="/sign-in">Back to sign in</Link>
+        </Button>
+      }
+    >
+      <AuthForm onSubmit={onSubmit}>
+        <div data-auth-field="">
+          <label htmlFor="email">Email</label>
+          <input id="email" name="email" type="email" autoComplete="username" required />
         </div>
-        {message ? <p role="status" className="text-sm">{message}</p> : null}
-        <Button type="submit" disabled={pending} className="auth-submit">
-          {pending ? "Sending…" : "Send reset link"}
+        {message ? <AuthMessage kind="notice">{message}</AuthMessage> : null}
+        <Button type="submit" disabled={pending}>
+          <PendingLabel busy={pending} label="Send reset link" pending="Sending…" />
         </Button>
       </AuthForm>
-      <div className="auth-alt">
-        <Button asChild variant="secondary"><Link href="/sign-in">Back to sign in</Link></Button>
-      </div>
-    </>
+    </AuthPage>
   );
 }

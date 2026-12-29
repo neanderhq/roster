@@ -1,5 +1,6 @@
 "use client";
 
+import { TriangleAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 export function ErrorState({
@@ -12,11 +13,14 @@ export function ErrorState({
   onRetry?: () => void;
 }) {
   return (
-    <div role="alert" className="flex flex-col items-center gap-2 rounded-xl border p-10 text-center">
-      <p className="font-medium">{title}</p>
-      <p className="max-w-prose text-sm text-muted-foreground">{description}</p>
+    <div role="alert" data-panel="" className="flex flex-col items-center px-6 py-12 text-center">
+      <span aria-hidden="true" className="mb-3 grid size-10 place-items-center rounded-full bg-status-rejected-bg text-status-rejected-fg">
+        <TriangleAlert className="size-5" strokeWidth={1.65} />
+      </span>
+      <p className="text-base leading-6 font-semibold">{title}</p>
+      <p className="mt-1 max-w-prose text-sm text-muted-foreground">{description}</p>
       {onRetry ? (
-        <Button variant="outline" onClick={onRetry} className="mt-2">
+        <Button variant="outline" onClick={onRetry} className="mt-4">
           Try again
         </Button>
       ) : null}

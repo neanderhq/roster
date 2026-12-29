@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { Search } from "lucide-react";
 import { Input } from "@/components/ui/input";
 
 /** Debounced, URL-synced search box. Changing the query returns to page 1. */
@@ -42,13 +43,16 @@ export function SearchInput({
   }
 
   return (
-    <Input
-      type="search"
-      aria-label={label}
-      placeholder={placeholder}
-      value={value}
-      onChange={(event) => change(event.target.value)}
-      className="w-full sm:max-w-xs"
-    />
+    <div className="relative w-full sm:w-72">
+      <Search aria-hidden="true" className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+      <Input
+        type="search"
+        aria-label={label}
+        placeholder={placeholder}
+        value={value}
+        onChange={(event) => change(event.target.value)}
+        className="pl-9"
+      />
+    </div>
   );
 }

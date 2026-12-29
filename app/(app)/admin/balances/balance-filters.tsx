@@ -1,12 +1,9 @@
 "use client";
 
-import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { Label } from "@/components/ui/label";
+import { filterRow, FilterSelect } from "@/components/app/filters";
+import { Segments } from "@/components/app/segments";
 import { SearchInput } from "@/components/app/search-input";
-
-const selectClass =
-  "h-9 rounded-md border border-input bg-background px-3 text-sm outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50";
 
 export function BalanceFilters({
   year,
@@ -37,37 +34,18 @@ export function BalanceFilters({
   };
 
   return (
-    <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
-      <nav aria-label="Year" className="flex gap-2">
-        {years.map((value) => (
-          <Link
-            key={value}
-            href={href({ year: String(value) })}
-            aria-current={value === year ? "page" : undefined}
-            className={`rounded-md border px-3 py-1 text-sm ${value === year ? "bg-primary text-primary-foreground" : "hover:bg-muted"}`}
-          >
-            {value}
-          </Link>
+    <div className={filterRow}>
+      <SearchInput label="Search balances" placeholder="Search by name or email" />
+      <FilterSelect aria-label="Department" value={searchParams.get("dept") ?? ""} onChange={(event) => router.replace(href({ dept: event.target.value }))}>
+        <option value="">All departments</option>
+        {departments.map((department) => (
+          <option key={department.id} value={department.id}>
+            {department.name}
+          </option>
         ))}
-      </nav>
-      <div className="flex flex-col gap-1">
-        <Label htmlFor="balance-dept">Department</Label>
-        <select
-          id="balance-dept"
-          className={selectClass}
-          value={searchParams.get("dept") ?? ""}
-          onChange={(event) => router.replace(href({ dept: event.target.value }))}
-        >
-          <option value="">All departments</option>
-          {departments.map((department) => (
-            <option key={department.id} value={department.id}>
-              {department.name}
-            </option>
-          ))}
-        </select>
-      </div>
-      <div className="sm:w-72">
-        <SearchInput label="Search balances" placeholder="Search by name or email" />
+      </FilterSelect>
+      <div className="sm:ml-auto">
+        <Segments label="Year" items={years.map((value) => ({ href: href({ year: String(value) }), label: String(value), current: value === year }))} />
       </div>
     </div>
   );

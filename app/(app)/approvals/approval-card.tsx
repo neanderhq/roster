@@ -5,6 +5,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { ConflictNotice, conflictMessage } from "@/components/app/conflict-notice";
+import { InitialsAvatar } from "@/components/house/initials-avatar";
 import { formatRange } from "@/components/balance-breakdown";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -13,13 +14,6 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { approveAction, rejectAction } from "@/features/approvals/actions";
 import type { QueueRow } from "@/features/approvals/queries";
-
-const initials = (name: string) =>
-  name
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase() ?? "")
-    .join("");
 
 const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? "" : "s"}`;
 
@@ -75,19 +69,17 @@ export function ApprovalCard({ row }: { row: QueueRow }) {
   }
 
   return (
-    <li>
-      <article aria-label={`Leave request from ${row.employeeName}`} className="flex flex-col gap-3 rounded-xl border bg-card p-6">
+    <li className="border-t border-(--edge) first:border-t-0">
+      <article aria-label={`Leave request from ${row.employeeName}`} className="flex flex-col gap-3 px-6 py-5 max-sm:px-4">
         <div className="flex flex-wrap items-start gap-3">
-          <span aria-hidden className="flex size-10 shrink-0 items-center justify-center rounded-full bg-muted text-sm font-medium">
-            {initials(row.employeeName)}
-          </span>
+          <InitialsAvatar id={row.employeeId} name={row.employeeName} />
           <div className="min-w-0 flex-1">
             <p className="flex flex-wrap items-center gap-2 font-medium">
               {row.employeeName}
               {row.revision > 1 ? <Badge variant="secondary">Changed</Badge> : null}
             </p>
             <p className="text-sm">
-              <Link href={`/leave/${row.id}`} className="underline underline-offset-4">
+              <Link href={`/leave/${row.id}`} className="font-medium underline-offset-4 hover:underline">
                 {dates}
               </Link>{" "}
               · {plural(row.workingDays, "working day")}
@@ -98,9 +90,6 @@ export function ApprovalCard({ row }: { row: QueueRow }) {
             </p>
           </div>
           <div className="flex gap-2">
-            <Button onClick={approve} disabled={busy} aria-label={`Approve ${row.employeeName}'s leave`}>
-              Approve
-            </Button>
             <Dialog open={rejecting} onOpenChange={setRejecting}>
               <DialogTrigger asChild>
                 <Button variant="outline" disabled={busy} aria-label={`Reject ${row.employeeName}'s leave`}>
@@ -144,6 +133,9 @@ export function ApprovalCard({ row }: { row: QueueRow }) {
                 </DialogFooter>
               </DialogContent>
             </Dialog>
+            <Button onClick={approve} disabled={busy} aria-label={`Approve ${row.employeeName}'s leave`}>
+              Approve
+            </Button>
           </div>
         </div>
         {conflict ? <ConflictNotice message={conflict} onReload={() => { setConflict(null); router.refresh(); }} /> : null}

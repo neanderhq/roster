@@ -1,5 +1,7 @@
 import { notFound } from "next/navigation";
 import { PageHeader } from "@/components/app/page-header";
+import { RecordName } from "@/components/app/record-name";
+import { formatLongRange } from "@/lib/dates/format";
 import { leavePageData } from "@/features/leave/page-data";
 import { loadLeaveDetail } from "@/features/leave/queries";
 import { authorizePage } from "@/lib/authz/page";
@@ -19,6 +21,7 @@ export default async function EditLeavePage({ params }: { params: Promise<{ requ
   if (!editable) notFound();
   return (
     <>
+      <RecordName name={formatLongRange(detail.startDate, detail.endDate)} />
       <PageHeader
         title="Edit leave request"
         description={detail.status === "approved" ? "This leave is approved. Changing it sends it for approval again." : "Change the dates or note of your pending request."}

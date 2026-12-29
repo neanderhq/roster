@@ -6,9 +6,8 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { ConfirmDialog } from "@/components/app/confirm-dialog";
 import { ConflictNotice, conflictMessage } from "@/components/app/conflict-notice";
-import { buttonVariants, Button } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import { cancelAction, withdrawAction } from "@/features/approvals/actions";
-import { cn } from "@/lib/utils";
 
 export function RequestActions({
   requestId,
@@ -40,13 +39,14 @@ export function RequestActions({
     } else toast.error(result.message);
   }
 
+  if (!canEdit && !canWithdraw && !canCancel && !conflict) return null;
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-3 border-t border-(--edge) pt-5">
       <div className="flex flex-wrap gap-2">
         {canEdit ? (
-          <Link href={`/leave/${requestId}/edit`} className={cn(buttonVariants({ variant: "outline" }))}>
-            Edit{editNeedsApproval ? " (needs approval again)" : ""}
-          </Link>
+          <Button asChild variant="outline">
+            <Link href={`/leave/${requestId}/edit`}>Edit{editNeedsApproval ? " (needs approval again)" : ""}</Link>
+          </Button>
         ) : null}
         {canWithdraw ? (
           <ConfirmDialog

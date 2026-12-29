@@ -25,17 +25,17 @@ test("reset a forgotten password, sign in, then change the password from the acc
 
   await page.goto(link!);
   await expect(page).toHaveURL(/\/reset-password\?token=/);
-  await page.getByLabel("New password").fill(NEW_PASSWORD);
-  await page.getByLabel("Confirm password").fill(NEW_PASSWORD);
+  await page.getByLabel("New password", { exact: true }).fill(NEW_PASSWORD);
+  await page.getByLabel("Confirm password", { exact: true }).fill(NEW_PASSWORD);
   await page.getByRole("button", { name: "Change password" }).click();
   await expect(page).toHaveURL(/\/sign-in\?reset=1$/);
 
   await page.getByLabel("Email").fill("dana@roster.test");
-  await page.getByLabel("Password").fill(OLD_PASSWORD);
+  await page.getByLabel("Password", { exact: true }).fill(OLD_PASSWORD);
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page.locator("p[role=alert]")).toHaveText("Email or password is incorrect");
 
-  await page.getByLabel("Password").fill(NEW_PASSWORD);
+  await page.getByLabel("Password", { exact: true }).fill(NEW_PASSWORD);
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Hello, Dana" })).toBeVisible();
 

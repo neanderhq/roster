@@ -95,7 +95,7 @@ try {
       await page.context().clearCookies();
       await page.goto(origin + '/sign-in');
       await page.getByLabel('Email').fill(email);
-      await page.getByLabel('Password').fill(secret);
+      await page.getByLabel('Password', { exact: true }).fill(secret);
       await page.getByRole('button', { name: 'Sign in', exact: true }).click();
       await page.waitForURL((url) => url.pathname !== '/sign-in');
       await page.goto(origin + '/admin/staff');

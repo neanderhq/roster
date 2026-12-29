@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { DateRange } from "react-day-picker";
+import { PendingLabel } from "@/components/house/motion";
 import { StaleSaveNotice } from "@/components/app/stale-save-notice";
 import { useActionResult } from "@/components/app/use-action-result";
 import { Button } from "@/components/ui/button";
@@ -109,10 +110,10 @@ export function LeaveForm({
   }
 
   return (
-    <form onSubmit={submit} noValidate className="grid gap-8 lg:grid-cols-[auto_1fr]">
+    <form onSubmit={submit} noValidate data-panel="" className="grid gap-8 p-6 max-sm:p-4 lg:grid-cols-[auto_minmax(0,1fr)]">
       <input type="hidden" name="idempotencyKey" value={idempotencyKey} />
-      <fieldset className="flex flex-col gap-3">
-        <legend className="text-sm font-medium">Dates</legend>
+      <fieldset className="flex min-w-0 flex-col gap-4">
+        <legend className="sr-only">Dates</legend>
         <div className="grid grid-cols-2 gap-3">
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="start-date">Start date</Label>
@@ -143,13 +144,13 @@ export function LeaveForm({
           disabled={{ before: toDate(today) }}
           modifiers={{ weekend: { dayOfWeek: [0, 6] }, holiday: holidays.map(toDate) }}
           modifiersClassNames={{ weekend: "bg-muted text-[#6b6b6b] dark:text-muted-foreground", holiday: "bg-status-pending-bg text-status-pending-fg" }}
-          className="rounded-lg border"
+          className="rounded-lg border border-(--edge) max-sm:mx-auto"
         />
-        <p className="text-xs text-muted-foreground">Grey days are weekends and amber days are company holidays. You can select them, but they are not counted.</p>
+        <p className="max-w-sm text-xs text-muted-foreground">Grey days are weekends and amber days are company holidays. You can select them, but they are not counted.</p>
       </fieldset>
 
       <div className="flex max-w-xl flex-col gap-5">
-        <div role="status" aria-live="polite" className="min-h-14 rounded-lg border p-3 text-sm">
+        <div role="status" aria-live="polite" className="min-h-16 rounded-lg bg-muted px-4 py-3 text-sm">
           {preview.state === "idle" ? <p className="text-muted-foreground">Choose your dates to see how many working days this uses.</p> : null}
           {preview.state === "loading" ? <p className="text-muted-foreground">Counting…</p> : null}
           {preview.state === "ok" ? (
@@ -190,12 +191,12 @@ export function LeaveForm({
           </p>
         ) : null}
 
-        <div className="flex gap-3">
-          <Button type="submit" disabled={!canSubmit}>
-            {request ? "Save changes" : "Submit request"}
-          </Button>
+        <div className="flex justify-end gap-2">
           <Button type="button" variant="outline" onClick={() => router.back()}>
             Cancel
+          </Button>
+          <Button type="submit" disabled={!canSubmit}>
+            <PendingLabel busy={busy} label={request ? "Save changes" : "Submit request"} pending={request ? "Saving…" : "Sending…"} />
           </Button>
         </div>
       </div>

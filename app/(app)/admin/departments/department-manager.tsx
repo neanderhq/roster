@@ -17,14 +17,14 @@ function Row({ department }: { department: Department }) {
   const [name, setName] = useState(department.name);
   const [error, setError] = useState<string | null>(null);
   return (
-    <li className="flex flex-col gap-2 rounded-lg border p-3 sm:flex-row sm:items-center">
+    <li className="flex-wrap">
       <Label htmlFor={`dept-${department.id}`} className="sr-only">
         Name of {department.name}
       </Label>
-      <Input id={`dept-${department.id}`} value={name} onChange={(e) => setName(e.target.value)} maxLength={80} className="sm:max-w-xs" aria-invalid={!!error} />
+      <Input id={`dept-${department.id}`} value={name} onChange={(e) => setName(e.target.value)} maxLength={80} className="min-w-40 flex-1 sm:max-w-xs" aria-invalid={!!error} />
       <span className="text-sm text-muted-foreground">{department.people} {department.people === 1 ? "person" : "people"}</span>
       {error ? <p role="alert" className="text-sm text-destructive">{error}</p> : null}
-      <div className="flex gap-2 sm:ml-auto">
+      <div className="ml-auto flex gap-2">
         <Button
           variant="outline"
           disabled={name.trim() === department.name}
@@ -66,9 +66,9 @@ export function DepartmentManager({ departments }: { departments: Department[] }
   const [name, setName] = useState("");
   const [error, setError] = useState<string | null>(null);
   return (
-    <div className="flex max-w-3xl flex-col gap-6">
+    <div data-panel="" className="max-w-3xl">
       <form
-        className="flex flex-col gap-2 sm:flex-row sm:items-end"
+        data-control-row=""
         onSubmit={async (event) => {
           event.preventDefault();
           setError(null);
@@ -84,14 +84,12 @@ export function DepartmentManager({ departments }: { departments: Department[] }
           if (!result.ok && result.code === "DUPLICATE") setError(result.message);
         }}
       >
-        <div className="flex flex-col gap-2">
           <Label htmlFor="new-department">New department</Label>
-          <Input id="new-department" value={name} onChange={(e) => setName(e.target.value)} maxLength={80} aria-invalid={!!error} className="sm:w-72" />
-        </div>
+          <Input id="new-department" value={name} onChange={(e) => setName(e.target.value)} maxLength={80} aria-invalid={!!error} className="min-w-40 flex-1 sm:max-w-72" />
         <Button type="submit">Add department</Button>
         {error ? <p role="alert" className="text-sm text-destructive">{error}</p> : null}
       </form>
-      <ul className="flex flex-col gap-2" aria-label="Departments">
+      <ul data-panel-list="" aria-label="Departments">
         {departments.map((department) => (
           <Row key={`${department.id}-${department.version}`} department={department} />
         ))}

@@ -1,4 +1,6 @@
 import { lookupInvitation } from "@/features/staff/service";
+import { AuthPage } from "@/components/app/auth-page";
+import { AuthMessage } from "@/components/house/auth";
 import { AcceptForm } from "./accept-form";
 
 export const metadata = { title: "Accept invitation" };
@@ -11,10 +13,9 @@ export default async function InvitePage({ params }: { params: Promise<{ token: 
   const invitation = await lookupInvitation(token).catch(() => null);
   if (!invitation) {
     return (
-      <>
-        <h1 className="auth-title">Invitation</h1>
-        <p role="alert" className="auth-description">{INVALID}</p>
-      </>
+      <AuthPage title="Invitation" description="This is where you accept an invitation to your company’s staff directory.">
+        <AuthMessage>{INVALID}</AuthMessage>
+      </AuthPage>
     );
   }
   return <AcceptForm token={token} name={invitation.name} email={invitation.email} />;

@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
@@ -9,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { ConfirmDialog } from "@/components/app/confirm-dialog";
-import { EmptyState } from "@/components/app/empty-state";
+import { Segments } from "@/components/app/segments";
 import { StaleSaveNotice } from "@/components/app/stale-save-notice";
 import { useActionResult } from "@/components/app/use-action-result";
 import {
@@ -36,63 +35,65 @@ function Row({ holiday }: { holiday: Holiday }) {
   const [stale, setStale] = useState<Holiday | null>(null);
   const changed = date !== holiday.date || name.trim() !== holiday.name;
   return (
-    <li className="flex flex-col gap-3 rounded-lg border p-3">
-      {stale ? (
-        <StaleSaveNotice
-          values={[
-            { label: "Date", value: stale.date },
-            { label: "Name", value: stale.name },
-          ]}
-          onReload={() => router.refresh()}
-        />
-      ) : null}
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-        <Label htmlFor={`date-${holiday.id}`} className="sr-only">
-          Date of {holiday.name}
-        </Label>
-        <Input id={`date-${holiday.id}`} type="date" value={date} onChange={(e) => setDate(e.target.value)} className="sm:w-44" aria-invalid={!!error} />
-        <span className="w-24 text-sm text-muted-foreground">{weekdayName(date) ?? ""}</span>
-        <Label htmlFor={`name-${holiday.id}`} className="sr-only">
-          Name of {holiday.name}
-        </Label>
-        <Input id={`name-${holiday.id}`} value={name} maxLength={80} onChange={(e) => setName(e.target.value)} className="sm:max-w-xs" aria-invalid={!!error} />
-        <div className="flex gap-2 sm:ml-auto">
-          <Button
-            variant="outline"
-            disabled={!changed}
-            onClick={async () => {
-              setError(null);
-              const result = await updateHolidayAction({ id: holiday.id, version: holiday.version, date, name });
-              report(result, {
-                success: "Holiday saved",
-                onFieldErrors: (errors) => setError(Object.values(errors)[0]?.[0] ?? "Check the holiday"),
-                onStale: () => {
-                  const current = !result.ok ? (result.details?.current as Holiday | undefined) : undefined;
-                  if (current) setStale({ ...holiday, ...current });
-                },
-                onSuccess: () => router.refresh(),
-              });
-              if (!result.ok && result.code === "DUPLICATE") setError(result.message);
-            }}
-          >
-            Save
-          </Button>
-          <ConfirmDialog
-            trigger={<Button variant="outline">Delete</Button>}
-            title={`Delete ${holiday.name}?`}
-            description="Removing a holiday can change existing requests."
-            confirmLabel="Delete holiday"
-            onConfirm={async () => {
-              report(await deleteHolidayAction({ id: holiday.id }), { success: "Holiday deleted", onSuccess: () => router.refresh() });
-            }}
+    <li>
+      <div className="flex min-w-0 flex-1 flex-col gap-3">
+        {stale ? (
+          <StaleSaveNotice
+            values={[
+              { label: "Date", value: stale.date },
+              { label: "Name", value: stale.name },
+            ]}
+            onReload={() => router.refresh()}
           />
+        ) : null}
+        <div className="flex flex-wrap items-center gap-2">
+          <Label htmlFor={`date-${holiday.id}`} className="sr-only">
+            Date of {holiday.name}
+          </Label>
+          <Input id={`date-${holiday.id}`} type="date" value={date} onChange={(e) => setDate(e.target.value)} className="w-40" aria-invalid={!!error} />
+          <span className="w-24 text-sm text-muted-foreground">{weekdayName(date) ?? ""}</span>
+          <Label htmlFor={`name-${holiday.id}`} className="sr-only">
+            Name of {holiday.name}
+          </Label>
+          <Input id={`name-${holiday.id}`} value={name} maxLength={80} onChange={(e) => setName(e.target.value)} className="min-w-40 flex-1" aria-invalid={!!error} />
+          <div className="ml-auto flex gap-2">
+            <Button
+              variant="outline"
+              disabled={!changed}
+              onClick={async () => {
+                setError(null);
+                const result = await updateHolidayAction({ id: holiday.id, version: holiday.version, date, name });
+                report(result, {
+                  success: "Holiday saved",
+                  onFieldErrors: (errors) => setError(Object.values(errors)[0]?.[0] ?? "Check the holiday"),
+                  onStale: () => {
+                    const current = !result.ok ? (result.details?.current as Holiday | undefined) : undefined;
+                    if (current) setStale({ ...holiday, ...current });
+                  },
+                  onSuccess: () => router.refresh(),
+                });
+                if (!result.ok && result.code === "DUPLICATE") setError(result.message);
+              }}
+            >
+              Save
+            </Button>
+            <ConfirmDialog
+              trigger={<Button variant="outline">Delete</Button>}
+              title={`Delete ${holiday.name}?`}
+              description="Removing a holiday can change existing requests."
+              confirmLabel="Delete holiday"
+              onConfirm={async () => {
+                report(await deleteHolidayAction({ id: holiday.id }), { success: "Holiday deleted", onSuccess: () => router.refresh() });
+              }}
+            />
+          </div>
         </div>
+        {error ? (
+          <p role="alert" className="text-sm text-destructive">
+            {error}
+          </p>
+        ) : null}
       </div>
-      {error ? (
-        <p role="alert" className="text-sm text-destructive">
-          {error}
-        </p>
-      ) : null}
     </li>
   );
 }
@@ -203,62 +204,51 @@ export function HolidayManager({ year, years, holidays }: { year: number; years:
   const [name, setName] = useState("");
   const [error, setError] = useState<string | null>(null);
   return (
-    <div className="flex max-w-3xl flex-col gap-6">
-      <nav aria-label="Year" className="flex flex-wrap gap-2">
-        {years.map((value) => (
-          <Link
-            key={value}
-            href={`/admin/holidays?year=${value}`}
-            aria-current={value === year ? "page" : undefined}
-            className={`rounded-md border px-3 py-1 text-sm ${value === year ? "bg-primary text-primary-foreground" : "hover:bg-muted"}`}
-          >
-            {value}
-          </Link>
-        ))}
-      </nav>
-      <form
-        className="flex flex-col gap-2 sm:flex-row sm:items-end"
-        onSubmit={async (event) => {
-          event.preventDefault();
-          setError(null);
-          const result = await addHolidayAction({ date, name });
-          report(result, {
-            success: "Holiday added",
-            onFieldErrors: (errors) => setError(Object.values(errors)[0]?.[0] ?? "Check the holiday"),
-            onSuccess: () => {
-              setDate("");
-              setName("");
-              router.refresh();
-            },
-          });
-          if (!result.ok && result.code === "DUPLICATE") setError(result.message);
-        }}
-      >
-        <div className="flex flex-col gap-2">
-          <Label htmlFor="new-holiday-date">Date</Label>
-          <Input id="new-holiday-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} className="sm:w-44" aria-invalid={!!error} />
-        </div>
-        <div className="flex flex-col gap-2">
-          <Label htmlFor="new-holiday-name">Name</Label>
-          <Input id="new-holiday-name" value={name} maxLength={80} onChange={(e) => setName(e.target.value)} className="sm:w-64" aria-invalid={!!error} />
-        </div>
-        <Button type="submit">Add holiday</Button>
+    <div className="flex max-w-3xl flex-col gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <Segments label="Year" items={years.map((value) => ({ href: `/admin/holidays?year=${value}`, label: String(value), current: value === year }))} />
         <PasteDialog year={year} />
-        {error ? (
-          <p role="alert" className="text-sm text-destructive">
-            {error}
-          </p>
-        ) : null}
-      </form>
-      {holidays.length === 0 ? (
-        <EmptyState title={`No holidays in ${year}`} description="Add a holiday, or paste a list." />
-      ) : (
-        <ul className="flex flex-col gap-2" aria-label={`Holidays in ${year}`}>
-          {holidays.map((holiday) => (
-            <Row key={`${holiday.id}-${holiday.version}`} holiday={holiday} />
-          ))}
-        </ul>
-      )}
+      </div>
+      <div data-panel="">
+        <form
+          data-control-row=""
+          onSubmit={async (event) => {
+            event.preventDefault();
+            setError(null);
+            const result = await addHolidayAction({ date, name });
+            report(result, {
+              success: "Holiday added",
+              onFieldErrors: (errors) => setError(Object.values(errors)[0]?.[0] ?? "Check the holiday"),
+              onSuccess: () => {
+                setDate("");
+                setName("");
+                router.refresh();
+              },
+            });
+            if (!result.ok && result.code === "DUPLICATE") setError(result.message);
+          }}
+        >
+          <Label htmlFor="new-holiday-date">Date</Label>
+          <Input id="new-holiday-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} className="w-40" aria-invalid={!!error} />
+          <Label htmlFor="new-holiday-name">Name</Label>
+          <Input id="new-holiday-name" value={name} maxLength={80} onChange={(e) => setName(e.target.value)} className="min-w-40 flex-1" aria-invalid={!!error} />
+          <Button type="submit">Add holiday</Button>
+          {error ? (
+            <p role="alert" className="text-sm text-destructive">
+              {error}
+            </p>
+          ) : null}
+        </form>
+        {holidays.length === 0 ? (
+          <p className="border-t border-(--edge) px-6 py-10 text-center text-sm text-muted-foreground">No holidays in {year}. Add one above, or paste a list.</p>
+        ) : (
+          <ul data-panel-list="" aria-label={`Holidays in ${year}`}>
+            {holidays.map((holiday) => (
+              <Row key={`${holiday.id}-${holiday.version}`} holiday={holiday} />
+            ))}
+          </ul>
+        )}
+      </div>
     </div>
   );
 }

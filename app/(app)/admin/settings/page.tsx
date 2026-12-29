@@ -14,7 +14,7 @@ export default async function SettingsPage() {
     <>
       <PageHeader title="Settings" description="Company name, time zone, default allowance and the fallback approver." />
       {settings.fallbackApproverId && !approvers.some((approver) => approver.id === settings.fallbackApproverId) ? (
-        <p role="alert" className="mb-4 max-w-xl rounded-lg border border-status-pending-fg/40 bg-status-pending-bg p-3 text-sm text-status-pending-fg">
+        <p role="alert" className="mb-4 max-w-2xl rounded-lg bg-status-pending-bg p-3 text-sm text-status-pending-fg">
           The current fallback approver is no longer an active HR admin. Choose another one below.
         </p>
       ) : null}

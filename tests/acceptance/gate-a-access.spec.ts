@@ -42,7 +42,7 @@ test("Ana, Mia and Hana each see only their own navigation and data", async ({ b
     await expect(page.getByRole("heading", { level: 1 })).toContainText(`Hello, ${name}`);
     const expected = navFor(role).flatMap((section) => section.items.map((item) => item.label));
     const shown = await page.getByRole("navigation", { name: "Main" }).first().getByRole("link").allInnerTexts();
-    expect(shown.map((label) => label.replace(/\s*\d+\s*waiting\s*$/, "").trim()), persona).toEqual(expected);
+    expect(shown.map((label) => label.replace(/\s*\d+\s*$/, "").trim()), persona).toEqual(expected);
     await page.context().close();
   }
 

@@ -3,7 +3,8 @@
 import { useState, type FormEvent } from "react";
 import { AuthForm } from "@/components/auth-form";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { SecretInput } from "@/components/house/secret-input";
+import { PendingLabel } from "@/components/house/motion";
 import { Label } from "@/components/ui/label";
 import { authClient } from "@/lib/auth/client";
 import { passwordChangedAction } from "./actions";
@@ -43,27 +44,29 @@ export function ChangePasswordForm() {
   }
 
   return (
-    <AuthForm onSubmit={onSubmit} className="flex flex-col gap-4">
+    <AuthForm onSubmit={onSubmit} className="flex flex-col gap-5">
       <div className="flex flex-col gap-2">
         <Label htmlFor="currentPassword">Current password</Label>
-        <Input id="currentPassword" name="currentPassword" type="password" autoComplete="current-password" required />
+        <SecretInput id="currentPassword" name="currentPassword" what="current password" autoComplete="current-password" required />
       </div>
       <div className="flex flex-col gap-2">
         <Label htmlFor="newPassword">New password</Label>
-        <Input id="newPassword" name="newPassword" type="password" autoComplete="new-password" required />
+        <SecretInput id="newPassword" name="newPassword" what="new password" autoComplete="new-password" required />
       </div>
       <div className="flex flex-col gap-2">
         <Label htmlFor="confirmation">Confirm new password</Label>
-        <Input id="confirmation" name="confirmation" type="password" autoComplete="new-password" required />
+        <SecretInput id="confirmation" name="confirmation" what="confirmation" autoComplete="new-password" required />
       </div>
       {message ? (
         <p role={message.kind === "error" ? "alert" : "status"} className={message.kind === "error" ? "text-sm text-destructive" : "text-sm"}>
           {message.text}
         </p>
       ) : null}
-      <Button type="submit" disabled={pending}>
-        {pending ? "Saving…" : "Change password"}
-      </Button>
+      <div className="flex justify-end">
+        <Button type="submit" disabled={pending}>
+          <PendingLabel busy={pending} label="Change password" pending="Saving…" />
+        </Button>
+      </div>
     </AuthForm>
   );
 }

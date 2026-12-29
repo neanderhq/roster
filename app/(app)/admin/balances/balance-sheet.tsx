@@ -6,7 +6,7 @@ import { BalanceBreakdown } from "@/components/balance-breakdown";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { Sheet, SheetBody, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Textarea } from "@/components/ui/textarea";
 import { StaleSaveNotice } from "@/components/app/stale-save-notice";
 import { useActionResult } from "@/components/app/use-action-result";
@@ -30,7 +30,7 @@ function EntitlementEditor({ balance }: { balance: BalanceView }) {
   const [stale, setStale] = useState<{ annualAllowance: number; openingBalance: number } | null>(null);
   return (
     <form
-      className="flex flex-col gap-3"
+      className="flex flex-col gap-4 border-t border-(--edge) pt-5"
       noValidate
       onSubmit={async (event) => {
         event.preventDefault();
@@ -77,7 +77,7 @@ function EntitlementEditor({ balance }: { balance: BalanceView }) {
           <FieldError message={errors.openingBalance?.[0]} />
         </div>
       </div>
-      <div>
+      <div className="flex justify-end">
         <Button type="submit" variant="outline">
           Save allowance
         </Button>
@@ -94,7 +94,7 @@ function AdjustmentForm({ balance }: { balance: BalanceView }) {
   const [errors, setErrors] = useState<Record<string, string[]>>({});
   return (
     <form
-      className="flex flex-col gap-3"
+      className="flex flex-col gap-4 border-t border-(--edge) pt-5"
       noValidate
       onSubmit={async (event) => {
         event.preventDefault();
@@ -123,7 +123,7 @@ function AdjustmentForm({ balance }: { balance: BalanceView }) {
         <Textarea id="adjustment-reason" rows={2} value={reason} onChange={(e) => setReason(e.target.value)} aria-invalid={!!errors.reason} />
         <FieldError message={errors.reason?.[0]} />
       </div>
-      <div>
+      <div className="flex justify-end">
         <Button type="submit">Add adjustment</Button>
       </div>
     </form>
@@ -135,16 +135,16 @@ export function BalanceSheet({ balance, name, closeHref }: { balance: BalanceVie
   const router = useRouter();
   return (
     <Sheet open onOpenChange={(open) => (open ? undefined : router.push(closeHref))}>
-      <SheetContent className="w-full overflow-y-auto sm:max-w-md">
+      <SheetContent>
         <SheetHeader>
           <SheetTitle>{name}</SheetTitle>
           <SheetDescription>Balance for {balance.year}</SheetDescription>
         </SheetHeader>
-        <div className="flex flex-col gap-6 px-4 pb-6">
+        <SheetBody className="flex flex-col gap-6">
           <BalanceBreakdown balance={balance} />
           <EntitlementEditor key={`${balance.version}-${balance.allowance}-${balance.opening}`} balance={balance} />
           <AdjustmentForm balance={balance} />
-        </div>
+        </SheetBody>
       </SheetContent>
     </Sheet>
   );

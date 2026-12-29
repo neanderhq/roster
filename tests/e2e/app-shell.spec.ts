@@ -16,18 +16,18 @@ async function signIn(page: Page, email: string) {
   await page.context().setExtraHTTPHeaders({ "x-forwarded-for": `203.14.${test.info().workerIndex % 250}.${attempt}` });
   await page.goto("/sign-in");
   await page.getByLabel("Email").fill(email);
-  await page.getByLabel("Password").fill(PASSWORD);
+  await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Hello");
 }
 
 /** Visible links in the main navigation. Update when a later phase flips a flag in features/nav.ts. */
 async function navItems(page: Page): Promise<string[]> {
-  // Count badges ("3 waiting") are not part of a link's label.
+  // Count badges are not part of a link's label.
   return page.getByRole("navigation", { name: "Main" }).first().getByRole("link").evaluateAll((links) =>
     links.map((link) => {
       const clone = link.cloneNode(true) as HTMLElement;
-      clone.querySelectorAll("[data-badge]").forEach((badge) => badge.remove());
+      clone.querySelectorAll("[data-count-badge]").forEach((badge) => badge.remove());
       return (clone.textContent ?? "").trim();
     }),
   );
@@ -36,7 +36,7 @@ async function navItems(page: Page): Promise<string[]> {
 const PERSONAS = [
   { email: "ana@roster.test", name: "Ana Silva", nav: ["Dashboard", "My leave", "Calendar", "Directory"] },
   { email: "mia@roster.test", name: "Mia", nav: ["Dashboard", "My leave", "Calendar", "Directory", "Approvals"] },
-  { email: "hana@roster.test", name: "Hana", nav: ["Dashboard", "My leave", "Calendar", "Directory", "Approvals", "Staff", "Import", "Holidays", "Balances", "Leave overview", "Settings", "Audit", "Exports", "Email"] },
+  { email: "hana@roster.test", name: "Hana", nav: ["Dashboard", "My leave", "Calendar", "Directory", "Approvals", "Staff", "Leave overview", "Balances"] },
 ];
 
 for (const persona of PERSONAS) {
@@ -60,6 +60,16 @@ for (const persona of PERSONAS) {
     });
   });
 }
+
+test("HR reaches every set-up page from Settings", async ({ page }) => {
+  await signIn(page, "hana@roster.test");
+  await page.getByRole("navigation", { name: "Manage" }).getByRole("link", { name: "Settings" }).click();
+  const sections = page.getByRole("navigation", { name: "Settings" }).getByRole("link");
+  await expect(sections).toHaveText(["General", "Departments", "Holidays", "Import", "Exports", "Email", "Audit log"]);
+  await sections.filter({ hasText: "Holidays" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Holidays" })).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Breadcrumb" })).toContainText("Settings");
+});
 
 test("keyboard only: skip link, navigation, user menu and main content are reachable", async ({ page }) => {
   await signIn(page, "hana@roster.test");

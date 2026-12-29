@@ -4,15 +4,15 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Panel, PanelBody } from "@/components/app/panel";
 import { Label } from "@/components/ui/label";
+import { NativeSelect } from "@/components/ui/native-select";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
 import { ConfirmDialog } from "@/components/app/confirm-dialog";
 import { useActionResult } from "@/components/app/use-action-result";
 import { deactivateStaffAction, reactivateStaffAction } from "@/features/staff/actions";
 import type { Option } from "../staff-form";
-
-const selectClass = "h-9 w-full rounded-md border border-input bg-background px-3 text-sm";
 
 export function AccessPanel({
   userId,
@@ -44,112 +44,110 @@ export function AccessPanel({
 
   if (deactivated) {
     return (
-      <section aria-labelledby="access-heading" className="flex max-w-xl flex-col gap-3 rounded-xl border bg-card p-6">
-        <h2 id="access-heading" className="text-base font-semibold">
-          Access
-        </h2>
-        <p className="text-sm text-muted-foreground">{name} is deactivated and cannot sign in. Their history is kept.</p>
-        <div>
-          <ConfirmDialog
-            destructive={false}
-            trigger={<Button variant="outline">Reactivate</Button>}
-            title={`Reactivate ${name}?`}
-            description={`${name} can sign in again if they have a password; otherwise they get a new invitation.`}
-            confirmLabel="Reactivate"
-            onConfirm={async () => {
-              const result = await reactivateStaffAction({ userId, version });
-              report(result, { success: `${name} reactivated`, onSuccess: () => router.refresh() });
-              if (result.ok && result.data.warning) toast.warning(result.data.warning);
-            }}
-          />
-        </div>
-      </section>
+      <Panel title="Access">
+        <PanelBody className="flex flex-col gap-4">
+          <p className="text-sm text-muted-foreground">{name} is deactivated and cannot sign in. Their history is kept.</p>
+          <div>
+            <ConfirmDialog
+              destructive={false}
+              trigger={<Button variant="outline">Reactivate</Button>}
+              title={`Reactivate ${name}?`}
+              description={`${name} can sign in again if they have a password; otherwise they get a new invitation.`}
+              confirmLabel="Reactivate"
+              onConfirm={async () => {
+                const result = await reactivateStaffAction({ userId, version });
+                report(result, { success: `${name} reactivated`, onSuccess: () => router.refresh() });
+                if (result.ok && result.data.warning) toast.warning(result.data.warning);
+              }}
+            />
+          </div>
+        </PanelBody>
+      </Panel>
     );
   }
 
   return (
-    <section aria-labelledby="access-heading" className="flex max-w-xl flex-col gap-3 rounded-xl border bg-card p-6">
-      <h2 id="access-heading" className="text-base font-semibold">
-        Access
-      </h2>
-      <p className="text-sm text-muted-foreground">Deactivating blocks sign-in at once. Requests, balances and history stay.</p>
-      <div>
-        <Dialog open={open} onOpenChange={setOpen}>
-          <DialogTrigger asChild>
-            <Button variant="destructive">Deactivate</Button>
-          </DialogTrigger>
-          <DialogContent>
-            <DialogHeader>
-              <DialogTitle>Deactivate {name}?</DialogTitle>
-              <DialogDescription>
-                {name} is signed out everywhere and cannot sign in again until reactivated.
-                {reports.length > 0 ? ` Choose who ${name}'s direct reports move to.` : ""}
-              </DialogDescription>
-            </DialogHeader>
-            <div className="flex flex-col gap-4">
-              {reports.map((r) => (
-                <div key={r.id} className="flex flex-col gap-1">
-                  <Label htmlFor={`manager-${r.id}`}>New manager for {r.name}</Label>
-                  <select
-                    id={`manager-${r.id}`}
-                    className={selectClass}
-                    value={choices[r.id] ?? ""}
-                    onChange={(e) => setChoices({ ...choices, [r.id]: e.target.value })}
-                  >
-                    <option value="">No manager (HR approves)</option>
-                    {managers.map((m) => (
-                      <option key={m.id} value={m.id}>
-                        {m.name}
-                      </option>
-                    ))}
-                  </select>
+    <Panel title="Access">
+      <PanelBody className="flex flex-col gap-4">
+        <p className="text-sm text-muted-foreground">Deactivating blocks sign-in at once. Requests, balances and history stay.</p>
+        <div>
+          <Dialog open={open} onOpenChange={setOpen}>
+            <DialogTrigger asChild>
+              <Button variant="destructive">Deactivate</Button>
+            </DialogTrigger>
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle>Deactivate {name}?</DialogTitle>
+                <DialogDescription>
+                  {name} is signed out everywhere and cannot sign in again until reactivated.
+                  {reports.length > 0 ? ` Choose who ${name}'s direct reports move to.` : ""}
+                </DialogDescription>
+              </DialogHeader>
+              <div className="flex flex-col gap-4">
+                {reports.map((r) => (
+                  <div key={r.id} className="flex flex-col gap-2">
+                    <Label htmlFor={`manager-${r.id}`}>New manager for {r.name}</Label>
+                    <NativeSelect
+                      id={`manager-${r.id}`}
+
+                      value={choices[r.id] ?? ""}
+                      onChange={(e) => setChoices({ ...choices, [r.id]: e.target.value })}
+                    >
+                      <option value="">No manager (HR approves)</option>
+                      {managers.map((m) => (
+                        <option key={m.id} value={m.id}>
+                          {m.name}
+                        </option>
+                      ))}
+                    </NativeSelect>
+                  </div>
+                ))}
+                <div className="flex flex-col gap-2">
+                  <Label htmlFor="deactivate-reason">Reason</Label>
+                  <Textarea id="deactivate-reason" value={reason} onChange={(e) => setReason(e.target.value)} maxLength={500} aria-invalid={!!error} />
+                  {error ? (
+                    <p role="alert" className="text-sm text-destructive">
+                      {error}
+                    </p>
+                  ) : null}
                 </div>
-              ))}
-              <div className="flex flex-col gap-1">
-                <Label htmlFor="deactivate-reason">Reason</Label>
-                <Textarea id="deactivate-reason" value={reason} onChange={(e) => setReason(e.target.value)} maxLength={500} aria-invalid={!!error} />
-                {error ? (
-                  <p role="alert" className="text-sm text-destructive">
-                    {error}
-                  </p>
-                ) : null}
               </div>
-            </div>
-            <DialogFooter>
-              <Button variant="outline" onClick={() => setOpen(false)} disabled={busy}>
-                Cancel
-              </Button>
-              <Button
-                variant="destructive"
-                disabled={busy}
-                onClick={async () => {
-                  setBusy(true);
-                  setError(null);
-                  const result = await deactivateStaffAction({
-                    userId,
-                    version,
-                    reason,
-                    reassign: reports.map((r) => ({ reportId: r.id, newManagerId: choices[r.id] || null })),
-                  });
-                  setBusy(false);
-                  report(result, {
-                    success: `${name} deactivated`,
-                    onFieldErrors: (errors) => setError(Object.values(errors)[0]?.[0] ?? "Check the form"),
-                    onSuccess: () => {
-                      setOpen(false);
-                      router.refresh();
-                    },
-                  });
-                  if (result.ok && result.data.warning) toast.warning(result.data.warning);
-                  if (!result.ok && result.code !== "INVALID") setError(result.message);
-                }}
-              >
-                Deactivate {name}
-              </Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
-      </div>
-    </section>
+              <DialogFooter>
+                <Button variant="outline" onClick={() => setOpen(false)} disabled={busy}>
+                  Cancel
+                </Button>
+                <Button
+                  variant="destructive"
+                  disabled={busy}
+                  onClick={async () => {
+                    setBusy(true);
+                    setError(null);
+                    const result = await deactivateStaffAction({
+                      userId,
+                      version,
+                      reason,
+                      reassign: reports.map((r) => ({ reportId: r.id, newManagerId: choices[r.id] || null })),
+                    });
+                    setBusy(false);
+                    report(result, {
+                      success: `${name} deactivated`,
+                      onFieldErrors: (errors) => setError(Object.values(errors)[0]?.[0] ?? "Check the form"),
+                      onSuccess: () => {
+                        setOpen(false);
+                        router.refresh();
+                      },
+                    });
+                    if (result.ok && result.data.warning) toast.warning(result.data.warning);
+                    if (!result.ok && result.code !== "INVALID") setError(result.message);
+                  }}
+                >
+                  Deactivate {name}
+                </Button>
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
+        </div>
+      </PanelBody>
+    </Panel>
   );
 }
