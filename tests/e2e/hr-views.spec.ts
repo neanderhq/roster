@@ -39,8 +39,8 @@ test("HR filters the overview, and the CSV download carries the same totals", as
   await expect(page.getByRole("heading", { level: 1, name: "Leave overview" })).toBeVisible();
   const totals = page.getByRole("list", { name: "Totals for this filter" }).or(page.getByLabel("Totals for this filter"));
   await expect(totals).toContainText("Requests");
-  const screenCount = Number((await totals.locator("div").first().locator("dd").innerText()).trim());
-  const screenDays = Number((await totals.locator("div", { hasText: "approved days" }).locator("dd").innerText()).trim());
+  const screenCount = Number((await totals.locator("dd").first().innerText()).replace(/\D/g, ""));
+  const screenDays = Number((await totals.locator("div", { hasText: "approved" }).locator("dd").innerText()).replace(/\D/g, ""));
   expect(screenCount).toBeGreaterThan(0);
 
   const response = await page.context().request.get(`/api/exports/requests?${query}`);
@@ -248,5 +248,59 @@ test("the new pages pass axe and fit at 390 px", async ({ page }) => {
     await page.goto(path);
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     await noOverflow(page);
+  }
+});
+
+test("HR ticks several statuses in one list, by keyboard and from an older address", async ({ page }) => {
+  await signIn(page, "hugo@roster.test");
+  await page.goto("/admin/leave?status=pending&status=approved");
+  const filters = page.getByRole("search", { name: "Filter requests" });
+  const status = filters.getByRole("button", { name: /^Status: / });
+  await expect(status).toHaveText("2 statuses");
+  await page.evaluate(() => ((window as unknown as { stayed: boolean }).stayed = true));
+
+  await status.press("ArrowDown");
+  const menu = page.getByRole("menu", { name: "Status" });
+  await expect(menu.getByRole("menuitemcheckbox", { name: "Pending" })).toBeFocused();
+  await page.keyboard.press("Space");
+  await expect(status).toHaveText("Approved");
+  await expect(page).toHaveURL(/status=approved$/);
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Space");
+  await expect(menu.getByRole("menuitemcheckbox", { name: "Rejected" })).toBeChecked();
+  await expect(status).toHaveText("2 statuses");
+  await noAxeViolations(page);
+  await page.keyboard.press("Escape");
+  await expect(menu).toHaveCount(0);
+  await expect(status).toBeFocused();
+
+  await status.click();
+  await menu.getByRole("menuitem", { name: "Clear" }).click();
+  await expect(status).toHaveText("All statuses");
+  await expect(page).toHaveURL(/\/admin\/leave$/);
+  expect(await page.evaluate(() => (window as unknown as { stayed?: boolean }).stayed)).toBe(true);
+});
+
+test("a row of numbers fills its panel in even rows", async ({ page }) => {
+  await signIn(page, "hugo@roster.test");
+  for (const [path, name, rows] of [
+    ["/admin/leave", "Totals for this filter", { 1440: 1, 768: 2, 390: 3 }],
+    ["/admin/email", "Emails by status", { 1440: 1, 768: 3, 390: 3 }],
+    ["/directory/seed-ben", "Leave balance", { 1440: 1, 768: 1, 390: 1 }],
+  ] as const) {
+    await page.goto(path);
+    const row = page.getByLabel(name, { exact: true });
+    await expect(row).toBeVisible();
+    for (const [width, expected] of Object.entries(rows)) {
+      await page.setViewportSize({ width: Number(width), height: 900 });
+      const seen = await row.evaluate((list) => {
+        const panel = list.parentElement!.getBoundingClientRect();
+        const lines = Map.groupBy([...list.children].map((cell) => cell.getBoundingClientRect()), (box) => Math.round(box.top));
+        return { rows: lines.size, full: [...lines.values()].every((line) => Math.abs(line.at(-1)!.right - panel.right) <= 1.5 && Math.abs(line[0]!.left - panel.left) <= 1.5) };
+      });
+      expect(seen, `${path} at ${width}`).toEqual({ rows: expected, full: true });
+      await noOverflow(page);
+    }
   }
 });

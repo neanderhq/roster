@@ -1,8 +1,8 @@
 "use client";
 
-import type { ReactNode } from "react";
 import { DateField } from "@/components/app/date-field";
 import { yearChoices, type Choice } from "@/components/app/choices";
+import { MultiSelect } from "@/components/app/multi-select";
 import { SelectField } from "@/components/app/select-field";
 import { useView } from "@/components/app/view";
 import { Button } from "@/components/ui/button";
@@ -67,33 +67,16 @@ export function FilterDate({ param, label }: { param: string; label: string }) {
   );
 }
 
-/** One tick box. Several with the same `param` add up, as in ?status=pending,approved. */
-export function FilterCheck({ param, value, children }: { param: string; value: string; children: ReactNode }) {
+/** Several at once, as in ?status=pending,approved. Older addresses repeat the word instead; both work. */
+export function FilterMany({ param, ...list }: { param: string; label: string; all: string; many: string; options: readonly Choice[] }) {
   const { params, filter } = useView();
-  const chosen = params.getAll(param).flatMap((entry) => entry.split(",")).filter(Boolean);
   return (
-    <CheckOption
-      checked={chosen.includes(value)}
-      onChange={(checked) =>
-        filter((next) => {
-          const left = chosen.filter((entry) => entry !== value);
-          if (checked) left.push(value);
-          if (left.length) next.set(param, left.join(","));
-          else next.delete(param);
-        })
-      }
-    >
-      {children}
-    </CheckOption>
-  );
-}
-
-export function CheckOption({ name, value, checked, onChange, children }: { name?: string; value?: string; checked?: boolean; onChange?: (checked: boolean) => void; children: ReactNode }) {
-  return (
-    <label className="flex h-9 items-center gap-2 text-sm max-md:h-11">
-      <input type="checkbox" name={name} value={value} checked={checked} onChange={onChange ? (event) => onChange(event.target.checked) : undefined} className="size-4" />
-      <span className="first-letter:uppercase">{children}</span>
-    </label>
+    <MultiSelect
+      {...list}
+      value={params.getAll(param).flatMap((entry) => entry.split(","))}
+      onChange={(value) => filter((next) => (value.length ? next.set(param, value.join(",")) : next.delete(param)))}
+      className={filterSize}
+    />
   );
 }
 

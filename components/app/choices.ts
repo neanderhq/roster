@@ -8,3 +8,6 @@ export const choices = (empty: string, rows: ReadonlyArray<{ id: string; name: s
 
 export const yearChoices = (years: readonly number[], current: number): Choice[] =>
   years.map((year) => ({ value: String(year), label: String(year), note: year === current ? "Current" : undefined }));
+
+/** The statuses of a request, written as names. */
+export const statusChoices = (statuses: readonly string[]): Choice[] => statuses.map((value) => ({ value, label: value.charAt(0).toUpperCase() + value.slice(1) }));

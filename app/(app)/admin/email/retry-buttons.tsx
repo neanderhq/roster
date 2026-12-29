@@ -36,9 +36,10 @@ export function RetryAll({ count }: { count: number }) {
   const [busy, setBusy] = useState(false);
   const router = useRouter();
   const report = useActionResult();
+  if (count === 0 && !busy) return null;
   return (
     <Button
-      disabled={busy || count === 0}
+      disabled={busy}
       onClick={async () => {
         if (busy) return;
         setBusy(true);

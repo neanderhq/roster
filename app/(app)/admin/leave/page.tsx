@@ -1,9 +1,9 @@
 import Link from "next/link";
 import { InitialsAvatar } from "@/components/house/initials-avatar";
 import { DataTable, parsePage, type Column } from "@/components/app/data-table";
-import { choices } from "@/components/app/choices";
+import { choices, statusChoices } from "@/components/app/choices";
 import { Results } from "@/components/app/view";
-import { ClearFilters, FilterCheck, FilterDate, FilterSelect } from "@/components/app/filters";
+import { ClearFilters, FilterDate, FilterMany, FilterSelect } from "@/components/app/filters";
 import { Totals } from "@/components/app/panel";
 import { EmptyState } from "@/components/app/empty-state";
 import { PageHeader } from "@/components/app/page-header";
@@ -89,7 +89,7 @@ export default async function CompanyLeavePage({ searchParams }: { searchParams:
     <>
       <PageHeader
         title="Leave overview"
-        description="Every request in the company. Filters live in the address, so you can share a view."
+        description="Every request in the company."
         action={
           <>
             <Button asChild variant="outline">
@@ -100,35 +100,24 @@ export default async function CompanyLeavePage({ searchParams }: { searchParams:
         }
       />
       <div className="flex flex-col gap-4">
-        <div role="search" aria-label="Filter requests" className="flex flex-col gap-2">
-          <div className="flex flex-wrap items-center gap-2">
-            <FilterSelect param="dept" label="Department" options={choices("All departments", departmentOptions)} />
-            <FilterSelect param="person" label="Person" options={choices("Everyone", people)} />
-            <FilterSelect
-              param="year"
-              label="Leave year"
-              options={[{ value: "", label: "All years" }, ...[currentYear - 1, currentYear, currentYear + 1].map((year) => ({ value: String(year), label: String(year) }))]}
-            />
-            <FilterDate param="from" label="From" />
-            <FilterDate param="to" label="To" />
-          </div>
-          <div className="flex min-h-9 flex-wrap items-center justify-between gap-x-6 gap-y-2">
-            <fieldset className="flex flex-wrap items-center gap-x-5">
-              <legend className="sr-only">Status</legend>
-              {REQUEST_STATUSES.map((status) => (
-                <FilterCheck key={status} param="status" value={status}>
-                  {status}
-                </FilterCheck>
-              ))}
-            </fieldset>
-            <ClearFilters params={["dept", "person", "year", "from", "to", "status"]} />
-          </div>
+        <div role="search" aria-label="Filter requests" className="flex flex-wrap items-center gap-2">
+          <FilterMany param="status" label="Status" all="All statuses" many="statuses" options={statusChoices(REQUEST_STATUSES)} />
+          <FilterSelect param="dept" label="Department" options={choices("All departments", departmentOptions)} />
+          <FilterSelect param="person" label="Person" options={choices("Everyone", people)} />
+          <FilterSelect
+            param="year"
+            label="Leave year"
+            options={[{ value: "", label: "All years" }, ...[currentYear - 1, currentYear, currentYear + 1].map((year) => ({ value: String(year), label: String(year) }))]}
+          />
+          <FilterDate param="from" label="From" />
+          <FilterDate param="to" label="To" />
+          <ClearFilters params={["dept", "person", "year", "from", "to", "status"]} />
         </div>
 
         <Results className="flex flex-col gap-4">
           <Totals
             label="Totals for this filter"
-            items={[{ label: "Requests", value: totals.count }, ...REQUEST_STATUSES.map((status) => ({ label: `${status} days`, value: totals.days[status] }))]}
+            items={[{ label: "Requests", value: totals.count }, ...REQUEST_STATUSES.map((status) => ({ label: status, value: totals.days[status], days: true }))]}
           />
 
           {rows.length === 0 ? (

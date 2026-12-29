@@ -14,7 +14,7 @@ async function requeue(tx: Parameters<Parameters<typeof withTransaction>[0]>[0],
   if (row.status === "sent") throw new DomainError("CONFLICT", "Already sent", undefined, { status: "sent" });
   // Waiting or being sent already: pressing the button again changes nothing.
   if (row.status === "pending" || row.status === "sending") return false;
-  if (!row.has_payload) throw new DomainError("INVALID", "Payload expired: this email can no longer be sent");
+  if (!row.has_payload) throw new DomainError("INVALID", "This email is too old to send again");
   const attempts = row.status === "dead" ? 0 : row.attempts;
   await tx.execute(sql`
     UPDATE email_outbox

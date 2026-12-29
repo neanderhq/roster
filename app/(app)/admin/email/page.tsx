@@ -14,7 +14,7 @@ import { RetryAll, RetryNow } from "./retry-buttons";
 export const metadata = { title: "Email delivery" };
 export const dynamic = "force-dynamic";
 
-const LABELS = { pending: "Pending", sending: "Sending", sent: "Sent", failed: "Failed", dead: "Dead" } as const;
+const LABELS = { pending: "Pending", sending: "Sending", sent: "Sent", failed: "Failed", dead: "Not delivered" } as const;
 
 export default async function EmailAdminPage() {
   const viewer = await authorizePage(policies.manageEmailDelivery);
@@ -35,7 +35,7 @@ export default async function EmailAdminPage() {
     {
       key: "retry",
       header: "Action",
-      cell: (row) => (row.retryable ? <RetryNow id={row.id} recipient={row.recipient} /> : <span className="text-sm text-muted-foreground">Payload expired</span>),
+      cell: (row) => (row.retryable ? <RetryNow id={row.id} recipient={row.recipient} /> : <span className="text-sm text-muted-foreground">Too old to send again</span>),
     },
   ];
 
@@ -43,15 +43,15 @@ export default async function EmailAdminPage() {
     <>
       <PageHeader
         title="Email delivery"
-        description="Emails wait here until the provider takes them. Failed ones are retried automatically; dead ones need you."
+        description="Emails that fail are tried again automatically. The ones not delivered need you."
         action={<RetryAll count={rows.filter((row) => row.status === "failed" && row.retryable).length} />}
       />
       <div className="flex flex-col gap-4">
-        <Totals label="Emails by status" items={(Object.keys(LABELS) as Array<keyof typeof LABELS>).map((status) => ({ label: LABELS[status], value: counts[status] }))} />
+        <Totals label="Emails by status" items={(Object.keys(LABELS) as Array<keyof typeof LABELS>).map((status) => ({ label: LABELS[status], value: counts[status], alert: status === "failed" ? "warning" : status === "dead" ? "critical" : undefined }))} />
         {rows.length === 0 ? (
           <EmptyState icon={MailCheck} title="Nothing needs attention" description="Every email has been sent or is on its way." />
         ) : (
-          <DataTable columns={columns} rows={rows} rowKey={(row) => row.id} path="/admin/email" params={{}} caption="Failed and dead emails" />
+          <DataTable columns={columns} rows={rows} rowKey={(row) => row.id} path="/admin/email" params={{}} caption="Failed and undelivered emails" />
         )}
       </div>
     </>

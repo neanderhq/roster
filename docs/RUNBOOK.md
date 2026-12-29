@@ -260,9 +260,9 @@ The engine (no screens yet; see `docs/adr/0008-leave-engine.md`) is `features/le
   to 30 in 10 minutes per person; the audit log records each one.
 - **Audit log** (`/admin/audit`): who changed what, newest first. Open a row to see only the
   fields that changed.
-- **Email delivery** (`/admin/email`): counts by status and the failed and dead emails with
+- **Email delivery** (`/admin/email`): counts by status and the emails that failed or were not delivered, with
   masked recipients. "Retry now" sends one again; "Retry all failed" retries every failed one
-  that still has its content. "Payload expired" means the content was already removed and the
+  that still has its content. "Too old to send again" means the content was already removed and the
   email cannot be sent again; ask the person to repeat the action that caused it.
 - **HR dashboard**: pending invitations, failed or dead emails, and negative balances to review.
 

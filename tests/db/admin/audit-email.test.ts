@@ -116,7 +116,7 @@ describe("email delivery", () => {
 
     const expired = await failedEmail("eli@roster.test", "admin-test-expired");
     await state.database.client.query("UPDATE email_outbox SET payload = NULL WHERE id = $1", [expired]);
-    await expect(retryEmail(hana, expired)).rejects.toMatchObject({ code: "INVALID", message: expect.stringContaining("Payload expired") });
+    await expect(retryEmail(hana, expired)).rejects.toMatchObject({ code: "INVALID", message: expect.stringContaining("too old to send again") });
     expect((await listProblemEmails(hana)).find((item) => item.id === expired)!.retryable).toBe(false);
     await state.database.client.query("DELETE FROM email_outbox WHERE id = $1", [expired]);
   });

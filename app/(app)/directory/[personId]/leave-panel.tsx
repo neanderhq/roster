@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Panel, rowClass, rowLink } from "@/components/app/panel";
+import { Panel, rowClass, rowLink, Totals } from "@/components/app/panel";
 import { formatRange } from "@/components/balance-breakdown";
 import { StatusBadge } from "@/components/status-badge";
 import type { BalanceView } from "@/features/balances/queries";
@@ -10,14 +10,7 @@ export function LeavePanel({ balance, recent }: { balance: BalanceView | null; r
   return (
     <Panel title="Leave">
       {balance ? (
-        <dl className="grid grid-cols-3 gap-3 border-t border-(--edge) px-6 py-5">
-          {(["available", "pending", "used"] as const).map((term) => (
-            <div key={term}>
-              <dt className="text-sm text-muted-foreground first-letter:uppercase">{term}</dt>
-              <dd className="mt-0.5 text-2xl leading-8 font-semibold tabular-nums">{balance[term]}</dd>
-            </div>
-          ))}
-        </dl>
+        <Totals inset label="Leave balance" items={(["available", "pending", "used"] as const).map((term) => ({ label: term, value: balance[term], days: true }))} />
       ) : null}
       {recent.length === 0 ? (
         <p className="border-t border-(--edge) px-6 py-3.5 text-sm text-muted-foreground">No leave requests yet.</p>
