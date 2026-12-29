@@ -206,3 +206,9 @@ export async function listBalances(
   };
 }
 
+
+/** The first leave year with a stored allowance or a request. */
+export async function firstLeaveYear(): Promise<number | null> {
+  const [row] = (await db().execute(sql`SELECT LEAST((SELECT min(year) FROM leave_entitlements), (SELECT min(leave_year) FROM leave_requests)) AS year`)).rows as Array<{ year: number | null }>;
+  return row?.year ?? null;
+}

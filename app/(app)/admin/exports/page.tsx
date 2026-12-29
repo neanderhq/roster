@@ -1,3 +1,6 @@
+import { yearChoices } from "@/components/app/choices";
+import { firstLeaveYear } from "@/features/balances/queries";
+import { leaveYearsFrom } from "@/lib/years";
 import { DateField } from "@/components/app/date-field";
 import { CheckOption } from "@/components/app/filters";
 import { choices } from "@/components/app/choices";
@@ -22,9 +25,7 @@ export default async function ExportsPage() {
   await authorizePage(policies.exportCompanyReports);
   const { year } = await leavePageData();
   const departmentOptions = await db().select({ id: departments.id, name: departments.name }).from(departments).orderBy(departments.name);
-  const years = [year - 1, year, year + 1];
-
-  const yearOptions = years.map((value) => ({ value: String(value), label: String(value) }));
+  const yearOptions = yearChoices(leaveYearsFrom(await firstLeaveYear(), year), year);
   return (
     <>
       <PageHeader title="Exports" description="CSV files for spreadsheets. The last row is a TOTAL that matches the screen it comes from." />

@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react";
 import { DateField } from "@/components/app/date-field";
-import { type Choice } from "@/components/app/choices";
+import { yearChoices, type Choice } from "@/components/app/choices";
 import { SelectField } from "@/components/app/select-field";
 import { useView } from "@/components/app/view";
 import { Button } from "@/components/ui/button";
@@ -27,6 +27,26 @@ export function FilterSelect({ param, label, options, fallback = "", drop }: { p
         })
       }
       className={`${filterSize} sm:max-w-56`}
+    />
+  );
+}
+
+/** The leave year a page shows. The current one is the default and stays out of the address. */
+export function FilterYear({ years, current, drop }: { years: readonly number[]; current: number; drop?: string }) {
+  const { params, filter } = useView();
+  return (
+    <SelectField
+      label="Leave year"
+      options={yearChoices(years, current)}
+      value={params.get("year") ?? String(current)}
+      onChange={(value) =>
+        filter((next) => {
+          if (value === String(current)) next.delete("year");
+          else next.set("year", value);
+          if (drop) next.delete(drop);
+        })
+      }
+      className="w-28 flex-none"
     />
   );
 }

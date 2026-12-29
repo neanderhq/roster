@@ -15,7 +15,17 @@ import project from "../project.json";
 // Inter, served by the app itself under its own name so the shared styles find it.
 const inter = localFont({ src: "./fonts/InterVariable.woff2", weight: "100 900", display: "swap", declarations: [{ prop: "font-family", value: "Inter" }] });
 
-export const metadata = { title: project.name };
+export const metadata = {
+  title: project.name,
+  // The mark from the side panel. /favicon.ico is there too, for browsers that ask without reading this.
+  icons: {
+    icon: [
+      { url: "/icon.svg", type: "image/svg+xml", sizes: "any" },
+      ...[16, 32, 48].map((size) => ({ url: `/icon-${size}.png`, type: "image/png", sizes: `${size}x${size}` })),
+    ],
+    apple: [{ url: "/apple-touch-icon.png", type: "image/png", sizes: "180x180" }],
+  },
+};
 
 export default async function Layout({ children }: { children: ReactNode }) {
   // The CSP nonce is generated per request, so every page must render per request.

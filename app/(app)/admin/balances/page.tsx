@@ -7,7 +7,7 @@ import { EmptyState } from "@/components/app/empty-state";
 import { Results } from "@/components/app/view";
 import { PageHeader } from "@/components/app/page-header";
 import { Pagination } from "@/components/app/pagination";
-import { loadBalance, listBalances, type BalanceRow } from "@/features/balances/queries";
+import { firstLeaveYear, loadBalance, listBalances, type BalanceRow } from "@/features/balances/queries";
 import { loadSettings } from "@/features/settings/queries";
 import { authorizePage } from "@/lib/authz/page";
 import { policies } from "@/lib/authz/policies";
@@ -15,6 +15,7 @@ import { db } from "@/lib/db/client";
 import { departments, user } from "@/lib/db/schema";
 import { eq } from "drizzle-orm";
 import { today } from "@/lib/dates/today";
+import { leaveYearsFrom } from "@/lib/years";
 import { param, withParams, type SearchParams } from "@/lib/url";
 import { BalanceFilters } from "./balance-filters";
 import { BalanceSheet } from "./balance-sheet";
@@ -33,10 +34,11 @@ export default async function BalancesPage({ searchParams }: { searchParams: Pro
   const page = parsePage(params);
   const personId = param(params, "person");
 
-  const [{ rows, total }, departmentOptions, selected] = await Promise.all([
+  const [{ rows, total }, departmentOptions, selected, firstYear] = await Promise.all([
     listBalances(viewer, { year, departmentId: param(params, "dept") || undefined, q: param(params, "q")?.trim() || undefined, page }),
     db().select({ id: departments.id, name: departments.name }).from(departments).orderBy(departments.name),
     personId ? loadBalance(personId, year, todayDate) : Promise.resolve(null),
+    firstLeaveYear(),
   ]);
   const selectedPerson = selected && personId ? await personName(personId) : null;
 
@@ -89,7 +91,7 @@ export default async function BalancesPage({ searchParams }: { searchParams: Pro
         description={`Allowances, opening balances and adjustments for ${year}.`}
         action={<ApplyDefault year={year} />}
       />
-      <BalanceFilters year={year} departments={departmentOptions} currentYear={currentYear} />
+      <BalanceFilters years={leaveYearsFrom(firstYear, currentYear, year)} departments={departmentOptions} currentYear={currentYear} />
       <Results>
         {rows.length === 0 ? (
           <EmptyState icon={Users} title="No one matches" description="Try a different search or department." />

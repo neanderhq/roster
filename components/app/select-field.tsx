@@ -58,6 +58,7 @@ export function SelectField({
           {options.map((option) => (
             <SelectItem key={option.value} value={option.value || EMPTY} className="min-h-9 max-md:min-h-11">
               {option.label}
+              {option.note ? <span className="text-muted-foreground"> {option.note}</span> : null}
             </SelectItem>
           ))}
         </SelectContent>

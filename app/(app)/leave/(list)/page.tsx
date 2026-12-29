@@ -4,6 +4,7 @@ import { DataTable, type Column } from "@/components/app/data-table";
 import { EmptyState } from "@/components/app/empty-state";
 import { Results } from "@/components/app/view";
 import { PageHeader } from "@/components/app/page-header";
+import { FilterYear } from "@/components/app/filters";
 import { Segments } from "@/components/app/segments";
 import { PanelEnter } from "@/components/house/motion";
 import { formatRange } from "@/components/balance-breakdown";
@@ -14,6 +15,7 @@ import { LEAVE_TABS, leaveYears, listMyLeave, parseTab, type LeaveListRow } from
 import { authorizePage } from "@/lib/authz/page";
 import { policies } from "@/lib/authz/policies";
 import { formatInstant } from "@/lib/dates/format";
+import { leaveYearsFrom } from "@/lib/years";
 import { param, withParams, type SearchParams } from "@/lib/url";
 
 export const metadata = { title: "My leave" };
@@ -68,10 +70,7 @@ export default async function MyLeavePage({ searchParams }: { searchParams: Prom
             label="Filter by status"
             items={LEAVE_TABS.map((item) => ({ href: withParams("/leave", params, { tab: item.id === "all" ? null : item.id }), label: item.label, current: item.id === tab }))}
           />
-          <Segments
-            label="Filter by year"
-            items={years.map((item) => ({ href: withParams("/leave", params, { year: item === currentYear ? null : String(item) }), label: String(item), current: item === year }))}
-          />
+          <FilterYear years={leaveYearsFrom(Math.min(...years), currentYear, year)} current={currentYear} />
         </div>
         <Results>
           <PanelEnter order={LEAVE_TABS.findIndex((item) => item.id === tab)}>

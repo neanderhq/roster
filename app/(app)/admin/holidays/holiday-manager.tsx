@@ -10,7 +10,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { ConfirmDialog } from "@/components/app/confirm-dialog";
 import { DateField } from "@/components/app/date-field";
-import { Segments } from "@/components/app/segments";
+import { FilterYear } from "@/components/app/filters";
 import { StaleSaveNotice } from "@/components/app/stale-save-notice";
 import { useActionResult } from "@/components/app/use-action-result";
 import {
@@ -195,7 +195,7 @@ function PasteDialog({ year }: { year: number }) {
   );
 }
 
-export function HolidayManager({ year, years, holidays }: { year: number; years: number[]; holidays: Holiday[] }) {
+export function HolidayManager({ year, years, currentYear, holidays }: { year: number; years: number[]; currentYear: number; holidays: Holiday[] }) {
   const router = useRouter();
   const report = useActionResult();
   const [date, setDate] = useState("");
@@ -204,7 +204,7 @@ export function HolidayManager({ year, years, holidays }: { year: number; years:
   return (
     <div className="flex max-w-3xl flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <Segments label="Year" items={years.map((value) => ({ href: `/admin/holidays?year=${value}`, label: String(value), current: value === year }))} />
+        <FilterYear years={years} current={currentYear} />
         <PasteDialog year={year} />
       </div>
       <div data-panel="">
