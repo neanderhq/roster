@@ -19,7 +19,8 @@ export type Segment = {
 export type LeaveSegments = { unit: "day" | "week" | "month"; segments: Segment[] };
 
 const DAYS = 14;
-const WEEKS = 30;
+/** About four months. More columns than this are too narrow to read on a phone. */
+const WEEKS = 18;
 const month = (date: IsoDate) => formatDay(date).split(" ")[2]!;
 
 /** One leave cut into days, or into weeks when it is longer than two weeks, or into months. Null when there is nothing to draw. */

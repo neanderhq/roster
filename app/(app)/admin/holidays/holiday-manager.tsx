@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useRef, useState, type SyntheticEvent } from "react";
 import { useRouter } from "next/navigation";
 import { MoreHorizontal } from "lucide-react";
 import { PendingLabel } from "@/components/house/motion";
@@ -34,6 +34,10 @@ export function HolidayManager({ year, years, currentYear, holidays }: { year: n
   const [deleting, setDeleting] = useState<Holiday | null>(null);
   // The question keeps its name while it closes.
   const [shown, setShown] = useState<Holiday | null>(null);
+  // A menu opened with the mouse never gives its button the focus, so note the press as well.
+  const remember = (event: SyntheticEvent<HTMLElement>) => {
+    opener.current = event.currentTarget;
+  };
   const giveBack = (event: Event) => {
     event.preventDefault();
     if (opener.current?.isConnected) opener.current.focus();
@@ -72,7 +76,7 @@ export function HolidayManager({ year, years, currentYear, holidays }: { year: n
                 </span>
                 <DropdownMenu modal={false}>
                   <DropdownMenuTrigger asChild>
-                    <Button variant="ghost" size="icon" aria-label={`Actions for ${holiday.name}`} onFocus={(event) => (opener.current = event.currentTarget)}>
+                    <Button variant="ghost" size="icon" aria-label={`Actions for ${holiday.name}`} onPointerDown={remember} onFocus={remember}>
                       <MoreHorizontal aria-hidden="true" />
                     </Button>
                   </DropdownMenuTrigger>

@@ -57,7 +57,7 @@ export function LeaveForm({
   /** Present when editing: the request as it was when the form was loaded. */
   request?: EditedRequest;
   /** Present in the drawer: the fields scroll, the buttons stay, Cancel asks before losing anything, and `done` closes after an edit. */
-  drawer?: { close: () => void; done: () => void };
+  drawer?: { close: () => void; done: (next?: string) => void };
 }) {
   const router = useRouter();
   const report = useActionResult();
@@ -122,10 +122,7 @@ export function LeaveForm({
         if (current) setStale(current);
       },
       onSuccess: (data) => {
-        // Pages kept in memory still show the request as it was.
-        router.refresh();
-        if (drawer && request) drawer.done();
-        else if (drawer) router.replace(`/leave/${data.id}`);
+        if (drawer) drawer.done(request ? undefined : `/leave/${data.id}`);
         else router.push(`/leave/${data.id}`);
       },
     });

@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent, type SyntheticEvent } from "react";
 import { useRouter } from "next/navigation";
 import { MoreHorizontal } from "lucide-react";
 import { ConfirmDialog } from "@/components/app/confirm-dialog";
@@ -29,6 +29,10 @@ export function DepartmentManager({ departments }: { departments: Department[] }
   const [deleting, setDeleting] = useState<Department | null>(null);
   // The question keeps its name while it closes.
   const [shown, setShown] = useState<Department | null>(null);
+  // A menu opened with the mouse never gives its button the focus, so note the press as well.
+  const remember = (event: SyntheticEvent<HTMLElement>) => {
+    opener.current = event.currentTarget;
+  };
   const giveBack = (event: Event) => {
     event.preventDefault();
     if (opener.current?.isConnected) opener.current.focus();
@@ -72,7 +76,7 @@ export function DepartmentManager({ departments }: { departments: Department[] }
               <span className="text-sm text-muted-foreground">{people(department.people)}</span>
               <DropdownMenu modal={false}>
                 <DropdownMenuTrigger asChild>
-                  <Button variant="ghost" size="icon" aria-label={`Actions for ${department.name}`} onFocus={(event) => (opener.current = event.currentTarget)}>
+                  <Button variant="ghost" size="icon" aria-label={`Actions for ${department.name}`} onPointerDown={remember} onFocus={remember}>
                     <MoreHorizontal aria-hidden="true" />
                   </Button>
                 </DropdownMenuTrigger>

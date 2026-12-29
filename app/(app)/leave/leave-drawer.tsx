@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ComponentProps } from "react";
+import { useRef, useState, type ComponentProps } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { FormSheet } from "@/components/app/form-sheet";
 import { Button } from "@/components/ui/button";
@@ -18,9 +18,13 @@ export function LeaveDrawer(props: Props | { path: string; title: string; closed
 function Drawer(props: Props | { path: string; title: string; closed: string }) {
   const router = useRouter();
   const [open, setOpen] = useState(true);
+  const next = useRef<string>(undefined);
+  /*
+   * Always back to the page behind first. Moving on straight from this address leaves the router with a
+   * mixed idea of where it is, and the next save would load the whole page again.
+   */
   const back = () => {
-    // The page behind was kept in memory: show it with what was just saved.
-    window.addEventListener("popstate", () => setTimeout(() => router.refresh()), { once: true });
+    window.addEventListener("popstate", () => setTimeout(() => (next.current ? router.push(next.current) : router.refresh())), { once: true });
     router.back();
   };
   if ("closed" in props) {
@@ -37,8 +41,22 @@ function Drawer(props: Props | { path: string; title: string; closed: string }) 
   }
   const { title, description, today, holidays, ownLeave, request } = props;
   return (
-    <FormSheet small open={open} onClose={() => setOpen(false)} onClosed={request ? back : () => router.back()} title={title} description={description}>
-      {(close, done) => <LeaveForm today={today} holidays={holidays} ownLeave={ownLeave} request={request} drawer={{ close, done }} />}
+    <FormSheet small open={open} onClose={() => setOpen(false)} onClosed={back} title={title} description={description}>
+      {(close, done) => (
+        <LeaveForm
+          today={today}
+          holidays={holidays}
+          ownLeave={ownLeave}
+          request={request}
+          drawer={{
+            close,
+            done: (to) => {
+              next.current = to;
+              done();
+            },
+          }}
+        />
+      )}
     </FormSheet>
   );
 }

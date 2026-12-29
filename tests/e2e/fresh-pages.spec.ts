@@ -62,6 +62,26 @@ test("a request is up to date everywhere after sending, editing and withdrawing 
   expect(await stillKept(page)).toBe(true);
 });
 
+test("a request can be changed right after it was sent, without the page loading again", async ({ browser }) => {
+  const page = await signedIn(browser, "eli@roster.test");
+  await page.getByRole("link", { name: "Request leave" }).first().click();
+  const form = page.getByRole("dialog", { name: "Request leave" });
+  await pickDate(form, "Start date", "2027-12-15");
+  await form.getByRole("button", { name: "Submit request" }).click();
+  await expect(page).toHaveURL(/\/leave\/[0-9a-f-]{36}$/);
+  await page.getByRole("link", { name: "Edit", exact: true }).click();
+  const edit = page.getByRole("dialog", { name: "Edit leave" });
+  await edit.getByLabel("Note (optional)").fill("Changed at once");
+  await edit.getByRole("button", { name: "Save changes" }).click();
+  await expect(edit).toBeHidden();
+  await expect(page).toHaveURL(/\/leave\/[0-9a-f-]{36}$/);
+  await expect(page.getByText("Changed at once").first()).toBeVisible();
+  await page.getByRole("button", { name: "Withdraw" }).click();
+  await page.getByRole("button", { name: "Withdraw request" }).click();
+  await expect(page.getByText("Request withdrawn")).toBeVisible();
+  expect(await stillKept(page)).toBe(true);
+});
+
 test("an open page can still withdraw after the note changed in another tab", async ({ browser }) => {
   const page = await signedIn(browser, "eli@roster.test");
   await page.goto("/leave/new");
@@ -108,7 +128,8 @@ test("signing in leaves no error in the browser", async ({ browser }) => {
     const page = await context.newPage();
     const errors: string[] = [];
     page.on("pageerror", (error) => errors.push(error.message));
-    page.on("console", (message) => (message.type() === "error" && !/status of 4\d\d/.test(message.text()) ? errors.push(message.text()) : undefined));
+    // A library adds its styles by itself, the page refuses them, and the app has its own.
+    page.on("console", (message) => (message.type() === "error" && !/status of 4\d\d|Applying inline style/.test(message.text()) ? errors.push(message.text()) : undefined));
     attempt += 1;
     await context.setExtraHTTPHeaders({ "x-forwarded-for": `203.19.${test.info().workerIndex % 250}.${attempt}` });
     await page.goto("/sign-in");

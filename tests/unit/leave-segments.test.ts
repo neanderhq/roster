@@ -27,9 +27,10 @@ describe("one leave cut into segments", () => {
     expect(weeks.segments.map((segment) => segment.start)).toEqual(["2027-02-03", "2027-02-08", "2027-02-15", "2027-02-22"]);
   });
 
-  it("draws half a year in weeks, a whole one in months, and crosses New Year", () => {
+  it("draws a quarter in weeks, half a year and a whole one in months, and crosses New Year", () => {
     const half = cut("2027-01-04", "2027-07-02");
-    expect(half.unit).toBe("week");
+    expect(cut("2027-01-04", "2027-04-02").unit).toBe("week");
+    expect(half.unit).toBe("month");
     expect(total(half)).toBe(130);
     const year = cut("2027-01-01", "2027-12-31");
     expect(year.unit).toBe("month");
