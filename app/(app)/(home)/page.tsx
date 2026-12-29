@@ -43,7 +43,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   const laterThisMonth = wholeMonth.filter((row) => row.endDate >= today && !inWeek.has(absenceKey(row)));
 
   const chores = [
-    { href: "/admin/staff?status=invited", total: attention?.pendingInvites ?? 0, one: "pending invitation" },
+    { href: "/directory?status=invited", total: attention?.pendingInvites ?? 0, one: "pending invitation" },
     { href: "/admin/email", total: attention?.problemEmails ?? 0, one: "failed email" },
     { href: "/admin/balances", total: attention?.negativeBalances ?? 0, one: "negative balance" },
   ].filter((chore) => chore.total > 0);

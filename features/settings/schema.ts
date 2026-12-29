@@ -12,4 +12,7 @@ export const updateSettingsSchema = z.object({
   defaultFrom: z.enum(["this", "next"]).default("next"),
   fallbackApproverId: z.string().min(1, "Choose a fallback approver"),
 });
+/** A picture as base64. Its content is checked in the service. */
+export const saveLogoSchema = z.object({ image: z.string().min(1).max(820_000, "Choose a smaller picture").regex(/^[A-Za-z0-9+/]+=*$/, "Choose a picture") });
+export const removeLogoSchema = z.object({});
 export type UpdateSettingsInput = z.input<typeof updateSettingsSchema>;

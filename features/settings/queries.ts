@@ -3,13 +3,19 @@ import { and, asc, eq, sql } from "drizzle-orm";
 import { cache } from "react";
 import { defaultFor } from "@/lib/allowance";
 import { db } from "@/lib/db/client";
-import { companySettings, staff, user } from "@/lib/db/schema";
+import { companyLogo, companySettings, staff, user } from "@/lib/db/schema";
 
 /** The single settings row, read once per request. */
 export const loadSettings = cache(async () => {
   const [row] = await db().select().from(companySettings).where(eq(companySettings.id, 1)).limit(1);
   if (!row) throw new Error("company_settings row is missing");
   return row;
+});
+
+/** The company's name and the address of its logo, for the side panel and the signed-out pages. */
+export const loadCompany = cache(async (): Promise<{ name: string; logo: string | null }> => {
+  const [settings, [logo]] = await Promise.all([loadSettings(), db().select({ version: companyLogo.version }).from(companyLogo).limit(1)]);
+  return { name: settings.companyName, logo: logo ? `/api/logo?v=${logo.version}` : null };
 });
 
 /** Active HR admins, the only valid fallback approvers. */

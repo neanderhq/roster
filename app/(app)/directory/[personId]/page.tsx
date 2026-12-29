@@ -12,6 +12,12 @@ import { policies } from "@/lib/authz/policies";
 import { loadBalance } from "@/features/balances/queries";
 import { leavePageData } from "@/features/leave/page-data";
 import { recentLeave } from "@/features/leave/queries";
+import { ROLE_LABELS } from "@/features/nav";
+import { loadInviteOptions, loadManagerChoices, loadOpenInvitation, loadStaffActivity, loadStaffMember } from "@/features/staff/queries";
+import type { Role } from "@/lib/auth/permissions";
+import { AccessPanel } from "./access-panel";
+import { EditPerson } from "./edit-person";
+import { InvitePanel } from "./invite-panel";
 import { LeavePanel } from "./leave-panel";
 
 export const metadata = { title: "Directory profile" };
@@ -24,16 +30,35 @@ export default async function DirectoryPersonPage({ params }: { params: Promise<
   const { person, reports, showLeave } = profile;
   const { today, year } = await leavePageData();
   const [balance, recent] = showLeave ? await Promise.all([loadBalance(person.id, year, today), recentLeave(person.id)]) : [null, []];
+  const staff = policies.manageStaff.check(viewer) ? await forHr(person.id) : null;
   return (
     <>
       <RecordName name={person.name} />
       <PageHeader title={person.name} status={viewer.role === "hr_admin" ? <PersonStatusBadge status={person.status} /> : undefined} description={person.email}
         action={
-          person.status === "deactivated" ? undefined : (
-            <Button asChild variant="outline">
-              <Link href={`/directory?view=chart&person=${person.id}`}>Show in org chart</Link>
-            </Button>
-          )
+          <>
+            {person.status === "deactivated" ? null : (
+              <Button asChild variant="outline">
+                <Link href={`/directory?view=chart&person=${person.id}`}>Show in org chart</Link>
+              </Button>
+            )}
+            {staff ? (
+              <EditPerson
+                userId={person.id}
+                version={staff.member.version}
+                defaults={{
+                  name: staff.member.name,
+                  email: staff.member.email,
+                  jobTitle: staff.member.jobTitle ?? "",
+                  departmentId: staff.member.departmentId ?? "",
+                  managerId: staff.member.managerId ?? "",
+                  role: staff.member.role as Role,
+                }}
+                departments={staff.options.departments}
+                managers={staff.managers}
+              />
+            ) : null}
+          </>
         }
       />
       <div className="flex flex-col gap-6">
@@ -53,6 +78,7 @@ export default async function DirectoryPersonPage({ params }: { params: Promise<
                     "—"
                   )}
                 </Fact>
+                {staff ? <Fact label="Role">{ROLE_LABELS[staff.member.role as Role] ?? staff.member.role}</Fact> : null}
               </Facts>
             </PanelBody>
           </Panel>
@@ -70,7 +96,67 @@ export default async function DirectoryPersonPage({ params }: { params: Promise<
             </ul>
           </Panel>
         {showLeave ? <LeavePanel balance={balance} recent={recent} /> : null}
+        {staff ? (
+          <>
+            {person.status === "invited" ? (
+              <InvitePanel userId={person.id} name={person.name} expires={staff.invitation ? new Date(staff.invitation.expiresAt).toLocaleDateString("en-GB", { dateStyle: "medium" }) : null} />
+            ) : null}
+            <AccessPanel
+              userId={person.id}
+              name={person.name}
+              version={staff.member.version}
+              deactivated={person.status === "deactivated"}
+              reports={reports}
+              managers={staff.managers}
+              defaultManagerId={person.managerId}
+            />
+            <Activity entries={staff.activity} />
+          </>
+        ) : null}
       </div>
     </>
+  );
+}
+
+/** What only HR sees and changes. Asked for after the policy check, never for anyone else. */
+async function forHr(personId: string) {
+  const [member, options, managers, invitation, activity] = await Promise.all([
+    loadStaffMember(personId),
+    loadInviteOptions(),
+    loadManagerChoices(personId),
+    loadOpenInvitation(personId),
+    loadStaffActivity(personId),
+  ]);
+  return member ? { member, options, managers, invitation, activity } : null;
+}
+
+function describe(value: unknown): string {
+  if (!value || typeof value !== "object") return "";
+  return Object.entries(value as Record<string, unknown>)
+    .map(([key, v]) => `${key}: ${v === null ? "none" : String(v)}`)
+    .join(", ");
+}
+
+function Activity({ entries }: { entries: Awaited<ReturnType<typeof loadStaffActivity>> }) {
+  return (
+    <Panel title="Activity" description="Changes to this person. Only HR sees this.">
+      {entries.length === 0 ? (
+        <PanelBody className="text-muted-foreground">No recorded changes yet.</PanelBody>
+      ) : (
+        <ol data-panel-list="">
+          {entries.map((entry) => (
+            <li key={entry.id}>
+              <div className="min-w-0 flex-1">
+                <p className="font-medium">{entry.action}</p>
+                {entry.after ? <p className="break-words">{describe(entry.after)}</p> : null}
+                <p className="text-xs text-muted-foreground">
+                  {entry.actorName ?? "System"} · {new Date(entry.createdAt).toLocaleString("en-GB")}
+                </p>
+              </div>
+            </li>
+          ))}
+        </ol>
+      )}
+    </Panel>
   );
 }

@@ -21,6 +21,7 @@ function walk(dir: string, match: (path: string) => boolean): string[] {
 /** Modules that are deliberately outside the policy layer, each with its own guard. */
 export const ALLOWED: Record<string, string> = {
   "app/api/health/route.ts": "public liveness probe",
+  "app/api/logo/route.ts": "public: the sign-in page shows the company logo",
   "app/api/db/route.ts": "public readiness probe",
   "app/ready/route.ts": "public Cloud Run startup probe",
   "app/api/auth/[...all]/route.ts": "Better Auth handler, which authenticates itself",

@@ -45,7 +45,7 @@ function conditions(filter: RequestFilter): SQL[] {
   const where: SQL[] = [];
   if (filter.statuses?.length) where.push(inArray(leaveRequests.status, filter.statuses));
   if (filter.departmentId) where.push(eq(staff.departmentId, filter.departmentId));
-  if (filter.personId) where.push(eq(leaveRequests.employeeId, filter.personId));
+  if (filter.personIds) where.push(inArray(leaveRequests.employeeId, filter.personIds));
   if (filter.to) where.push(lte(leaveRequests.startDate, filter.to));
   if (filter.from) where.push(gte(leaveRequests.endDate, filter.from));
   if (filter.year) where.push(eq(leaveRequests.leaveYear, filter.year));
@@ -161,9 +161,11 @@ export type BalanceReportRow = {
   available: number;
 };
 
-/** Everyone's balance for one year, as on the Balances page: without an allowance of their own, people have the company default. Approved days split into taken and upcoming as of `today`. */
-export async function listBalanceReport(viewer: Viewer, year: number, today: IsoDate): Promise<BalanceReportRow[]> {
+/** Named people are always in it, also after they left. Everyone's balance for one year, as on the Balances page: without an allowance of their own, people have the company default. Approved days split into taken and upcoming as of `today`. */
+export async function listBalanceReport(viewer: Viewer, year: number, today: IsoDate, people?: string[]): Promise<BalanceReportRow[]> {
   requireHr(viewer);
+  if (people?.length === 0) return [];
+  const wanted = people ? sql`s.user_id IN (${sql.join(people.map((id) => sql`${id}`), sql`, `)})` : sql`vb.staff_id IS NOT NULL OR s.status IN ('active', 'invited')`;
   const fallback = await companyDefault(year);
   const result = await db().execute<{
     staff_id: string;
@@ -189,7 +191,7 @@ export async function listBalanceReport(viewer: Viewer, year: number, today: Iso
     JOIN "user" u ON u.id = s.user_id
     LEFT JOIN v_balance_summary vb ON vb.staff_id = s.user_id AND vb.year = ${year}
     LEFT JOIN departments d ON d.id = s.department_id
-    WHERE vb.staff_id IS NOT NULL OR s.status IN ('active', 'invited')
+    WHERE ${wanted}
     ORDER BY u.name, s.user_id
   `);
   return result.rows.map((row) => ({
@@ -207,13 +209,13 @@ export async function listBalanceReport(viewer: Viewer, year: number, today: Iso
   }));
 }
 
-export type PersonOption = { id: string; name: string };
+export type PersonOption = { id: string; name: string; status: "active" | "invited" | "deactivated" };
 
 /** Everyone who has ever had leave or an entitlement, for the person pickers (HR only). */
 export async function listPeopleOptions(viewer: Viewer): Promise<PersonOption[]> {
   requireHr(viewer);
   return db()
-    .select({ id: user.id, name: user.name })
+    .select({ id: user.id, name: user.name, status: staff.status })
     .from(user)
     .innerJoin(staff, eq(staff.userId, user.id))
     .where(inArray(staff.status, ["active", "invited", "deactivated"]))

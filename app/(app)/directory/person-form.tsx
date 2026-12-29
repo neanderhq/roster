@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Button } from "@/components/ui/button";
@@ -35,15 +36,20 @@ export function StaffForm({
   departments,
   managers,
   submitLabel,
-  drawer = false,
+  pendingLabel,
+  changesOnly = false,
+  notice,
   onSubmit,
 }: {
   defaults: StaffFormValues;
   departments: Option[];
   managers: Option[];
   submitLabel: string;
-  /** In a drawer the fields scroll and the button stays at the bottom. */
-  drawer?: boolean;
+  pendingLabel: string;
+  /** Editing: nothing to save until something differs. */
+  changesOnly?: boolean;
+  /** Above the fields. */
+  notice?: ReactNode;
   onSubmit: (values: StaffFormValues) => Promise<FieldErrors | void>;
 }) {
   const {
@@ -51,7 +57,7 @@ export function StaffForm({
     register,
     handleSubmit,
     setError,
-    formState: { errors, isSubmitting },
+    formState: { errors, isSubmitting, isDirty },
   } = useForm<StaffFormValues>({ resolver: zodResolver(staffFormSchema), defaultValues: defaults });
 
   const submit = handleSubmit(async (values) => {
@@ -112,20 +118,18 @@ export function StaffForm({
       </div>
     </div>
   );
-  const save = (
-    <Button type="submit" disabled={isSubmitting}>
-      <PendingLabel busy={isSubmitting} label={submitLabel} pending={drawer ? "Sending…" : "Saving…"} />
-    </Button>
-  );
-  return drawer ? (
+  // In a drawer the fields scroll and the button stays at the bottom.
+  return (
     <form onSubmit={submit} noValidate className="flex min-h-0 flex-1 flex-col">
-      <SheetBody>{fields}</SheetBody>
-      <SheetFooter>{save}</SheetFooter>
-    </form>
-  ) : (
-    <form onSubmit={submit} noValidate className="flex flex-col gap-5">
-      {fields}
-      <div className="flex justify-end">{save}</div>
+      <SheetBody>
+        {notice}
+        {fields}
+      </SheetBody>
+      <SheetFooter>
+        <Button type="submit" disabled={isSubmitting || (changesOnly && !isDirty)}>
+          <PendingLabel busy={isSubmitting} label={submitLabel} pending={pendingLabel} />
+        </Button>
+      </SheetFooter>
     </form>
   );
 }

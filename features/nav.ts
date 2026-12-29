@@ -10,8 +10,7 @@ export const NAV_FLAGS = {
   calendar: true,
   directory: true,
   approvals: true,
-  adminStaff: true,
-  adminImport: true,
+  adminDepartments: true,
   adminHolidays: true,
   adminBalances: true,
   adminLeave: true,
@@ -45,7 +44,6 @@ const GROUPS: Array<{ label: string; items: Candidate[] }> = [
   {
     label: "People",
     items: [
-      { flag: "adminStaff", label: "Staff", href: "/admin/staff", roles: HR },
       { flag: "adminLeave", label: "Leave overview", href: "/admin/leave", roles: HR },
       { flag: "adminBalances", label: "Balances", href: "/admin/balances", roles: HR },
     ],
@@ -55,9 +53,8 @@ const GROUPS: Array<{ label: string; items: Candidate[] }> = [
 /** Set-up pages. The menu shows one Settings entry; these are the sections inside it. */
 const SETTINGS: Candidate[] = [
   { flag: "adminSettings", label: "General", href: "/admin/settings", roles: HR },
-  { flag: "adminStaff", label: "Departments", href: "/admin/departments", roles: HR },
+  { flag: "adminDepartments", label: "Departments", href: "/admin/departments", roles: HR },
   { flag: "adminHolidays", label: "Holidays", href: "/admin/holidays", roles: HR },
-  { flag: "adminImport", label: "Import", href: "/admin/import", roles: HR },
   { flag: "adminExports", label: "Exports", href: "/admin/exports", roles: HR },
   { flag: "adminEmail", label: "Email", href: "/admin/email", roles: HR },
   { flag: "adminAudit", label: "Audit log", href: "/admin/audit", roles: HR },

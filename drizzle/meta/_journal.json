@@ -99,6 +99,13 @@
       "when": 1798541736080,
       "tag": "0013_default_allowance_history",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1798544233336,
+      "tag": "0014_company_logo",
+      "breakpoints": true
     }
   ]
 }

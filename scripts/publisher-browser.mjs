@@ -98,8 +98,8 @@ try {
       await page.getByLabel('Password', { exact: true }).fill(secret);
       await page.getByRole('button', { name: 'Sign in', exact: true }).click();
       await page.waitForURL((url) => url.pathname !== '/sign-in');
-      await page.goto(origin + '/admin/staff');
-      await page.getByRole('heading', { name: 'Staff' }).waitFor();
+      await page.goto(origin + '/directory');
+      await page.getByRole('heading', { name: 'Directory', level: 1 }).waitFor();
     };
     await signIn(publisherEmail, password);
     await page.getByRole('button', { name: 'Invite person' }).click();

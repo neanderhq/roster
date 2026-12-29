@@ -34,11 +34,13 @@ export function FilterSelect({ param, label, options, fallback = "", drop }: { p
 /** The leave year a page shows. The current one is the default and stays out of the address. */
 export function FilterYear({ years, current, drop }: { years: readonly number[]; current: number; drop?: string }) {
   const { params, filter } = useView();
+  // The page falls back to the current year when the address asks for one it does not have.
+  const asked = params.get("year");
   return (
     <SelectField
       label="Leave year"
       options={yearChoices(years, current)}
-      value={params.get("year") ?? String(current)}
+      value={asked && years.includes(Number(asked)) ? asked : String(current)}
       onChange={(value) =>
         filter((next) => {
           if (value === String(current)) next.delete("year");

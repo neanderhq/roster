@@ -126,6 +126,8 @@ async function expectNoAccess(browser: Browser, persona: Persona) {
     applyImportAction: { batchId: someUuid, sendInvites: false },
     cancelImportAction: { batchId: someUuid },
     updateSettingsAction: { version: settings.version, companyName: "Acceptance", timezone: "UTC", defaultAnnualAllowance: 30, fallbackApproverId: id("hana") },
+    saveLogoAction: { image: "iVBORw0KGgo=" },
+    removeLogoAction: {},
     inviteStaffAction: { name: "Acceptance Person", email: "acceptance.person@roster.test", role: "employee" },
     updateStaffAction: { userId: id("ana"), version: 1, name: "Ana Silva", email: "ana@roster.test", jobTitle: "Owner", departmentId: null, managerId: null, role: "hr_admin" },
     resendInviteAction: { userId: id("ana") },
@@ -141,7 +143,7 @@ async function expectNoAccess(browser: Browser, persona: Persona) {
   for (const [name, input] of Object.entries(inputs)) {
     const action = actions.get(name);
     expect(action, `${name} is in the build`).toBeTruthy();
-    const page = action!.page.replace("[requestId]", benPending.id).replace("[userId]", id("ana"));
+    const page = action!.page.replace("[requestId]", benPending.id).replace(/\[(userId|personId)\]/, id("ana"));
     const result = await callAction(context.request, action!, input, page);
     expect(result.ok, `${persona} ${name}`).toBe(false);
     expect(result.code, `${persona} ${name}: ${result.body.slice(0, 200)}`).toBe("NOT_FOUND");
@@ -187,7 +189,7 @@ test("Hana deactivates Omar while he is signed in: next request goes to sign-in,
   const history = await count("SELECT count(*) FROM leave_requests WHERE employee_id = $1", [id("omar")]);
 
   const hana = await pageAs(browser, "hana");
-  await hana.goto(`/admin/staff/${id("omar")}`);
+  await hana.goto(`/directory/${id("omar")}`);
   await hana.getByRole("button", { name: "Deactivate", exact: true }).click();
   await hana.getByLabel("Reason").fill("Left the company");
   await hana.getByRole("button", { name: /^Deactivate Omar/ }).click();

@@ -16,7 +16,7 @@
 [data-org-card][data-quiet] { border-style: dashed; background: transparent; }
 [data-org-card][data-quiet] [data-org-name] { font-weight: 400; color: var(--muted-foreground); }
 [data-org-card][data-quiet] > [data-avatar] { opacity: .55; }
-[data-org-card][data-marked] { border-color: var(--primary); background: color-mix(in srgb, var(--primary) 9%, var(--card)); box-shadow: 0 0 0 1px var(--primary); }
+[data-org-card][data-marked] { color: color-mix(in srgb, var(--foreground) 80%, var(--card)); border-color: var(--primary); background: color-mix(in srgb, var(--primary) 9%, var(--card)); box-shadow: 0 0 0 1px var(--primary); }
 
 /* Indented: a line down the side and a short one to each person. */
 [data-org-tops], [data-org-alone] { display: grid; gap: 12px; }

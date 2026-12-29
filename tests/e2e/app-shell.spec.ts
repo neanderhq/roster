@@ -37,7 +37,7 @@ async function navItems(page: Page): Promise<string[]> {
 const PERSONAS = [
   { email: "ana@roster.test", name: "Ana Silva", nav: ["Dashboard", "My leave", "Calendar", "Directory"] },
   { email: "mia@roster.test", name: "Mia", nav: ["Dashboard", "My leave", "Calendar", "Directory", "Approvals"] },
-  { email: "hana@roster.test", name: "Hana", nav: ["Dashboard", "My leave", "Calendar", "Directory", "Approvals", "Staff", "Leave overview", "Balances"] },
+  { email: "hana@roster.test", name: "Hana", nav: ["Dashboard", "My leave", "Calendar", "Directory", "Approvals", "Leave overview", "Balances"] },
 ];
 
 for (const persona of PERSONAS) {
@@ -67,7 +67,7 @@ test("HR reaches every set-up page from Settings", async ({ page }) => {
   await signIn(page, "hana@roster.test");
   await page.getByRole("navigation", { name: "Manage" }).getByRole("link", { name: "Settings" }).click();
   const sections = page.getByRole("navigation", { name: "Settings" }).getByRole("link");
-  await expect(sections).toHaveText(["General", "Departments", "Holidays", "Import", "Exports", "Email", "Audit log"]);
+  await expect(sections).toHaveText(["General", "Departments", "Holidays", "Exports", "Email", "Audit log"]);
   await sections.filter({ hasText: "Holidays" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Holidays" })).toBeVisible();
   await expect(page.getByRole("navigation", { name: "Breadcrumb" })).toContainText("Settings");
@@ -87,7 +87,7 @@ test("moving around changes only the content, never the document or the shell", 
   const count = await kept.count();
   expect(count).toBeGreaterThan(1);
 
-  for (const name of ["My leave", "Directory", "Staff", "Balances", "Settings"]) {
+  for (const name of ["My leave", "Directory", "Balances", "Settings"]) {
     await page.locator("[data-app-sidebar]").getByRole("link", { name, exact: true }).click();
     await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
     await expect(kept).toHaveCount(count);
@@ -131,7 +131,7 @@ test("keyboard only: skip link, navigation, user menu and main content are reach
     reached.add(await page.evaluate(() => document.activeElement?.textContent?.trim() ?? ""));
   }
   expect([...reached].some((text) => text.includes("Dashboard"))).toBe(true);
-  expect([...reached].some((text) => text.includes("Staff"))).toBe(true);
+  expect([...reached].some((text) => text.includes("Balances"))).toBe(true);
   expect([...reached].some((text) => text.includes("Hana"))).toBe(true);
 });
 
@@ -141,7 +141,7 @@ test("the mobile menu opens a sheet with the same items", async ({ page }) => {
   // The button can be clicked before React has attached its handler, so retry the open.
   await expect(async () => {
     await page.getByRole("button", { name: "Open menu" }).click();
-    await expect(page.getByRole("dialog").getByRole("link", { name: "Staff" })).toBeVisible({ timeout: 1500 });
+    await expect(page.getByRole("dialog").getByRole("link", { name: "Balances" })).toBeVisible({ timeout: 1500 });
   }).toPass();
 });
 

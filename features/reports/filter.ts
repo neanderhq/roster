@@ -8,7 +8,8 @@ export type RequestStatus = (typeof REQUEST_STATUSES)[number];
 export type RequestFilter = {
   statuses?: RequestStatus[];
   departmentId?: string;
-  personId?: string;
+  /** Only these people. An empty list means none of them could be read, so nobody. */
+  personIds?: string[];
   /** Requests that overlap the range [from, to]. Either end may be missing. */
   from?: IsoDate;
   to?: IsoDate;
@@ -16,6 +17,18 @@ export type RequestFilter = {
 };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** How many people one download can name. More than that is everyone, or a department. */
+export const MAX_PEOPLE = 100;
+
+/**
+ * The people asked for by name, or undefined for everyone. What cannot be read is dropped, but never
+ * turns a short list into everyone.
+ */
+export function parsePeople(get: (key: string) => string[]): string[] | undefined {
+  const given = get("person").flatMap((value) => value.split(",")).filter(Boolean);
+  return given.length > 0 ? [...new Set(given.filter((id) => /^[\w-]{1,100}$/.test(id)))].slice(0, MAX_PEOPLE) : undefined;
+}
 
 /** Reads a filter from URL parameters. Unknown or malformed values are dropped, not errors. */
 export function parseRequestFilter(get: (key: string) => string[]): RequestFilter {
@@ -25,8 +38,8 @@ export function parseRequestFilter(get: (key: string) => string[]): RequestFilte
   if (statuses.length > 0) filter.statuses = [...new Set(statuses)];
   const dept = get("dept")[0];
   if (dept && UUID.test(dept)) filter.departmentId = dept;
-  const person = get("person")[0];
-  if (person && /^[\w-]{1,100}$/.test(person)) filter.personId = person;
+  const people = parsePeople(get);
+  if (people) filter.personIds = people;
   const from = parseIsoDate(get("from")[0]);
   if (from) filter.from = from;
   const to = parseIsoDate(get("to")[0]);
@@ -41,7 +54,7 @@ export function filterToParams(filter: RequestFilter): URLSearchParams {
   const params = new URLSearchParams();
   for (const status of filter.statuses ?? []) params.append("status", status);
   if (filter.departmentId) params.set("dept", filter.departmentId);
-  if (filter.personId) params.set("person", filter.personId);
+  if (filter.personIds) params.set("person", filter.personIds.join(","));
   if (filter.from) params.set("from", filter.from);
   if (filter.to) params.set("to", filter.to);
   if (filter.year) params.set("year", String(filter.year));

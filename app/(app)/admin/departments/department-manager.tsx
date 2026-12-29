@@ -1,101 +1,183 @@
 "use client";
 
-import { reach } from "@/lib/reach";
-import { useState } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
+import { MoreHorizontal } from "lucide-react";
+import { ConfirmDialog } from "@/components/app/confirm-dialog";
+import { StaleSaveNotice } from "@/components/app/stale-save-notice";
+import { useActionResult } from "@/components/app/use-action-result";
+import { PendingLabel } from "@/components/house/motion";
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { ConfirmDialog } from "@/components/app/confirm-dialog";
-import { useActionResult } from "@/components/app/use-action-result";
 import { createDepartmentAction, deleteDepartmentAction, renameDepartmentAction } from "@/features/staff/actions";
+import { reach } from "@/lib/reach";
 
 type Department = { id: string; name: string; version: number; people: number };
-
-function Row({ department }: { department: Department }) {
-  const router = useRouter();
-  const report = useActionResult();
-  const [name, setName] = useState(department.name);
-  const [error, setError] = useState<string | null>(null);
-  return (
-    <li className="flex-wrap">
-      <Label htmlFor={`dept-${department.id}`} className="sr-only">
-        Name of {department.name}
-      </Label>
-      <Input id={`dept-${department.id}`} value={name} onChange={(e) => setName(e.target.value)} maxLength={80} className="min-w-40 flex-1 sm:max-w-xs" aria-invalid={!!error} />
-      <span className="text-sm text-muted-foreground">{department.people} {department.people === 1 ? "person" : "people"}</span>
-      {error ? <p role="alert" className="text-sm text-destructive">{error}</p> : null}
-      <div className="ml-auto flex gap-2">
-        <Button
-          variant="outline"
-          disabled={name.trim() === department.name}
-          onClick={async () => {
-            setError(null);
-            const result = await reach(renameDepartmentAction({ id: department.id, version: department.version, name }));
-            report(result, {
-              success: "Renamed",
-              onFieldErrors: (errors) => setError(errors.name?.[0] ?? "Check the name"),
-              onStale: () => setError("Someone else changed this department. Reload to see the current name."),
-              onSuccess: () => router.refresh(),
-            });
-            if (!result.ok && result.code === "DUPLICATE") setError(result.message);
-          }}
-        >
-          Rename
-        </Button>
-        <ConfirmDialog
-          trigger={<Button variant="outline">Delete</Button>}
-          title={`Delete ${department.name}?`}
-          description={
-            department.people > 0
-              ? `${department.name} still has ${department.people} ${department.people === 1 ? "person" : "people"}. Move them to another department first.`
-              : `${department.name} will be removed. This cannot be undone.`
-          }
-          confirmLabel="Delete department"
-              pendingLabel="Deleting…"
-          onConfirm={async () => {
-            report(await reach(deleteDepartmentAction({ id: department.id })), { success: "Deleted", onSuccess: () => router.refresh() });
-          }}
-        />
-      </div>
-    </li>
-  );
-}
+const people = (count: number) => `${count} ${count === 1 ? "person" : "people"}`;
 
 export function DepartmentManager({ departments }: { departments: Department[] }) {
   const router = useRouter();
   const report = useActionResult();
   const [name, setName] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const opener = useRef<HTMLElement>(null);
+  const [renaming, setRenaming] = useState<{ open: boolean; department: Department | null; count: number }>({ open: false, department: null, count: 0 });
+  const [deleting, setDeleting] = useState<Department | null>(null);
+  // The question keeps its name while it closes.
+  const [shown, setShown] = useState<Department | null>(null);
+  const giveBack = (event: Event) => {
+    event.preventDefault();
+    if (opener.current?.isConnected) opener.current.focus();
+  };
+
+  async function add(event: FormEvent) {
+    event.preventDefault();
+    if (busy || !name.trim()) return;
+    setBusy(true);
+    setError(null);
+    const result = await reach(createDepartmentAction({ name }));
+    setBusy(false);
+    report(result, {
+      success: "Department added",
+      onFieldErrors: (errors) => setError(errors.name?.[0] ?? "Check the name"),
+      onSuccess: () => {
+        setName("");
+        router.refresh();
+      },
+    });
+    if (!result.ok && result.code === "DUPLICATE") setError(result.message);
+  }
+
   return (
-    <div data-panel="" className="max-w-3xl">
-      <form
-        data-control-row=""
-        onSubmit={async (event) => {
-          event.preventDefault();
-          setError(null);
-          const result = await reach(createDepartmentAction({ name }));
-          report(result, {
-            success: "Department added",
-            onFieldErrors: (errors) => setError(errors.name?.[0] ?? "Check the name"),
-            onSuccess: () => {
-              setName("");
-              router.refresh();
-            },
-          });
-          if (!result.ok && result.code === "DUPLICATE") setError(result.message);
-        }}
-      >
-          <Label htmlFor="new-department">New department</Label>
-          <Input id="new-department" value={name} onChange={(e) => setName(e.target.value)} maxLength={80} aria-invalid={!!error} className="min-w-40 flex-1 sm:max-w-72" />
-        <Button type="submit">Add department</Button>
-        {error ? <p role="alert" className="text-sm text-destructive">{error}</p> : null}
+    <div data-panel="">
+      <form data-control-row="" onSubmit={add}>
+        <Label htmlFor="new-department">New department</Label>
+        <Input id="new-department" value={name} onChange={(event) => setName(event.target.value)} maxLength={80} aria-invalid={!!error} aria-describedby={error ? "new-department-error" : undefined} className="w-auto min-w-40 flex-1" />
+        <Button type="submit" disabled={busy || !name.trim()}>
+          <PendingLabel busy={busy} label="Add department" pending="Adding…" />
+        </Button>
+        {error ? <p id="new-department-error" role="alert" className="basis-full text-sm text-destructive">{error}</p> : null}
       </form>
-      <ul data-panel-list="" aria-label="Departments">
-        {departments.map((department) => (
-          <Row key={`${department.id}-${department.version}`} department={department} />
-        ))}
-      </ul>
+      {departments.length === 0 ? (
+        <p className="border-t border-(--edge) px-6 py-10 text-center text-sm text-muted-foreground">No departments yet. Add the first one above.</p>
+      ) : (
+        <ul data-panel-list="" aria-label="Departments">
+          {departments.map((department) => (
+            <li key={department.id}>
+              <span className="min-w-0 flex-1 font-medium break-words">{department.name}</span>
+              <span className="text-sm text-muted-foreground">{people(department.people)}</span>
+              <DropdownMenu modal={false}>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="ghost" size="icon" aria-label={`Actions for ${department.name}`} onFocus={(event) => (opener.current = event.currentTarget)}>
+                    <MoreHorizontal aria-hidden="true" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  <DropdownMenuItem onSelect={() => setRenaming(({ count }) => ({ open: true, department, count: count + 1 }))}>Rename</DropdownMenuItem>
+                  <DropdownMenuItem
+                    variant="destructive"
+                    onSelect={() => {
+                      setShown(department);
+                      setDeleting(department);
+                    }}
+                  >
+                    Delete
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </li>
+          ))}
+        </ul>
+      )}
+      {renaming.department ? (
+        <RenameDialog key={renaming.count} open={renaming.open} department={renaming.department} onClose={() => setRenaming((now) => ({ ...now, open: false }))} onCloseAutoFocus={giveBack} />
+      ) : null}
+      <ConfirmDialog
+        open={deleting !== null}
+        onOpenChange={(open) => (open ? undefined : setDeleting(null))}
+        onCloseAutoFocus={giveBack}
+        title={`Delete ${shown?.name ?? "department"}?`}
+        description={shown && shown.people > 0 ? `${shown.name} still has ${people(shown.people)}. Move them to another department first.` : `${shown?.name ?? "It"} will be removed. This cannot be undone.`}
+        confirmLabel="Delete department"
+        pendingLabel="Deleting…"
+        onConfirm={async () => {
+          if (deleting) report(await reach(deleteDepartmentAction({ id: deleting.id })), { success: "Department deleted", onSuccess: () => router.refresh() });
+        }}
+      />
     </div>
+  );
+}
+
+function RenameDialog({ open, department, onClose, onCloseAutoFocus }: { open: boolean; department: Department; onClose: () => void; onCloseAutoFocus: (event: Event) => void }) {
+  const router = useRouter();
+  const report = useActionResult();
+  const [base, setBase] = useState({ name: department.name, version: department.version });
+  const [name, setName] = useState(department.name);
+  const [error, setError] = useState<string | null>(null);
+  const [stale, setStale] = useState<typeof base | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  async function save(event: FormEvent) {
+    event.preventDefault();
+    if (busy || !name.trim() || name.trim() === base.name) return;
+    setBusy(true);
+    setError(null);
+    const result = await reach(renameDepartmentAction({ id: department.id, version: base.version, name }));
+    setBusy(false);
+    report(result, {
+      success: "Department renamed",
+      onFieldErrors: (errors) => setError(errors.name?.[0] ?? "Check the name"),
+      onStale: () => {
+        const current = !result.ok ? (result.details?.current as typeof base | undefined) : undefined;
+        if (current) setStale({ name: current.name, version: current.version });
+        else setError("Someone else changed this department. Close this and try again.");
+      },
+      onSuccess: () => {
+        onClose();
+        router.refresh();
+      },
+    });
+    if (!result.ok && result.code === "DUPLICATE") setError(result.message);
+  }
+
+  return (
+    <Dialog open={open} onOpenChange={(next) => (next || busy ? undefined : onClose())}>
+      <DialogContent className="sm:max-w-md" onCloseAutoFocus={onCloseAutoFocus} aria-describedby={undefined}>
+        <form onSubmit={save} noValidate className="grid gap-5">
+          <DialogHeader>
+            <DialogTitle>Rename department</DialogTitle>
+          </DialogHeader>
+          {stale ? (
+            <StaleSaveNotice
+              values={[{ label: "Name", value: stale.name }]}
+              onReload={() => {
+                setBase(stale);
+                setName(stale.name);
+                setStale(null);
+              }}
+              onKeep={() => {
+                setBase(stale);
+                setStale(null);
+              }}
+            />
+          ) : null}
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="department-name">Name</Label>
+            <Input id="department-name" value={name} maxLength={80} onChange={(event) => setName(event.target.value)} aria-invalid={!!error} />
+            {error ? <p role="alert" className="text-sm text-destructive">{error}</p> : null}
+          </div>
+          <DialogFooter>
+            <Button type="button" variant="outline" disabled={busy} onClick={onClose}>Cancel</Button>
+            <Button type="submit" disabled={busy || !name.trim() || name.trim() === base.name}>
+              <PendingLabel busy={busy} label="Save changes" pending="Saving…" />
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
   );
 }

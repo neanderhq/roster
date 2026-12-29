@@ -134,6 +134,12 @@ export async function restoreExport(client: ClientBase, exp: CheckedExport): Pro
          fallback_approver_id = NULL, version = version + 1, updated_at = now() WHERE id = 1`,
       [exp.settings.company_name, exp.settings.timezone, exp.settings.default_annual_allowance, JSON.stringify(exp.settings.allowance_history ?? [])],
     );
+    if (typeof exp.settings.logo === "string") {
+      await client.query(
+        `INSERT INTO company_logo (id, image, version) SELECT 1, image, left(encode(sha256(image), 'hex'), 16) FROM (SELECT decode($1, 'base64') AS image) AS logo`,
+        [exp.settings.logo],
+      );
+    }
     await insertAll(client, "departments", rowsFor(exp, "departments.csv"));
     await client.query(
       `INSERT INTO "user" (id, name, email, email_verified, role, banned, ban_reason)

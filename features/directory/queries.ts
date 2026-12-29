@@ -12,6 +12,16 @@ import type { OrgPerson } from "./org";
 import { loadActiveReports } from "@/features/staff/queries";
 
 export const DIRECTORY_SORT_KEYS = ["name", "department", "title"] as const;
+export const HR_SORT_KEYS = ["name", "email", "title", "department", "manager", "role", "status"] as const;
+/** HR's status filter. Without one, the directory leaves out people who have left. */
+const STATUS_FILTERS: Record<string, StaffStatus[]> = {
+  active: ["active"],
+  invited: ["invited"],
+  deactivated: ["deactivated"],
+  all: ["active", "invited", "deactivated"],
+};
+// Ids come from the sign-in library or the sample data, so they are not all UUIDs.
+const PERSON_ID = /^[\w-]{1,100}$/;
 
 export type DirectoryRow = {
   id: string;
@@ -20,6 +30,8 @@ export type DirectoryRow = {
   title: string | null;
   department: string | null;
   manager: string | null;
+  /** Only for HR. */
+  role?: string;
   status?: "invited" | "active" | "deactivated";
 };
 
@@ -29,7 +41,9 @@ export type DirectorySearchParams = {
   q?: string;
   departmentId?: string;
   managerId?: string;
-  includeDeactivated?: boolean;
+  /** Used for HR only. */
+  role?: string;
+  status?: string;
   sort: { key: string; dir: "asc" | "desc" };
   page: number;
 };
@@ -37,11 +51,8 @@ export type DirectorySearchParams = {
 export async function searchDirectory(viewer: Viewer, params: DirectorySearchParams) {
   const managerUser = alias(user, "manager_user");
   const isHr = viewer.role === "hr_admin";
-  const visibleStatuses: StaffStatus[] = isHr
-    ? params.includeDeactivated && policies.viewDeactivatedStaff.check(viewer)
-      ? ["active", "invited", "deactivated"]
-      : ["active", "invited"]
-    : ["active"];
+  const asked = policies.viewDeactivatedStaff.check(viewer) && params.status && Object.hasOwn(STATUS_FILTERS, params.status) ? STATUS_FILTERS[params.status] : undefined;
+  const visibleStatuses: StaffStatus[] = isHr ? (asked ?? ["active", "invited"]) : ["active"];
   const conditions: SQL[] = [inArray(staff.status, visibleStatuses)];
 
   const term = params.q?.trim().slice(0, 100);
@@ -50,14 +61,16 @@ export async function searchDirectory(viewer: Viewer, params: DirectorySearchPar
     conditions.push(or(ilike(user.name, pattern), ilike(user.email, pattern), ilike(staff.jobTitle, pattern))!);
   }
   if (params.departmentId && /^[0-9a-f-]{36}$/i.test(params.departmentId)) conditions.push(eq(staff.departmentId, params.departmentId));
-  if (params.managerId && /^[0-9a-f-]{36}$/i.test(params.managerId)) conditions.push(eq(staff.managerId, params.managerId));
+  if (isHr && params.role && (ROLES as readonly string[]).includes(params.role)) conditions.push(eq(user.role, params.role));
+  if (params.managerId && PERSON_ID.test(params.managerId)) conditions.push(eq(staff.managerId, params.managerId));
   const where = and(...conditions);
 
   const sortColumns = {
     name: user.name,
     department: departments.name,
     title: staff.jobTitle,
-  } as const;
+    ...(isHr ? { email: user.email, manager: managerUser.name, role: user.role, status: staff.status } : {}),
+  };
   const column = sortColumns[params.sort.key as keyof typeof sortColumns] ?? user.name;
   const order = params.sort.dir === "desc" ? desc(column) : asc(column);
 
@@ -70,6 +83,7 @@ export async function searchDirectory(viewer: Viewer, params: DirectorySearchPar
         title: staff.jobTitle,
         department: departments.name,
         manager: managerUser.name,
+        role: user.role,
         status: staff.status,
       })
       .from(staff)
@@ -80,7 +94,7 @@ export async function searchDirectory(viewer: Viewer, params: DirectorySearchPar
 
   const [rows, [total], [titled]] = await Promise.all([
     base()
-      .orderBy(order, asc(user.id))
+      .orderBy(order, asc(user.name), asc(user.id))
       .limit(PAGE_SIZE)
       .offset((params.page - 1) * PAGE_SIZE),
     db()
@@ -92,7 +106,7 @@ export async function searchDirectory(viewer: Viewer, params: DirectorySearchPar
   ]);
 
   return {
-    rows: rows.map(({ status, ...row }) => (isHr ? { ...row, status } : row)),
+    rows: rows.map(({ role, status, ...row }) => (isHr ? { ...row, role, status } : row)),
     total: total?.value ?? 0,
     /** False while nobody the viewer sees has a title: then the column says nothing. */
     hasTitles: titled !== undefined,

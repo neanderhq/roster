@@ -28,7 +28,7 @@ const stillKept = (page: Page) => page.evaluate(() => (window as unknown as { ke
 test("a request is up to date everywhere after sending, editing and withdrawing it", async ({ browser }) => {
   const page = await signedIn(browser, "eli@roster.test");
   await go(page, "My leave");
-  await go(page, "Home", /Hello/);
+  await go(page, "Dashboard", /Hello/);
   await go(page, "My leave");
 
   await page.getByRole("link", { name: "Request leave" }).first().click();
@@ -93,7 +93,8 @@ test("the approvals count, the list and the calendar follow a decision", async (
   await go(mia, "Approvals");
   const link = mia.getByRole("navigation", { name: "Main navigation" }).getByRole("link", { name: /^Approvals/ });
   const before = Number((await link.getAttribute("aria-label"))?.match(/\d+/)?.[0]);
-  await mia.getByRole("button", { name: "Approve Ben Carter's leave" }).first().click();
+  const card = mia.getByRole("article", { name: "Leave request from Ben Carter" }).filter({ hasText: "4 Feb" });
+  await card.getByRole("button", { name: "Approve Ben Carter's leave" }).click();
   await expect(mia.getByText("Approved Ben Carter's leave")).toBeVisible();
   await expect(link).toHaveAttribute("aria-label", before > 1 ? `Approvals ${before - 1}` : "Approvals");
   await go(mia, "Calendar", /Calendar/);

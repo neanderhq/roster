@@ -94,7 +94,8 @@ export const EXPORT_FILES: readonly ExportFile[] = [
 export const COMPANY_SETTINGS_FILE = "company_settings.json";
 export const MANIFEST_FILE = "manifest.json";
 
-export const COMPANY_SETTINGS_SQL = `SELECT company_name, timezone, default_annual_allowance, allowance_history, fallback_approver_id
+export const COMPANY_SETTINGS_SQL = `SELECT company_name, timezone, default_annual_allowance, allowance_history, fallback_approver_id,
+    (SELECT encode(image, 'base64') FROM company_logo) AS logo
   FROM company_settings WHERE id = 1`;
 
 export const SCHEMA_VERSION_SQL = `SELECT hash FROM drizzle.__drizzle_migrations ORDER BY created_at DESC, id DESC LIMIT 1`;

@@ -15,7 +15,7 @@ import { toast } from "sonner";
 import { ConfirmDialog } from "@/components/app/confirm-dialog";
 import { useActionResult } from "@/components/app/use-action-result";
 import { deactivateStaffAction, reactivateStaffAction } from "@/features/staff/actions";
-import type { Option } from "../staff-form";
+import type { Option } from "../person-form";
 
 export function AccessPanel({
   userId,

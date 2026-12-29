@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useSelectedLayoutSegments } from "next/navigation";
 import { Suspense, useRef, useState, type ReactNode } from "react";
-import { CalendarDays, ClipboardList, Contact, House, Scale, Settings, Stamp, TreePalm, Users, type LucideIcon } from "lucide-react";
+import { CalendarDays, ClipboardList, Contact, House, Scale, Settings, Stamp, TreePalm, type LucideIcon } from "lucide-react";
 import { BrandIcon, PRODUCT_NAME } from "@/components/app/brand";
 import { PageSkeleton } from "@/components/app/page-skeleton";
 import { RecordNameProvider, useRecordName } from "@/components/app/record-name";
@@ -19,7 +19,6 @@ const ICONS: Record<string, LucideIcon> = {
   "/calendar": CalendarDays,
   "/directory": Contact,
   "/approvals": Stamp,
-  "/admin/staff": Users,
   "/admin/leave": ClipboardList,
   "/admin/balances": Scale,
 };
@@ -28,7 +27,7 @@ const SETTINGS_HOME = "/admin/settings";
 
 export type ShellAccount = { id: string; name: string; email: string; role: string };
 type Props = {
-  company: string;
+  company: { name: string; logo: string | null };
   sections: NavSection[];
   settings: NavItem[];
   /** Requests waiting for this person, shown beside Approvals. */
@@ -80,7 +79,7 @@ function Frame({ company, sections, settings, waiting, account, notice, drawer, 
       <form ref={signOutForm} method="post" action="/sign-out" hidden />
       <AppShell
         brand={{ name: PRODUCT_NAME, href: "/", mark: <BrandIcon /> }}
-        workspace={{ name: company }}
+        workspace={{ name: company.name, logo: company.logo ?? undefined }}
         groups={sections.map((section) => ({
           caption: section.label,
           items: section.items.map((item) => ({

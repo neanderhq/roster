@@ -1,29 +1,25 @@
 import { yearChoices } from "@/components/app/choices";
 import { firstLeaveYear } from "@/features/balances/queries";
 import { leaveYearsFrom } from "@/lib/years";
-import { DateField } from "@/components/app/date-field";
-import { CheckOption } from "@/components/app/filters";
-import { choices } from "@/components/app/choices";
-import { SelectField } from "@/components/app/select-field";
 import { Panel, PanelBody } from "@/components/app/panel";
 import { PageHeader } from "@/components/app/page-header";
 import { Button } from "@/components/ui/button";
 import { leavePageData } from "@/features/leave/page-data";
-import { REQUEST_STATUSES } from "@/features/reports/filter";
 import { authorizePage } from "@/lib/authz/page";
 import { policies } from "@/lib/authz/policies";
 import { db } from "@/lib/db/client";
 import { departments } from "@/lib/db/schema";
+import { listPeopleOptions } from "@/features/reports/queries";
+import { BalancesExport, RequestsExport } from "./export-forms";
 
 export const metadata = { title: "Exports" };
 
 const BUSINESS_EXPORT = "/api/exports/business";
 
-const filterSize = "flex-1 basis-40 sm:w-auto sm:flex-none sm:basis-auto";
-
 export default async function ExportsPage() {
-  await authorizePage(policies.exportCompanyReports);
+  const viewer = await authorizePage(policies.exportCompanyReports);
   const { year } = await leavePageData();
+  const people = await listPeopleOptions(viewer);
   const departmentOptions = await db().select({ id: departments.id, name: departments.name }).from(departments).orderBy(departments.name);
   const yearOptions = yearChoices(leaveYearsFrom(await firstLeaveYear(), year), year);
   return (
@@ -32,36 +28,13 @@ export default async function ExportsPage() {
       <div className="flex flex-col gap-6">
         <Panel title="Leave requests" description="Every request that matches the filters, with its days, status and who decided it.">
           <PanelBody>
-            <form method="get" action="/api/exports/requests" className="flex flex-col gap-3">
-              <fieldset className="flex flex-wrap items-center gap-x-5">
-                <legend className="sr-only">Status</legend>
-                {REQUEST_STATUSES.map((status) => (
-                  <CheckOption key={status} name="status" value={status}>
-                    {status}
-                  </CheckOption>
-                ))}
-              </fieldset>
-              <div className="flex flex-wrap items-center gap-2">
-                <SelectField name="dept" label="Department" options={choices("All departments", departmentOptions)} className={filterSize} />
-                <SelectField name="year" label="Leave year" defaultValue={String(year)} options={[{ value: "", label: "All years" }, ...yearOptions]} className={filterSize} />
-                <DateField name="from" label="From" caption clearable className={filterSize} />
-                <DateField name="to" label="To" caption clearable className={filterSize} />
-                <Button type="submit" variant="outline">
-                  Download requests CSV
-                </Button>
-              </div>
-            </form>
+            <RequestsExport people={people} departments={departmentOptions} years={yearOptions} year={year} />
           </PanelBody>
         </Panel>
 
-        <Panel title="Balances" description="Allowance, opening balance, adjustments, taken, upcoming and pending days, and what is available, for everyone.">
+        <Panel title="Balances" description="Allowance, opening balance, adjustments, taken, upcoming and pending days, and what is available.">
           <PanelBody>
-            <form method="get" action="/api/exports/balances" className="flex flex-wrap items-center gap-2">
-              <SelectField name="year" label="Leave year" defaultValue={String(year)} options={yearOptions} className={filterSize} />
-              <Button type="submit" variant="outline">
-                Download balances CSV
-              </Button>
-            </form>
+            <BalancesExport people={people} years={yearOptions} year={year} />
           </PanelBody>
         </Panel>
 

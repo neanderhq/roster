@@ -8,12 +8,17 @@ import { Segments } from "@/components/app/segments";
 import { PageHeader } from "@/components/app/page-header";
 import { Pagination } from "@/components/app/pagination";
 import { PersonStatusBadge } from "@/components/app/person-status-badge";
-import { DIRECTORY_SORT_KEYS, loadDirectoryFilters, loadOrg, searchDirectory, type DirectoryRow } from "@/features/directory/queries";
+import { DIRECTORY_SORT_KEYS, HR_SORT_KEYS, loadDirectoryFilters, loadOrg, searchDirectory, type DirectoryRow } from "@/features/directory/queries";
+import { ROLE_LABELS } from "@/features/nav";
+import { loadInviteOptions } from "@/features/staff/queries";
+import type { Role } from "@/lib/auth/permissions";
 import { authorizePage } from "@/lib/authz/page";
 import { policies } from "@/lib/authz/policies";
 import { param, withParams, type SearchParams } from "@/lib/url";
 import { OrgChart } from "./org-chart";
 import { DirectoryFilters } from "./directory-filters";
+import { InviteSheet } from "./invite-sheet";
+import { PeopleImport } from "./people-import";
 
 export const metadata = { title: "Directory" };
 
@@ -22,16 +27,33 @@ export default async function DirectoryPage({ searchParams }: { searchParams: Pr
   const params = await searchParams;
   const term = param(params, "q")?.trim();
   const isHr = viewer.role === "hr_admin";
-  const includeDeactivated = param(params, "includeDeactivated") === "1" && policies.viewDeactivatedStaff.check(viewer);
-  const sort = parseSort(params, DIRECTORY_SORT_KEYS, { key: "name", dir: "asc" });
+  // An older address says includeDeactivated=1.
+  const status = param(params, "status") ?? (param(params, "includeDeactivated") === "1" ? "all" : undefined);
+  const sort = parseSort(params, isHr ? HR_SORT_KEYS : DIRECTORY_SORT_KEYS, { key: "name", dir: "asc" });
   const page = parsePage(params);
   const views = (
     <Segments
       label="Directory view"
       items={[
         { href: withParams("/directory", params, { view: null, person: null }), label: "List", current: param(params, "view") !== "chart" },
-        { href: withParams("/directory", params, { view: "chart", page: null, manager: null, includeDeactivated: null }), label: "Org chart", current: param(params, "view") === "chart" },
+        { href: withParams("/directory", params, { view: "chart", page: null, manager: null, role: null, status: null, includeDeactivated: null }), label: "Org chart", current: param(params, "view") === "chart" },
       ]}
+    />
+  );
+  const canManage = policies.manageStaff.check(viewer);
+  const options = canManage ? await loadInviteOptions() : null;
+  const header = (
+    <PageHeader
+      title="Directory"
+      description="Find people, their teams and their contact details."
+      action={
+        options ? (
+          <>
+            <PeopleImport />
+            <InviteSheet departments={options.departments} managers={options.managers} />
+          </>
+        ) : undefined
+      }
     />
   );
   if (param(params, "view") === "chart") {
@@ -39,7 +61,7 @@ export default async function DirectoryPage({ searchParams }: { searchParams: Pr
     const dept = param(params, "dept");
     return (
       <>
-        <PageHeader title="Directory" description="Find people, their teams and their contact details." />
+        {header}
         <DirectoryFilters departments={filters.departments} views={views} />
         <Results>
           <OrgChart people={people} term={term ?? ""} person={param(params, "person")} departmentId={filters.departments.some((item) => item.id === dept) ? dept : undefined} />
@@ -52,7 +74,8 @@ export default async function DirectoryPage({ searchParams }: { searchParams: Pr
       q: term,
       departmentId: param(params, "dept"),
       managerId: param(params, "manager"),
-      includeDeactivated,
+      role: param(params, "role"),
+      status,
       sort,
       page,
     }),
@@ -74,19 +97,20 @@ export default async function DirectoryPage({ searchParams }: { searchParams: Pr
         </span>
       ),
     },
-    { key: "email", header: "Email", cell: (row) => row.email },
+    { key: "email", header: "Email", sortable: isHr, cell: (row) => row.email },
     ...(hasTitles ? [{ key: "title", header: "Title", sortable: true, cell: (row: DirectoryRow) => row.title ?? "—" }] : []),
     { key: "department", header: "Department", sortable: true, cell: (row) => row.department ?? "—" },
-    { key: "manager", header: "Manager", cell: (row) => row.manager ?? "—" },
+    { key: "manager", header: "Manager", sortable: isHr, cell: (row) => row.manager ?? "—" },
   ];
   if (isHr) {
-    columns.push({ key: "status", header: "Status", cell: (row) => <PersonStatusBadge status={row.status!} /> });
+    columns.push({ key: "role", header: "Role", sortable: true, cell: (row) => ROLE_LABELS[row.role as Role] ?? row.role });
+    columns.push({ key: "status", header: "Status", sortable: true, cell: (row) => <PersonStatusBadge status={row.status!} /> });
   }
 
   return (
     <>
-      <PageHeader title="Directory" description="Find people, their teams and their contact details." />
-      <DirectoryFilters departments={filters.departments} managers={filters.managers} canIncludeDeactivated={isHr} views={views} />
+      {header}
+      <DirectoryFilters departments={filters.departments} managers={filters.managers} hr={isHr} views={views} />
       <Results>
         {rows.length === 0 ? (
           <EmptyState

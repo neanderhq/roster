@@ -40,7 +40,7 @@ export function HolidayManager({ year, years, currentYear, holidays }: { year: n
   };
 
   return (
-    <div className="flex max-w-3xl flex-col gap-4">
+    <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <FilterYear years={years} current={currentYear} />
         <div className="flex gap-2">
@@ -103,7 +103,7 @@ export function HolidayManager({ year, years, currentYear, holidays }: { year: n
         title={`Delete ${shown?.name ?? "holiday"}?`}
         description="Leave requests on this day are counted again, and can use one day more."
         confirmLabel="Delete holiday"
-              pendingLabel="Deleting…"
+        pendingLabel="Deleting…"
         onConfirm={async () => {
           if (deleting) report(await reach(deleteHolidayAction({ id: deleting.id })), { success: "Holiday deleted", onSuccess: () => router.refresh() });
         }}

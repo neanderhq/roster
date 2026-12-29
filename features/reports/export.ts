@@ -7,7 +7,7 @@ import { withTransaction } from "@/lib/db/tx";
 import { throttleEvents } from "@/lib/db/schema";
 import type { IsoDate } from "@/lib/dates/iso";
 import type { Viewer } from "@/lib/authz/viewer";
-import { filterToParams, parseRequestFilter, REQUEST_STATUSES } from "./filter";
+import { filterToParams, parsePeople, parseRequestFilter, REQUEST_STATUSES } from "./filter";
 import { listBalanceReport, listCompanyRequests, listMyRequests, listTeamRequests, type CompanyRequestRow, type RequestList } from "./queries";
 
 export const REPORT_NAMES = ["requests", "balances", "team-requests", "my-history"] as const;
@@ -67,13 +67,14 @@ export async function buildReport(viewer: Viewer, name: ReportName, get: (key: s
 
   const requested = Number(get("year")[0]);
   const year = Number.isInteger(requested) && requested >= 2000 && requested <= 2100 ? requested : Number(today.slice(0, 4));
-  const rows = await listBalanceReport(viewer, year, today);
+  const people = parsePeople(get);
+  const rows = await listBalanceReport(viewer, year, today, people);
   const sum = (pick: (row: (typeof rows)[number]) => number) => rows.reduce((total, row) => total + pick(row), 0);
   return {
     header: ["Person", "Email", "Department", "Year", "Allowance", "Opening balance", "Adjustments", "Taken", "Upcoming", "Pending", "Available"],
     rows: rows.map((row) => [row.name, row.email, row.department, year, row.allowance, row.opening, row.adjustments, row.taken, row.upcoming, row.pending, row.available]),
     footer: [["TOTAL", "", "", "", sum((r) => r.allowance), sum((r) => r.opening), sum((r) => r.adjustments), sum((r) => r.taken), sum((r) => r.upcoming), sum((r) => r.pending), sum((r) => r.available)]],
-    parameters: { year },
+    parameters: people ? { year, people } : { year },
   };
 }
 

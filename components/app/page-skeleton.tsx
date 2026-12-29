@@ -13,13 +13,11 @@ const PAGES: Record<string, { title?: string; shape: Shape; tools?: boolean }> =
   "/calendar": { title: "Calendar", shape: "timeline", tools: true },
   "/directory": { title: "Directory", shape: "list", tools: true },
   "/approvals": { title: "Approvals", shape: "list", tools: true },
-  "/admin/staff": { title: "Staff", shape: "list", tools: true },
   "/admin/leave": { title: "Leave overview", shape: "list", tools: true },
   "/admin/balances": { title: "Balances", shape: "list", tools: true },
   "/admin/settings": { title: "Settings", shape: "form" },
   "/admin/departments": { title: "Departments", shape: "list" },
   "/admin/holidays": { title: "Holidays", shape: "list", tools: true },
-  "/admin/import": { title: "Import staff", shape: "form" },
   "/admin/exports": { title: "Exports", shape: "form" },
   "/admin/email": { title: "Email delivery", shape: "list" },
   "/admin/audit": { title: "Audit log", shape: "list", tools: true },
@@ -96,7 +94,7 @@ export function PageSkeleton({ path }: { path?: string }) {
         </div>
       ) : null}
       {shape === "form" ? (
-        <div data-panel="" className="flex max-w-2xl flex-col gap-5 p-6">
+        <div data-panel="" className="flex flex-col gap-5 p-6">
           {[0, 1, 2].map((row) => (
             <div key={row} className="flex flex-col gap-2">
               <Shimmer className="h-4 w-32 rounded" />

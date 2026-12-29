@@ -3,16 +3,16 @@ import { PRODUCT_NAME } from "@/components/app/brand";
 import { Shell } from "@/components/app/shell";
 import { approvalCount } from "@/features/approvals/queries";
 import { navFor, ROLE_LABELS, settingsFor } from "@/features/nav";
-import { loadSettings } from "@/features/settings/queries";
+import { loadCompany } from "@/features/settings/queries";
 import { requireUser } from "@/lib/authz/viewer";
 import { getEnv } from "@/lib/env";
 
 export default async function AppLayout({ children, drawer }: { children: ReactNode; drawer: ReactNode }) {
   const viewer = await requireUser();
-  const [waiting, company] = await Promise.all([approvalCount(viewer), loadSettings()]);
+  const [waiting, company] = await Promise.all([approvalCount(viewer), loadCompany()]);
   return (
     <Shell
-      company={company.companyName}
+      company={company}
       sections={navFor(viewer.role)}
       settings={settingsFor(viewer.role)}
       waiting={waiting}

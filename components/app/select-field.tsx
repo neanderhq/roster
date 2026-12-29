@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
 // The menu cannot hold an empty value, so "All" and "None" travel under this name.
 const EMPTY = "empty-choice";
 
-const Note = ({ text }: { text?: string }) => (text ? <span className="rounded-md bg-muted px-1.5 text-xs leading-5 text-muted-foreground">{text}</span> : null);
+const Note = ({ text }: { text?: string }) => (text ? <span className="rounded-md bg-muted px-1.5 text-xs leading-5 text-foreground/80">{text}</span> : null);
 
 /** Every list to choose from. Give it a `label`, or an `id` that a visible Label points to. */
 export function SelectField({

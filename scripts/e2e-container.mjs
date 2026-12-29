@@ -28,7 +28,7 @@ async function warmUp(origin) {
     body: JSON.stringify({ email: 'hana@roster.test', password: 'Roster-Test-Password-1' }),
   });
   const cookie = signIn.headers.getSetCookie().map((value) => value.split(';')[0]).join('; ');
-  for (const path of ['/', '/leave', '/approvals', '/calendar', '/admin/leave', '/admin/audit', '/admin/email', '/admin/exports', '/admin/staff', '/directory']) {
+  for (const path of ['/', '/leave', '/approvals', '/calendar', '/admin/leave', '/admin/audit', '/admin/email', '/admin/exports', '/directory']) {
     await fetch(`${origin}${path}`, { headers: { cookie, 'x-forwarded-for': '198.51.100.250' } });
   }
 }

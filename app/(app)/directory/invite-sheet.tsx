@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { FormSheet, useAddressedDrawer } from "@/components/app/form-sheet";
 import { useActionResult } from "@/components/app/use-action-result";
 import { inviteStaffAction } from "@/features/staff/actions";
-import { EMPTY_STAFF_FORM, StaffForm, type Option } from "./staff-form";
+import { EMPTY_STAFF_FORM, StaffForm, type Option } from "./person-form";
 
 export function InviteSheet({ departments, managers }: { departments: Option[]; managers: Option[] }) {
   const [open, setOpen] = useAddressedDrawer("invite");
@@ -21,7 +21,7 @@ export function InviteSheet({ departments, managers }: { departments: Option[]; 
           departments={departments}
           managers={managers}
           submitLabel="Send invitation"
-          drawer
+          pendingLabel="Sending…"
           onSubmit={async (values) => {
             const result = await reach(inviteStaffAction({
               name: values.name,

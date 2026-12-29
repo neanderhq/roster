@@ -57,11 +57,11 @@ describe("searchDirectory", () => {
     expect(DIRECTORY_SORT_KEYS).toEqual(["name", "department", "title"]);
   });
 
-  it("hides deactivated people from employees, and shows them to HR with the toggle", async () => {
+  it("hides deactivated people from employees, and shows them to HR on request", async () => {
     const excluded = await search("Max");
     expect(excluded.rows).toEqual([]);
 
-    const included = await searchDirectory(hana, { q: "Max", includeDeactivated: true, sort: { key: "name", dir: "asc" }, page: 1 });
+    const included = await searchDirectory(hana, { q: "Max", status: "all", sort: { key: "name", dir: "asc" }, page: 1 });
     expect(included.rows.map((row) => row.name)).toEqual(["Max Rivera"]);
     expect(included.rows[0]).toMatchObject({ status: "deactivated" });
   });
@@ -86,9 +86,36 @@ describe("searchDirectory", () => {
         title: null,
         department: null,
         manager: "Mia Okafor",
+        role: "employee",
         status: "invited",
       },
     ]);
+  });
+});
+
+describe("what only HR can filter by", () => {
+  const by = { key: "name", dir: "asc" } as const;
+
+  it("narrows by role and status for HR", async () => {
+    const managers = await searchDirectory(hana, { role: "manager", sort: by, page: 1 });
+    expect(managers.rows.length).toBeGreaterThan(0);
+    expect(managers.rows.every((row) => "role" in row && row.role === "manager")).toBe(true);
+    const left = await searchDirectory(hana, { status: "deactivated", sort: by, page: 1 });
+    expect(left.rows.map((row) => row.name)).toContain("Max Rivera");
+    expect(left.rows.every((row) => "status" in row && row.status === "deactivated")).toBe(true);
+  });
+
+  it("ignores both for everyone else, and never sends them a role or a status", async () => {
+    const plain = await searchDirectory(ana, { sort: by, page: 1 });
+    const asked = await searchDirectory(ana, { role: "hr_admin", status: "all", sort: by, page: 1 });
+    expect(asked).toEqual(plain);
+    expect(asked.rows.every((row) => !("role" in row) && !("status" in row))).toBe(true);
+  });
+
+  it("narrows by manager for everyone", async () => {
+    const team = await searchDirectory(ana, { managerId: seedUserId("mia"), sort: by, page: 1 });
+    expect(team.rows.length).toBeGreaterThan(0);
+    expect(team.rows.every((row) => row.manager === "Mia Okafor")).toBe(true);
   });
 });
 

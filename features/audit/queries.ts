@@ -94,7 +94,7 @@ export async function loadAuditOptions(viewer: Viewer): Promise<AuditOptions> {
 
 /** Where an audit row's entity lives in the app, if it has a page HR can open. */
 export function entityHref(entityType: string, entityId: string): string | null {
-  if (entityType === "staff") return `/admin/staff/${entityId}`;
+  if (entityType === "staff") return `/directory/${entityId}`;
   if (entityType === "leave_request") return `/leave/${entityId}`;
   if (entityType === "leave_entitlement" || entityType === "balance_adjustment") return null;
   return null;

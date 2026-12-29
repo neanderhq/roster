@@ -11,6 +11,7 @@ import { SelectField } from "@/components/app/select-field";
 import { PendingLabel } from "@/components/house/motion";
 import { StaleSaveNotice } from "@/components/app/stale-save-notice";
 import { useActionResult } from "@/components/app/use-action-result";
+import { LogoField } from "./logo-field";
 import { updateSettingsAction } from "@/features/settings/actions";
 
 type Values = { companyName: string; timezone: string; defaultAnnualAllowance: number; fallbackApproverId: string };
@@ -32,12 +33,14 @@ function From({ value, from, onChange, title, children }: { value: "next" | "thi
 }
 
 export function SettingsForm({
+  logo,
   version,
   defaults,
   timezones,
   approvers,
   allowance,
 }: {
+  logo: string | null;
   version: number;
   defaults: Values;
   timezones: string[];
@@ -70,7 +73,8 @@ export function SettingsForm({
   const approverName = (id: string) => approvers.find((approver) => approver.id === id)?.name ?? id;
 
   return (
-    <div key={`${version}-${formKey}`} data-panel="" className="flex max-w-2xl flex-col gap-5 p-6">
+    <div key={`${version}-${formKey}`} data-panel="" className="flex flex-col gap-5 p-6">
+      <LogoField name={defaults.companyName} logo={logo} />
       {stale ? (
         <StaleSaveNotice
           values={[

@@ -117,7 +117,7 @@ Better Auth owns `user`, `session`, `account`, `verification` and `rate_limit`
 2. From a machine with the owner connection string:
    `pnpm admin:bootstrap --email <address> --name "<name>"`.
 3. Open the printed link within 7 days and choose a password. The link is shown once and sent by no email.
-4. Further people are invited from `/admin/staff` ("Invite person").
+4. Further people are invited from `/directory` ("Invite person").
 
 The script exits with status 1 when an HR admin already exists. To get someone back in,
 use the app (invite again, or the password reset) rather than the script.
@@ -130,7 +130,7 @@ request: sessions are read from the database every time, with no cookie cache.
 
 ## Staff
 
-HR manages people at `/admin/staff` and departments at `/admin/departments`
+HR manages people at `/directory` and departments at `/admin/departments`
 (see `docs/adr/0005-access-and-staff.md`).
 
 - **Changing an email** signs the person out everywhere, ends any password-reset link and
@@ -151,7 +151,7 @@ HR manages people at `/admin/staff` and departments at `/admin/departments`
 
 ## Imports
 
-HR uploads a person list at `/admin/import`:
+HR uploads a person list at `/directory` ("Import people"):
 
 1. Download the CSV template from `/api/imports/template`.
 2. Upload a `.csv` file no larger than 1 MB. A new upload replaces any existing preview.

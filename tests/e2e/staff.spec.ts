@@ -19,16 +19,20 @@ async function signIn(page: Page, email: string) {
 
 test("HR edits Ana's title and manager, and the change shows in the list", async ({ page }) => {
   await signIn(page, "hana@roster.test");
-  await page.goto("/admin/staff?q=Ana%20Silva");
+  await page.goto("/directory?q=Ana%20Silva");
   await page.getByRole("link", { name: "Ana Silva" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Ana Silva" })).toBeVisible();
 
-  await page.getByLabel("Job title").fill("Lead Analyst");
-  await choose(page, "Manager", "Chen Wei");
-  await page.getByRole("button", { name: "Save changes" }).click();
+  await page.getByRole("button", { name: "Edit", exact: true }).click();
+  const drawer = page.getByRole("dialog", { name: "Edit person" });
+  await drawer.getByLabel("Job title").fill("Lead Analyst");
+  await choose(drawer, "Manager", "Chen Wei");
+  await drawer.getByRole("button", { name: "Save changes" }).click();
   await expect(page.getByText("Saved")).toBeVisible();
+  await expect(drawer).toBeHidden();
+  await expect(page.locator("main")).toContainText("Lead Analyst");
 
-  await page.goto("/admin/staff?q=Ana%20Silva");
+  await page.goto("/directory?q=Ana%20Silva");
   const row = page.getByRole("row", { name: /Ana Silva/ });
   await expect(row).toContainText("Lead Analyst");
   await expect(row).toContainText("Chen Wei");
@@ -42,9 +46,73 @@ test("employees and managers get the not-found page for staff admin", async ({ p
   await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible();
 });
 
+test("old addresses lead to the directory, and only HR sees what HR manages", async ({ browser, page }) => {
+  await signIn(page, "hana@roster.test");
+  await page.goto("/admin/staff");
+  await expect(page).toHaveURL(/\/directory/);
+  await expect(page.getByRole("columnheader", { name: "Role" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Invite person" })).toBeVisible();
+  await page.goto("/admin/staff/seed-ben");
+  await expect(page).toHaveURL(/\/directory\/seed-ben/);
+  await expect(page.getByRole("button", { name: "Edit", exact: true })).toBeVisible();
+
+  const context = await browser.newContext();
+  const mia = await context.newPage();
+  await signIn(mia, "mia@roster.test");
+  await mia.goto("/directory?role=hr_admin&status=all&open=invite");
+  await expect(mia.getByRole("heading", { level: 1, name: "Directory" })).toBeVisible();
+  await expect(mia.getByRole("columnheader", { name: "Role" })).toHaveCount(0);
+  await expect(mia.getByRole("button", { name: /Invite person|Import people/ })).toHaveCount(0);
+  await expect(mia.getByRole("dialog")).toHaveCount(0);
+  await mia.goto("/directory/seed-ben?open=edit");
+  await expect(mia.getByRole("heading", { level: 1, name: "Ben Carter" })).toBeVisible();
+  await expect(mia.getByRole("button", { name: /^(Edit|Deactivate)$/ })).toHaveCount(0);
+  await expect(mia.getByRole("dialog")).toHaveCount(0);
+  await context.close();
+});
+
+test("HR renames and deletes a department from its menu", async ({ page }) => {
+  await signIn(page, "hugo@roster.test");
+  await page.goto("/admin/departments");
+  await page.getByLabel("New department").fill("Field work");
+  await page.getByRole("button", { name: "Add department" }).click();
+  const list = page.getByRole("list", { name: "Departments" });
+  await list.getByRole("button", { name: "Actions for Field work" }).click();
+  await page.getByRole("menuitem", { name: "Rename" }).click();
+  const dialog = page.getByRole("dialog", { name: "Rename department" });
+  await dialog.getByLabel("Name").fill("Field service");
+  await dialog.getByRole("button", { name: "Save changes" }).click();
+  await expect(dialog).toBeHidden();
+  await expect(list.getByRole("button", { name: "Actions for Field service" })).toBeFocused();
+  await list.getByRole("button", { name: "Actions for Field service" }).click();
+  await page.getByRole("menuitem", { name: "Delete" }).click();
+  await page.getByRole("button", { name: "Delete department" }).click();
+  await expect(list).not.toContainText("Field service");
+});
+
+test("HR checks a file of people before anything is saved", async ({ page }) => {
+  await signIn(page, "hugo@roster.test");
+  await page.goto("/directory");
+  await page.getByRole("button", { name: "Import people" }).click();
+  const dialog = page.getByRole("dialog", { name: "Import people" });
+  const file = (rows: string) => dialog.getByLabel("CSV file").setInputFiles({ name: "people.csv", mimeType: "text/csv", buffer: Buffer.from(`email,full_name,job_title,role\n${rows}`) });
+  await file("import.one@roster.test,Import One,Tester,employee\nnot-an-email,Broken Row,,employee\n");
+  await expect(dialog.getByRole("status")).toContainText("1 new, 0 changed, 1 problem");
+  await expect(dialog.getByRole("button", { name: /^Add/ })).toBeDisabled();
+  await dialog.getByRole("button", { name: "Back" }).click();
+  await file("import.one@roster.test,Import One,Tester,employee\n");
+  await expect(dialog.getByText("1 person gets an email with a link to set a password.")).toBeVisible();
+  await dialog.getByLabel("Send invitations to new people").click();
+  await expect(dialog.getByText("Nobody gets an email.")).toBeVisible();
+  await dialog.getByRole("button", { name: "Add 1 person" }).click();
+  await expect(dialog).toBeHidden();
+  await page.getByLabel("Search directory").fill("Import One");
+  await expect(page.getByRole("row", { name: /Import One/ })).toContainText("Invited");
+});
+
 test("staff list and departments pass axe and fit at 390 px", async ({ page }) => {
   await signIn(page, "hugo@roster.test");
-  for (const path of ["/admin/staff", "/admin/departments"]) {
+  for (const path of ["/directory", "/directory/seed-ben", "/admin/departments"]) {
     await page.goto(path);
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     await settled(page);
@@ -52,7 +120,7 @@ test("staff list and departments pass axe and fit at 390 px", async ({ page }) =
     expect(results.violations.map((v) => ({ rule: v.id, targets: v.nodes.map((n) => n.target.join(" ")) }))).toEqual([]);
   }
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/admin/staff");
+  await page.goto("/directory");
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
 });
@@ -65,7 +133,7 @@ test("HR deactivates Omar while he is signed in elsewhere, and his next page loa
   const hrContext = await browser.newContext();
   const hr = await hrContext.newPage();
   await signIn(hr, "hana@roster.test");
-  await hr.goto("/admin/staff?q=Omar");
+  await hr.goto("/directory?q=Omar");
   await hr.getByRole("link", { name: /^Omar/ }).click();
   await hr.getByRole("button", { name: "Deactivate", exact: true }).click();
   await hr.getByLabel("Reason").fill("Left the company");

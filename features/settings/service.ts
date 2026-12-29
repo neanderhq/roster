@@ -1,4 +1,5 @@
 import "server-only";
+import { createHash } from "node:crypto";
 import { eq, sql } from "drizzle-orm";
 import { writeAudit } from "@/lib/audit";
 import { getClock } from "@/lib/clock";
@@ -6,9 +7,10 @@ import type { Viewer } from "@/lib/authz/viewer";
 import { changeDefault, defaultFor } from "@/lib/allowance";
 import { today } from "@/lib/dates/today";
 import { withTransaction, type Tx } from "@/lib/db/tx";
-import { companySettings } from "@/lib/db/schema";
+import { companyLogo, companySettings } from "@/lib/db/schema";
 import { DomainError, mapPgError } from "@/lib/errors";
 import { requireHr, validationError } from "@/lib/service-helpers";
+import { isLogo } from "./logo";
 import { updateSettingsSchema } from "./schema";
 
 export type SavedSettings = {
@@ -107,5 +109,29 @@ export async function updateSettings(actor: Viewer, rawInput: unknown): Promise<
       },
     });
     return { version: current.version + 1, allowance: changes ? { days: input.defaultAnnualAllowance, from, people } : null };
+  });
+}
+
+/** Saves the company logo over the one before it. Returns its version, which is part of its address. */
+export async function saveLogo(actor: Viewer, base64: string): Promise<{ version: string }> {
+  requireHr(actor);
+  const image = Buffer.from(base64, "base64");
+  if (!isLogo(image)) throw new DomainError("INVALID", "This picture cannot be used as a logo. Choose another one.");
+  const version = createHash("sha256").update(image).digest("hex").slice(0, 16);
+  return withTransaction(async (tx) => {
+    const [before] = await tx.select({ version: companyLogo.version }).from(companyLogo).limit(1);
+    if (before?.version === version) return { version };
+    const row = { image, version, updatedAt: getClock().now().toISOString() };
+    await tx.insert(companyLogo).values({ id: 1, ...row }).onConflictDoUpdate({ target: companyLogo.id, set: row });
+    await writeAudit(tx, { actorId: actor.userId, action: "settings.logo_saved", entityType: "company_settings", entityId: "1", before: before ? { logo: before.version } : undefined, after: { logo: version } });
+    return { version };
+  });
+}
+
+export async function removeLogo(actor: Viewer): Promise<void> {
+  requireHr(actor);
+  await withTransaction(async (tx) => {
+    const [before] = await tx.delete(companyLogo).returning({ version: companyLogo.version });
+    if (before) await writeAudit(tx, { actorId: actor.userId, action: "settings.logo_removed", entityType: "company_settings", entityId: "1", before: { logo: before.version } });
   });
 }
