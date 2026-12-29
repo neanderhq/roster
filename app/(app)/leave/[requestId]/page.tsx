@@ -11,6 +11,7 @@ import { loadLeaveDetail, type TimelineEvent } from "@/features/leave/queries";
 import { authorizePage } from "@/lib/authz/page";
 import { policies } from "@/lib/authz/policies";
 import { formatInstant, formatLongRange } from "@/lib/dates/format";
+import { DecisionActions } from "../../approvals/decision";
 import { RequestActions } from "./request-actions";
 
 export const metadata = { title: "Leave request" };
@@ -86,6 +87,7 @@ export default async function LeaveDetailPage({ params }: { params: Promise<{ re
                 canCancel={detail.status === "approved" && future}
               />
             ) : null}
+            {detail.canDecide ? <DecisionActions key={detail.version} request={detail} /> : null}
           </PanelBody>
         </Panel>
 

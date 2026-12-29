@@ -133,8 +133,11 @@ export async function createInvite(
   return { staffId: userId, invitationId, token, emailId };
 }
 
+const emailTaken = () => new DomainError("DUPLICATE", "Someone on the staff list already uses this email", { email: ["Someone on the staff list already uses this email"] });
+
 export async function inviteStaff(actor: Viewer, input: InviteInput): Promise<CreatedInvite> {
   const created = await withTransaction((tx) => createInvite(tx, actor, input)).catch((error: unknown) => {
+    if (mapPgError(error)?.code === "DUPLICATE") throw emailTaken();
     throw mapPgError(error) ?? error;
   });
   await drainAfterCommit([created.emailId]);
@@ -357,6 +360,7 @@ async function lockPerson(tx: Tx, userId: string) {
 /** Turns a trigger failure into a message that names the person involved. */
 function explainStaffError(error: unknown, subject: string): never {
   const mapped = mapPgError(error);
+  if (mapped?.code === "DUPLICATE") throw emailTaken();
   if (mapped?.code === "MANAGER_LOOP") {
     throw new DomainError("MANAGER_LOOP", `This would make ${subject} manage someone who manages ${subject}.`, {
       managerId: ["Choose someone who does not report to this person"],

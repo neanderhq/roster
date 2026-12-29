@@ -99,10 +99,11 @@ export function ImportClient() {
             <CardDescription>Check the preview before applying it.</CardDescription>
           </CardHeader>
           <CardContent className="flex flex-col px-0">
-            <Tabs defaultValue="create" className="gap-4">
+            {/* Open on what needs reading: the errors, or else the first tab with rows. */}
+            <Tabs key={preview.batchId} defaultValue={preview.counts.error > 0 ? "error" : (COUNT_LABELS.find((label) => preview.counts[label] > 0) ?? "create")} className="gap-4">
               <TabsList className="mx-6 max-w-[calc(100%-3rem)] justify-start overflow-x-auto max-md:h-12">
                 {COUNT_LABELS.map((label) => (
-                  <TabsTrigger key={label} value={label}>
+                  <TabsTrigger key={label} value={label} className="first-letter:uppercase">
                     {label} ({preview.counts[label]})
                   </TabsTrigger>
                 ))}

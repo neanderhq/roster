@@ -6,7 +6,7 @@ import type { Viewer } from "@/lib/authz/viewer";
 import { db } from "@/lib/db/client";
 import { leaveRequests, user } from "@/lib/db/schema";
 import type { IsoDate } from "@/lib/dates/iso";
-import { resolveApprover } from "./approver";
+import { decideContext, resolveApprover } from "./approver";
 import type { LeaveStatus } from "./core";
 
 export type LeaveTab = "all" | "pending" | "approved" | "past" | "closed";
@@ -98,6 +98,8 @@ export type LeaveDetail = {
   recordedBy: string | null;
   /** Who will decide it while pending: "Your manager" / "HR" from the employee's side. */
   approver: { kind: "manager" | "hr"; name: string | null } | null;
+  /** Whether the viewer may approve or reject it now. */
+  canDecide: boolean;
   events: TimelineEvent[];
 };
 
@@ -128,8 +130,10 @@ export async function loadLeaveDetail(viewer: Viewer, requestId: string): Promis
   `);
 
   let approver: LeaveDetail["approver"] = null;
+  let canDecide = false;
   if (row.request.status === "pending") {
     const resolved = await resolveApprover(db(), row.request.employeeId);
+    canDecide = policies.decide.check(viewer, decideContext(row.request.employeeId, resolved));
     if (resolved?.kind === "manager") {
       const [manager] = await db().select({ name: user.name }).from(user).where(eq(user.id, resolved.userId)).limit(1);
       approver = { kind: "manager", name: manager?.name ?? null };
@@ -151,6 +155,7 @@ export async function loadLeaveDetail(viewer: Viewer, requestId: string): Promis
     decisionNote: r.decisionNote,
     recordedBy: r.recordedBy,
     approver,
+    canDecide,
     events: (events.rows as Array<Record<string, unknown>>).map((event) => ({
       id: String(event.id),
       revision: Number(event.revision),

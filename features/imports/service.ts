@@ -5,7 +5,7 @@ import { writeAudit } from "@/lib/audit";
 import { getClock } from "@/lib/clock";
 import { withTransaction, type Tx } from "@/lib/db/tx";
 import { db } from "@/lib/db/client";
-import { companySettings, departments, importBatches, importRows, staff, user } from "@/lib/db/schema";
+import { companySettings, leaveEntitlements, departments, importBatches, importRows, staff, user } from "@/lib/db/schema";
 import { drainAfterCommit } from "@/lib/email/outbox";
 import { DomainError, mapPgError } from "@/lib/errors";
 import type { Viewer } from "@/lib/authz/viewer";
@@ -21,7 +21,7 @@ import {
   type ImportRow,
 } from "./schema";
 import { parseImportFile } from "./parse";
-import { importCounts, validateImportRows, type ValidatedImportRow } from "./validate";
+import { importCounts, keepMissing, validateImportRows, type ValidatedImportRow } from "./validate";
 
 export { importCounts };
 export type { ValidatedImportRow };
@@ -57,10 +57,26 @@ async function existingStaffRows(executor: { select: Tx["select"] } | { select: 
     .leftJoin(departments, eq(departments.id, staff.departmentId));
 }
 
+/** Allowances in a file belong to the current leave year. */
+const importYear = (timezone: string | undefined) => Number(today(timezone ?? "UTC").slice(0, 4));
+
 /** All staff, shaped for cross-row validation. Callers have already authorized the viewer. */
 export async function loadExistingStaffForImport(): Promise<ExistingStaff[]> {
-  const rows = await existingStaffRows(db());
-  return rows.map((row) => ({ ...row, role: row.role as ExistingStaff["role"] }));
+  const [rows, [settings]] = await Promise.all([
+    existingStaffRows(db()),
+    db().select({ timezone: companySettings.timezone, allowance: companySettings.defaultAnnualAllowance }).from(companySettings).limit(1),
+  ]);
+  const balances = await db()
+    .select({ staffId: leaveEntitlements.staffId, allowance: leaveEntitlements.annualAllowance, opening: leaveEntitlements.openingBalance })
+    .from(leaveEntitlements)
+    .where(eq(leaveEntitlements.year, importYear(settings?.timezone)));
+  const byStaff = new Map(balances.map((row) => [row.staffId, row]));
+  return rows.map((row) => ({
+    ...row,
+    role: row.role as ExistingStaff["role"],
+    annualAllowance: byStaff.get(row.id)?.allowance ?? settings?.allowance,
+    openingBalance: byStaff.get(row.id)?.opening ?? 0,
+  }));
 }
 
 // ---------------------------------------------------------------------------------------
@@ -91,9 +107,10 @@ export async function createPreview(actor: Viewer, file: ImportFileInput): Promi
   }
 
   const staffList = await loadExistingStaffForImport();
-  const rows = validateImportRows(parsed.rows, staffList);
+  const inputRows = keepMissing(parsed.rows, staffList);
+  const rows = validateImportRows(inputRows, staffList);
   const counts = importCounts(rows);
-  const rawByRow = new Map(parsed.rows.map((row) => [row.rowNumber, row.values]));
+  const rawByRow = new Map(inputRows.map((row) => [row.rowNumber, row.values]));
 
   const batchId = await withTransaction(async (tx) => {
     const now = getClock().now().toISOString();
@@ -320,7 +337,7 @@ async function applyEntitlements(
   idByEmail: Map<string, string>,
 ): Promise<void> {
   const [settings] = await tx.select({ timezone: companySettings.timezone }).from(companySettings).limit(1);
-  const year = Number(today(settings?.timezone ?? "UTC").slice(0, 4));
+  const year = importYear(settings?.timezone);
   const changes: Array<{ staffId: string; name: string; annualAllowance?: number; openingBalance?: number }> = [];
   for (const row of storedRows) {
     if (row.action === "error") continue;

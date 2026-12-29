@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { ExistingStaff } from "../../features/imports/schema";
-import { validateImportRows, type ImportRowInput } from "../../features/imports/validate";
+import { keepMissing, validateImportRows, type ImportRowInput } from "../../features/imports/validate";
 
 const row = (rowNumber: number, values: Record<string, string>): ImportRowInput => ({ rowNumber, values });
 
@@ -58,6 +58,41 @@ describe("validateImportRows", () => {
     ];
     const rows = validateImportRows([row(1, { email: "mia@roster.test", full_name: "Mia", manager_email: "ana@roster.test", role: "manager" })], existing);
     expect(rows[0]).toMatchObject({ action: "error", errors: [{ field: "manager_email" }] });
+  });
+
+  it("reads a role however it is typed and refuses one it does not know", () => {
+    const rows = validateImportRows(
+      [
+        row(1, { email: "a@roster.test", full_name: "A", role: "HR admin" }),
+        row(2, { email: "b@roster.test", full_name: "B", role: " Manager " }),
+        row(3, { email: "c@roster.test", full_name: "C", role: "" }),
+        row(4, { email: "d@roster.test", full_name: "D", role: "Manger" }),
+      ],
+      [hana],
+    );
+    expect(rows.slice(0, 3).map((item) => item.row?.role)).toEqual(["hr_admin", "manager", "employee"]);
+    expect(rows[3]).toMatchObject({ action: "error", errors: [{ field: "role" }] });
+  });
+
+  it("refuses an allowance that is not a number instead of saving 0", () => {
+    const rows = validateImportRows([row(1, { email: "a@roster.test", full_name: "A", annual_allowance: "twenty", opening_balance: "1.5" })], [hana]);
+    expect(rows[0]).toMatchObject({ action: "error", errors: [{ field: "annual_allowance" }, { field: "opening_balance" }] });
+  });
+
+  it("shows a changed allowance as an update", () => {
+    const existing = [hana, staff({ id: "u-ana", email: "ana@roster.test", name: "Ana", annualAllowance: 20, openingBalance: 0 })];
+    const rows = validateImportRows([row(1, { email: "ana@roster.test", full_name: "Ana", annual_allowance: "25", opening_balance: "0" })], existing);
+    expect(rows[0]).toMatchObject({ action: "update", diff: { annual_allowance: { from: 20, to: 25 } } });
+  });
+
+  it("changes nothing for columns that are not in the file", () => {
+    const left = staff({ id: "u-left", email: "left@roster.test", name: "Left", role: "manager", status: "deactivated" });
+    const existing = [hana, left, staff({ id: "u-mia", email: "mia@roster.test", name: "Mia", role: "manager", jobTitle: "Lead", departmentName: "Sales", managerId: "u-left" })];
+    const file = keepMissing([row(1, { email: "MIA@roster.test", full_name: "Mia" })], existing);
+    expect(validateImportRows(file, existing)[0]).toMatchObject({ action: "unchanged", row: { role: "manager", job_title: "Lead", department: "Sales", manager_email: "left@roster.test" } });
+    // An empty cell in a column that is there still clears the value.
+    const cleared = keepMissing([row(1, { email: "mia@roster.test", full_name: "Mia", job_title: "" })], existing);
+    expect(validateImportRows(cleared, existing)[0]).toMatchObject({ action: "update", diff: { job_title: { from: "Lead", to: null } } });
   });
 
   it("keeps at least one active HR admin", () => {

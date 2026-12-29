@@ -37,6 +37,22 @@ async function submitAs(browser: Browser, start: string, end: string): Promise<v
   await ben.context().close();
 }
 
+test("a manager can decide on the page the email links to", async ({ browser }) => {
+  const ben = await newPage(browser, "ben@roster.test");
+  await ben.goto("/leave/new");
+  await pickDate(ben, "Start date", "2027-10-25");
+  await pickDate(ben, "End date", "2027-10-25");
+  await ben.getByRole("button", { name: "Submit request" }).click();
+  await expect(ben).toHaveURL(/\/leave\/[0-9a-f-]{36}$/);
+  await expect(ben.getByRole("button", { name: /Approve/ })).toHaveCount(0);
+
+  const mia = await newPage(browser, "mia@roster.test");
+  await mia.goto(ben.url());
+  await mia.getByRole("button", { name: "Approve Ben Carter's leave" }).click();
+  await expect(mia.getByText("Approved Ben Carter's leave")).toBeVisible();
+  await expect(mia.getByRole("button", { name: /Approve/ })).toHaveCount(0);
+});
+
 // Ben's requests are decided by Mia only here; leave-employee.spec.ts uses Eli.
 test("a manager approves and rejects, and the employee sees the outcome", async ({ browser }) => {
   await submitAs(browser, "2027-11-15", "2027-11-16");
