@@ -11,6 +11,8 @@
   --button: #fff; --button-edge: #e5e5e5; --button-hover: #f5f5f5; --button-active: #f5f5f5;
   --muted: #f5f5f5; --muted-foreground: #737373;
   --accent: #f5f5f5; --accent-foreground: #171717;
+  /* The chosen segment on its muted track. */
+  --segment-active: #ffffff;
   --destructive: #dc2626; --destructive-foreground: #ffffff;
   --border: #e5e5e5; --input: #ebebeb; --field-focus: #c4c4c4; --ring: #a3a3a3;
   --sidebar: #fafafa; --sidebar-foreground: #171717; --sidebar-border: #e5e5e5; --sidebar-ring: #a3a3a3;
@@ -29,6 +31,7 @@
   --button: #2e2e2e; --button-edge: #454545; --button-hover: #3a3a3a; --button-active: #424242;
   --muted: #262626; --muted-foreground: #a3a3a3;
   --accent: #262626; --accent-foreground: #fafafa;
+  --segment-active: #4a4a4a;
   --destructive: #f87171; --destructive-foreground: #171717;
   --border: #303030; --input: #333333; --field-focus: #575757; --ring: #737373;
   --sidebar: #171717; --sidebar-foreground: #fafafa; --sidebar-border: #303030; --sidebar-ring: #737373;
