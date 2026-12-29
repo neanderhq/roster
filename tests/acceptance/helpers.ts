@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type APIRequestContext, type Browser, type Page } from "@playwright/test";
-import { pickDate } from "../support/fields";
+import { pickDate, settled } from "../support/fields";
 import { Pool } from "pg";
 
 export const PASSWORD = "Roster-Test-Password-1";
@@ -63,6 +63,7 @@ export async function pickDates(page: Page, start: string, end: string) {
 }
 
 export async function noAxeViolations(page: Page) {
+  await settled(page);
   const results = await new AxeBuilder({ page }).analyze();
   expect(results.violations.map((v) => ({ rule: v.id, targets: v.nodes.map((n) => n.target.join(" ")) }))).toEqual([]);
 }

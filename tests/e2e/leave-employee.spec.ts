@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { pickDate } from "../support/fields";
+import { pickDate, settled } from "../support/fields";
 
 // Journeys with several people sign in more than once, which is slow on a busy machine.
 test.describe.configure({ timeout: 90_000 });
@@ -53,6 +53,7 @@ test("Eli submits, edits and withdraws a request", async ({ page }) => {
   await expect(page.getByText(/Balance after this request/)).toBeVisible();
   await page.getByRole("button", { name: "Save changes" }).click();
   await expect(page).toHaveURL(/\/leave\/[0-9a-f-]{36}$/);
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("4 Nov");
 
   await page.getByRole("button", { name: "Withdraw" }).click();
   await page.getByRole("button", { name: "Withdraw request" }).click();
@@ -87,6 +88,7 @@ test("the request form and list pass axe and fit at 390 px", async ({ page }) =>
     await page.goto(path);
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+    await settled(page);
     const results = await new AxeBuilder({ page }).analyze();
     expect(results.violations.map((v) => ({ rule: v.id, targets: v.nodes.map((n) => n.target.join(" ")) }))).toEqual([]);
   }

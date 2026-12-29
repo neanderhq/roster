@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { pickDate } from "../support/fields";
+import { pickDate, settled } from "../support/fields";
 
 test.skip(process.env.E2E_AUTH !== "1", "needs the auth container with a seeded database");
 
@@ -49,6 +49,7 @@ for (const persona of PERSONAS) {
 
     test("axe finds no violations on the dashboard", async ({ page }) => {
       await signIn(page, persona.email);
+      await settled(page);
       const results = await new AxeBuilder({ page }).analyze();
       expect(results.violations.map((v) => ({ rule: v.id, targets: v.nodes.map((n) => n.target.join(" ")) }))).toEqual([]);
     });

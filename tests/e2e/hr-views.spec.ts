@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { choose, pickDate } from "../support/fields";
+import { choose, pickDate, settled } from "../support/fields";
 
 // Journeys with several people sign in more than once, which is slow on a busy machine.
 test.describe.configure({ timeout: 90_000 });
@@ -20,6 +20,7 @@ async function signIn(page: Page, email: string) {
 }
 
 const noAxeViolations = async (page: Page) => {
+  await settled(page);
   const results = await new AxeBuilder({ page }).analyze();
   expect(results.violations.map((v) => ({ rule: v.id, targets: v.nodes.map((n) => n.target.join(" ")) }))).toEqual([]);
 };
@@ -94,7 +95,7 @@ test("HR records past leave for Chen, then cancels it with a reason", async ({ p
   await expect(page.getByRole("row", { name: /leave\.recorded/ }).first()).toContainText("Hugo");
   await page.goto("/admin/audit?action=leave.cancelled");
   await page.getByRole("row", { name: /leave\.cancelled/ }).first().getByText(/fields?/).click();
-  await expect(page.getByRole("cell", { name: "Booked by mistake" }).first()).toBeVisible();
+  await expect(page.getByText(/changed to Booked by mistake/).first()).toBeVisible();
 });
 
 test("balances link to a person's requests", async ({ page }) => {
@@ -192,7 +193,7 @@ test("the calendar scopes each person's view", async ({ browser }) => {
 test("the HR dashboard shows what needs attention, and the email page is quiet", async ({ page }) => {
   await signIn(page, "hugo@roster.test");
   await expect(page.getByRole("heading", { name: "Needs attention" })).toBeVisible();
-  await expect(page.getByRole("link", { name: /Failed or dead emails: \d+/ })).toBeVisible();
+  await expect(page.getByRole("link", { name: /Failed or dead emails ?: \d+/ })).toBeVisible();
   await page.goto("/admin/email");
   await expect(page.getByRole("heading", { level: 1, name: "Email delivery" })).toBeVisible();
   await expect(page.getByLabel("Emails by status")).toContainText("Sent");

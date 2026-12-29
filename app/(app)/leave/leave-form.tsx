@@ -99,7 +99,12 @@ export function LeaveForm({
         const current = !result.ok ? (result.details?.current as typeof stale) : null;
         if (current) setStale(current);
       },
-      onSuccess: (data) => (drawer ? router.replace(`/leave/${data.id}`) : router.push(`/leave/${data.id}`)),
+      onSuccess: (data) => {
+        // Pages kept in memory still show the request as it was.
+        router.refresh();
+        if (drawer) router.replace(`/leave/${data.id}`);
+        else router.push(`/leave/${data.id}`);
+      },
     });
     if (!done) {
       if (!result.ok && result.code !== "STALE") setFormError(MESSAGES[result.code] ?? result.message);

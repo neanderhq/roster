@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { choose } from "../support/fields";
+import { choose, settled } from "../support/fields";
 
 test.skip(process.env.E2E_AUTH !== "1", "needs the auth container with a seeded database");
 
@@ -47,6 +47,7 @@ test("staff list and departments pass axe and fit at 390 px", async ({ page }) =
   for (const path of ["/admin/staff", "/admin/departments"]) {
     await page.goto(path);
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await settled(page);
     const results = await new AxeBuilder({ page }).analyze();
     expect(results.violations.map((v) => ({ rule: v.id, targets: v.nodes.map((n) => n.target.join(" ")) }))).toEqual([]);
   }

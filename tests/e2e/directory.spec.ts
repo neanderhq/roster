@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { choose } from "../support/fields";
+import { choose, settled } from "../support/fields";
 
 test.skip(process.env.E2E_AUTH !== "1", "needs the auth container with a seeded database");
 
@@ -50,7 +50,7 @@ test("search, filters, pagination and profiles", async ({ page }) => {
   await expect(page.getByRole("heading", { level: 1, name: "Ben Carter" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Mia Okafor" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Leave" })).toBeVisible();
-  await expect(page.getByText("Available", { exact: true })).toBeVisible();
+  await expect(page.getByRole("term").filter({ hasText: "available" })).toBeVisible();
 });
 
 test("empty search and deactivated visibility", async ({ browser, page }) => {
@@ -83,7 +83,7 @@ test("leave is visible only to the person, their manager and HR", async ({ brows
   await eli.goto("/directory/seed-ben");
   await expect(eli.getByRole("heading", { level: 1, name: "Ben Carter" })).toBeVisible();
   await expect(eli.getByRole("heading", { name: "Leave" })).toBeHidden();
-  await expect(eli.getByText("Available", { exact: true })).toBeHidden();
+  await expect(eli.getByRole("term").filter({ hasText: "available" })).toBeHidden();
   await eliContext.close();
 
   const managerContext = await browser.newContext();
@@ -91,14 +91,14 @@ test("leave is visible only to the person, their manager and HR", async ({ brows
   await signIn(manager, "mia@roster.test");
   await manager.goto("/directory/seed-ben");
   await expect(manager.getByRole("heading", { name: "Leave" })).toBeVisible();
-  await expect(manager.getByText("Available", { exact: true })).toBeVisible();
+  await expect(manager.getByRole("term").filter({ hasText: "available" })).toBeVisible();
   await managerContext.close();
 
   const benContext = await browser.newContext();
   const ben = await benContext.newPage();
   await signIn(ben, "ben@roster.test");
   await ben.goto("/directory/seed-ben");
-  await expect(ben.getByText("Available", { exact: true })).toBeVisible();
+  await expect(ben.getByRole("term").filter({ hasText: "available" })).toBeVisible();
   await benContext.close();
 });
 
@@ -106,6 +106,7 @@ test("directory passes axe and fits at 390 px", async ({ page }) => {
   await signIn(page, "hugo@roster.test");
   await page.goto("/directory?q=ROSTER.TEST");
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await settled(page);
   const results = await new AxeBuilder({ page }).analyze();
   expect(results.violations.map((v) => ({ rule: v.id, targets: v.nodes.map((n) => n.target.join(" ")) }))).toEqual([]);
 

@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Browser, type Page } from "@playwright/test";
-import { pickDate } from "../support/fields";
+import { pickDate, settled } from "../support/fields";
 
 // Journeys with several people sign in more than once, which is slow on a busy machine.
 test.describe.configure({ timeout: 90_000 });
@@ -142,6 +142,7 @@ test("approvals pass axe and fit at 390 px", async ({ browser }) => {
     await mia.goto(path);
     await expect(mia.getByRole("heading", { level: 1 })).toBeVisible();
     expect(await mia.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+    await settled(mia);
     const results = await new AxeBuilder({ page: mia }).analyze();
     expect(results.violations.map((v) => ({ rule: v.id, targets: v.nodes.map((n) => n.target.join(" ")) }))).toEqual([]);
   }

@@ -23,6 +23,15 @@ export async function pickDate(scope: Page | Locator, label: string, day: string
     await calendar.getByRole("button", { name: new RegExp(` ${date} ${MONTHS[month - 1]} ${year}$`) }).click({ timeout: 2000 });
     await expect(field).toHaveAttribute("data-date", day, { timeout: 2000 });
   }).toPass();
+  // While it closes, Escape would still reach it instead of the window behind.
+  await expect(calendar).toBeHidden();
+}
+
+/** Waits until nothing fades or slides any more, so colours are measured as people see them. */
+export async function settled(page: Page) {
+  await page.waitForFunction(() =>
+    document.getAnimations().every((animation) => animation.playState === "finished" || animation.effect?.getTiming().iterations === Infinity),
+  );
 }
 
 /** Picks one entry of the app's own list. */
