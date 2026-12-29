@@ -1,4 +1,5 @@
 import { parseIsoDate, type IsoDate } from "@/lib/dates/iso";
+import { isLeaveKind, type LeaveKind } from "@/lib/leave-kinds";
 
 // Shared by pages, routes and tests. No server-only imports.
 
@@ -7,6 +8,7 @@ export type RequestStatus = (typeof REQUEST_STATUSES)[number];
 
 export type RequestFilter = {
   statuses?: RequestStatus[];
+  kinds?: LeaveKind[];
   departmentId?: string;
   /** Only these people. An empty list means none of them could be read, so nobody. */
   personIds?: string[];
@@ -36,6 +38,8 @@ export function parseRequestFilter(get: (key: string) => string[]): RequestFilte
   // "status=a&status=b" (a form) and "status=a,b" (a pagination link) mean the same.
   const statuses = get("status").flatMap((value) => value.split(",")).filter((value): value is RequestStatus => (REQUEST_STATUSES as readonly string[]).includes(value));
   if (statuses.length > 0) filter.statuses = [...new Set(statuses)];
+  const kinds = get("kind").flatMap((value) => value.split(",")).filter(isLeaveKind);
+  if (kinds.length > 0) filter.kinds = [...new Set(kinds)];
   const dept = get("dept")[0];
   if (dept && UUID.test(dept)) filter.departmentId = dept;
   const people = parsePeople(get);
@@ -53,6 +57,7 @@ export function parseRequestFilter(get: (key: string) => string[]): RequestFilte
 export function filterToParams(filter: RequestFilter): URLSearchParams {
   const params = new URLSearchParams();
   for (const status of filter.statuses ?? []) params.append("status", status);
+  for (const kind of filter.kinds ?? []) params.append("kind", kind);
   if (filter.departmentId) params.set("dept", filter.departmentId);
   if (filter.personIds) params.set("person", filter.personIds.join(","));
   if (filter.from) params.set("from", filter.from);

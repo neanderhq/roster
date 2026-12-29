@@ -11,6 +11,9 @@ import { appLink } from "@/lib/email/links";
 import { drainAfterCommit, enqueueEmail } from "@/lib/email/outbox";
 import { DomainError, mapPgError } from "@/lib/errors";
 import { logger } from "@/lib/logger";
+import { lockHolidays } from "@/features/leave/approver";
+import { workingWeekdays } from "@/features/leave/core";
+import { onWorkingDaysChanged } from "@/features/leave/holiday-hook";
 import type { Viewer } from "@/lib/authz/viewer";
 import {
   deactivateSchema,
@@ -116,6 +119,7 @@ export async function createInvite(
     departmentId: input.departmentId ?? null,
     managerId: input.managerId ?? null,
     jobTitle: input.jobTitle || null,
+    ...(input.workingWeekdays ? { workingWeekdays: input.workingWeekdays } : {}),
   });
   const { token, invitationId } = await insertInvitation(tx, userId, actor?.userId ?? null);
   const emailId = sendEmail
@@ -335,6 +339,7 @@ export type EditableStaff = {
   departmentId: string | null;
   managerId: string | null;
   role: string;
+  workingWeekdays: string;
 };
 
 async function lockPerson(tx: Tx, userId: string) {
@@ -346,6 +351,7 @@ async function lockPerson(tx: Tx, userId: string) {
       jobTitle: staff.jobTitle,
       departmentId: staff.departmentId,
       managerId: staff.managerId,
+      workingWeekdays: staff.workingWeekdays,
       status: staff.status,
       version: staff.version,
     })
@@ -374,7 +380,7 @@ function explainStaffError(error: unknown, subject: string): never {
   throw mapped ?? error;
 }
 
-const EDITABLE_KEYS = ["name", "email", "jobTitle", "departmentId", "managerId", "role"] as const;
+const EDITABLE_KEYS = ["name", "email", "jobTitle", "departmentId", "managerId", "role", "workingWeekdays"] as const;
 
 export async function updateStaff(actor: Viewer, rawInput: unknown): Promise<{ version: number; emailChanged: boolean }> {
   requireHr(actor);
@@ -383,7 +389,12 @@ export async function updateStaff(actor: Viewer, rawInput: unknown): Promise<{ v
   const input = parsed.data;
 
   let emailId: string | null = null;
+  let recounted: string[] = [];
   const outcome = await withTransaction(async (tx) => {
+    emailId = null;
+    recounted = [];
+    // Requests take the holiday lock before they touch the person, so a recount must too.
+    if (input.workingWeekdays && input.workingWeekdays !== (await workingWeekdays(tx, input.userId))) await lockHolidays(tx, "exclusive");
     const current = await lockPerson(tx, input.userId);
     if (!current) throw new DomainError("NOT_FOUND", "Not found");
     if (current.version !== input.version) {
@@ -399,6 +410,7 @@ export async function updateStaff(actor: Viewer, rawInput: unknown): Promise<{ v
       departmentId: input.departmentId,
       managerId: input.managerId,
       role: input.role,
+      workingWeekdays: input.workingWeekdays ?? current.workingWeekdays,
     };
     const changed = EDITABLE_KEYS.filter((key) => before[key] !== after[key]);
     if (changed.length === 0) return { version: current.version, emailChanged: false };
@@ -415,6 +427,7 @@ export async function updateStaff(actor: Viewer, rawInput: unknown): Promise<{ v
           jobTitle: after.jobTitle,
           departmentId: after.departmentId,
           managerId: after.managerId,
+          workingWeekdays: after.workingWeekdays,
           version: sql`${staff.version} + 1`,
         })
         .where(and(eq(staff.userId, input.userId), eq(staff.version, input.version)))
@@ -446,13 +459,14 @@ export async function updateStaff(actor: Viewer, rawInput: unknown): Promise<{ v
         before: Object.fromEntries(changed.map((key) => [key, before[key]])),
         after: Object.fromEntries(changed.map((key) => [key, after[key]])),
       });
+      if (before.workingWeekdays !== after.workingWeekdays) recounted = await onWorkingDaysChanged(tx, input.userId, actor.userId);
       return { version: updated.version, emailChanged };
     } catch (error) {
       if (error instanceof DomainError) throw error;
       return explainStaffError(error, before.name);
     }
   });
-  await drainAfterCommit([emailId]);
+  await drainAfterCommit([emailId, ...recounted]);
   return outcome;
 }
 
@@ -463,6 +477,7 @@ function pick(row: EditableStaff): EditableStaff {
     jobTitle: row.jobTitle,
     departmentId: row.departmentId,
     managerId: row.managerId,
+    workingWeekdays: row.workingWeekdays,
     role: row.role,
   };
 }

@@ -1,7 +1,9 @@
 import { sql } from "drizzle-orm";
 import {
+  boolean,
   check,
   date,
+  doublePrecision,
   foreignKey,
   index,
   integer,
@@ -14,10 +16,24 @@ import {
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
+import { LEAVE_KINDS } from "../../leave-kinds";
 import { user } from "./auth";
 import { staff } from "./staff";
 
 export const leaveStatus = pgEnum("leave_status", ["pending", "approved", "rejected", "withdrawn", "cancelled"]);
+export const leaveKind = pgEnum("leave_kind", LEAVE_KINDS);
+
+/** Days are whole or half. Halves are exact in a double, and the driver returns it as a number. */
+const days = (name: string) => doublePrecision(name);
+/** What a request covers, copied into each history row. */
+const covers = () => ({
+  kind: leaveKind("kind").notNull().default("annual"),
+  startDate: date("start_date", { mode: "string" }).notNull(),
+  endDate: date("end_date", { mode: "string" }).notNull(),
+  startsAtNoon: boolean("starts_at_noon").notNull().default(false),
+  endsAtNoon: boolean("ends_at_noon").notNull().default(false),
+  workingDays: days("working_days"),
+});
 
 /**
  * One row per person and leave year. Every write that changes a balance locks this row
@@ -30,14 +46,15 @@ export const leaveEntitlements = pgTable(
       .notNull()
       .references(() => staff.userId, { onDelete: "restrict" }),
     year: integer("year").notNull(),
-    annualAllowance: integer("annual_allowance").notNull(),
-    openingBalance: integer("opening_balance").notNull().default(0),
+    annualAllowance: days("annual_allowance").notNull(),
+    openingBalance: days("opening_balance").notNull().default(0),
     version: integer("version").notNull().default(1),
   },
   (table) => [
     primaryKey({ columns: [table.staffId, table.year], name: "leave_entitlements_pkey" }),
     check("leave_entitlements_allowance_range", sql`${table.annualAllowance} BETWEEN 0 AND 366`),
     check("leave_entitlements_opening_range", sql`${table.openingBalance} BETWEEN -366 AND 366`),
+    check("leave_entitlements_half_days", sql`${table.annualAllowance} * 2 = floor(${table.annualAllowance} * 2) AND ${table.openingBalance} * 2 = floor(${table.openingBalance} * 2)`),
     check("leave_entitlements_year_range", sql`${table.year} BETWEEN 2000 AND 2100`),
   ],
 );
@@ -49,7 +66,7 @@ export const balanceAdjustments = pgTable(
     id: uuid("id").primaryKey().defaultRandom(),
     staffId: text("staff_id").notNull(),
     year: integer("year").notNull(),
-    deltaDays: integer("delta_days").notNull(),
+    deltaDays: days("delta_days").notNull(),
     reason: text("reason").notNull(),
     actorId: text("actor_id")
       .notNull()
@@ -63,6 +80,7 @@ export const balanceAdjustments = pgTable(
       name: "balance_adjustments_entitlement_fkey",
     }).onDelete("restrict"),
     check("balance_adjustments_delta_nonzero", sql`${table.deltaDays} <> 0`),
+    check("balance_adjustments_half_days", sql`${table.deltaDays} * 2 = floor(${table.deltaDays} * 2)`),
     check("balance_adjustments_reason_length", sql`char_length(${table.reason}) BETWEEN 3 AND 500`),
     index("balance_adjustments_staff_year_idx").on(table.staffId, table.year),
   ],
@@ -76,9 +94,7 @@ export const leaveRequests = pgTable(
       .notNull()
       .references(() => staff.userId, { onDelete: "restrict" }),
     leaveYear: integer("leave_year").notNull(),
-    startDate: date("start_date", { mode: "string" }).notNull(),
-    endDate: date("end_date", { mode: "string" }).notNull(),
-    workingDays: integer("working_days"),
+    ...covers(),
     note: text("note"),
     status: leaveStatus("status").notNull().default("pending"),
     revision: integer("revision").notNull().default(1),
@@ -98,6 +114,8 @@ export const leaveRequests = pgTable(
       sql`extract(year from ${table.startDate}) = ${table.leaveYear} AND extract(year from ${table.endDate}) = ${table.leaveYear}`,
     ),
     check("leave_requests_working_days_positive", sql`${table.workingDays} > 0`),
+    check("leave_requests_half_days", sql`${table.workingDays} * 2 = floor(${table.workingDays} * 2)`),
+    check("leave_requests_some_time", sql`NOT (${table.startDate} = ${table.endDate} AND ${table.startsAtNoon} AND ${table.endsAtNoon})`),
     check("leave_requests_no_self_decision", sql`${table.decidedBy} IS NULL OR ${table.decidedBy} <> ${table.employeeId}`),
     check("leave_requests_note_length", sql`char_length(${table.note}) <= 1000`),
     check("leave_requests_decision_note_length", sql`char_length(${table.decisionNote}) <= 500`),
@@ -119,9 +137,7 @@ export const leaveRequestEvents = pgTable(
     fromStatus: leaveStatus("from_status"),
     toStatus: leaveStatus("to_status").notNull(),
     actorId: text("actor_id").references(() => user.id, { onDelete: "restrict" }),
-    startDate: date("start_date", { mode: "string" }).notNull(),
-    endDate: date("end_date", { mode: "string" }).notNull(),
-    workingDays: integer("working_days"),
+    ...covers(),
     note: text("note"),
     createdAt: timestamp("created_at", { withTimezone: true, mode: "string" }).notNull().defaultNow(),
   },

@@ -39,19 +39,21 @@
 
 [data-timeline] td:has([data-leave]) { position: relative; }
 [data-timeline] [data-leave] {
-  position: absolute; z-index: 1; top: 8px; bottom: 8px; left: 3px; width: calc(var(--span) * (100% + 1px) - 7px);
+  position: absolute; z-index: 1; top: 8px; bottom: 8px; left: calc(var(--from, 0) * 100% + 3px); width: calc((var(--span) - var(--from, 0) - var(--to, 0)) * (100% + 1px) - 7px);
   display: block; container-type: inline-size; overflow: hidden; border: 1px solid var(--leave-edge); border-radius: 7px;
   background: var(--fill, var(--leave)) border-box; color: var(--leave-ink); font-size: 13px; line-height: 18px; font-weight: 500; text-decoration: none; cursor: default;
 }
 [data-timeline] a[data-leave] { cursor: pointer; }
 [data-timeline] a[data-leave]:hover::before { content: ""; position: absolute; inset: 0; background: var(--leave-ink); opacity: .1; }
 [data-timeline] [data-leave]:focus-visible { outline: 2px solid transparent; box-shadow: 0 0 0 3px color-mix(in srgb, var(--leave-ink) 45%, transparent); }
-[data-timeline] [data-before] { left: 0; width: calc(var(--span) * (100% + 1px) - 4px); border-left: 0; border-top-left-radius: 0; border-bottom-left-radius: 0; }
-[data-timeline] [data-after] { width: calc(var(--span) * (100% + 1px) - 4px); border-right: 0; border-top-right-radius: 0; border-bottom-right-radius: 0; }
+[data-timeline] [data-before] { left: 0; width: calc((var(--span) - var(--to, 0)) * (100% + 1px) - 4px); border-left: 0; border-top-left-radius: 0; border-bottom-left-radius: 0; }
+[data-timeline] [data-after] { width: calc((var(--span) - var(--from, 0)) * (100% + 1px) - 4px); border-right: 0; border-top-right-radius: 0; border-bottom-right-radius: 0; }
 [data-timeline] [data-before][data-after] { width: calc(var(--span) * (100% + 1px) - 1px); }
 [data-timeline] [data-leave] > span { display: flex; align-items: center; justify-content: center; gap: 5px; height: 100%; padding: 0 8px; white-space: nowrap; }
 [data-timeline] [data-leave] svg { flex: none; width: 16px; height: 16px; }
 [data-timeline] :is([data-words], [data-until]) { display: none; }
+/* Half a day has room for the picture only. */
+@container (max-width: 34px) { [data-timeline] [data-leave] > span { padding: 0; } }
 @container (min-width: 88px) { [data-timeline] [data-leave] > span { justify-content: flex-start; } [data-timeline] [data-words] { display: inline; } }
 @container (min-width: 184px) { [data-timeline] [data-until] { display: inline; } }
 

@@ -105,7 +105,7 @@ describe("approvals", () => {
 
   it("shows teammates who are away, by name and dates only", async () => {
     const away = await teamAbsences(id("ben"), "2027-03-01" as IsoDate, "2027-03-07" as IsoDate);
-    expect(away).toEqual([{ employeeId: id("ana"), name: "Ana Silva", startDate: "2027-03-01", endDate: "2027-03-05" }]);
+    expect(away).toEqual([{ employeeId: id("ana"), name: "Ana Silva", startDate: "2027-03-01", endDate: "2027-03-05", startsAtNoon: false, endsAtNoon: false }]);
     expect(await teamAbsences(id("omar"), "2027-03-01" as IsoDate, "2027-03-07" as IsoDate)).toEqual([]);
   });
 });

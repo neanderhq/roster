@@ -4,10 +4,11 @@ import { policies } from "@/lib/authz/policies";
 import { relationTo } from "@/lib/authz/relationship";
 import type { Viewer } from "@/lib/authz/viewer";
 import { db } from "@/lib/db/client";
-import { leaveRequests, user } from "@/lib/db/schema";
+import { leaveRequests, staff, user } from "@/lib/db/schema";
 import type { OwnLeave } from "@/components/app/leave-days";
 import { addDays, type IsoDate } from "@/lib/dates/iso";
 import { decideContext, resolveApprover } from "./approver";
+import type { LeaveKind } from "@/lib/leave-kinds";
 import type { LeaveStatus } from "./core";
 
 export type LeaveTab = "all" | "pending" | "approved" | "past" | "closed";
@@ -22,8 +23,11 @@ export const parseTab = (value: string | undefined): LeaveTab => (LEAVE_TABS.som
 
 export type LeaveListRow = {
   id: string;
+  kind: LeaveKind;
   startDate: IsoDate;
   endDate: IsoDate;
+  startsAtNoon: boolean;
+  endsAtNoon: boolean;
   workingDays: number;
   status: LeaveStatus;
   revision: number;
@@ -32,15 +36,18 @@ export type LeaveListRow = {
 
 const columns = {
   id: leaveRequests.id,
+  kind: leaveRequests.kind,
   startDate: leaveRequests.startDate,
   endDate: leaveRequests.endDate,
+  startsAtNoon: leaveRequests.startsAtNoon,
+  endsAtNoon: leaveRequests.endsAtNoon,
   workingDays: leaveRequests.workingDays,
   status: leaveRequests.status,
   revision: leaveRequests.revision,
   updatedAt: leaveRequests.updatedAt,
 };
 
-const toRow = (row: { id: string; startDate: string; endDate: string; workingDays: number | null; status: LeaveStatus; revision: number; updatedAt: string }): LeaveListRow => ({
+const toRow = (row: Omit<LeaveListRow, "startDate" | "endDate" | "workingDays"> & { startDate: string; endDate: string; workingDays: number | null }): LeaveListRow => ({
   ...row,
   startDate: row.startDate as IsoDate,
   endDate: row.endDate as IsoDate,
@@ -73,7 +80,7 @@ export async function leaveYears(employeeId: string, today: IsoDate): Promise<Ar
 /** The person's own open leave from today on, for the picture in the leave form. */
 export async function openLeave(employeeId: string, today: IsoDate): Promise<OwnLeave[]> {
   const rows = await db()
-    .select({ id: leaveRequests.id, start: leaveRequests.startDate, end: leaveRequests.endDate, status: leaveRequests.status })
+    .select({ id: leaveRequests.id, start: leaveRequests.startDate, end: leaveRequests.endDate, startsAtNoon: leaveRequests.startsAtNoon, endsAtNoon: leaveRequests.endsAtNoon, status: leaveRequests.status })
     .from(leaveRequests)
     .where(and(eq(leaveRequests.employeeId, employeeId), inArray(leaveRequests.status, ["pending", "approved"]), gte(leaveRequests.endDate, addDays(today, -1))))
     .orderBy(asc(leaveRequests.startDate));
@@ -87,8 +94,11 @@ export type TimelineEvent = {
   to: LeaveStatus;
   actorId: string | null;
   actorName: string | null;
+  kind: LeaveKind;
   startDate: IsoDate;
   endDate: IsoDate;
+  startsAtNoon: boolean;
+  endsAtNoon: boolean;
   workingDays: number | null;
   note: string | null;
   at: string;
@@ -98,8 +108,13 @@ export type LeaveDetail = {
   id: string;
   employeeId: string;
   employeeName: string;
+  /** The weekdays this person works. */
+  weekdays: string;
+  kind: LeaveKind;
   startDate: IsoDate;
   endDate: IsoDate;
+  startsAtNoon: boolean;
+  endsAtNoon: boolean;
   workingDays: number;
   status: LeaveStatus;
   revision: number;
@@ -121,8 +136,9 @@ export type LeaveDetail = {
 export async function loadLeaveDetail(viewer: Viewer, requestId: string): Promise<LeaveDetail | null> {
   if (!/^[0-9a-f-]{36}$/i.test(requestId)) return null;
   const [row] = await db()
-    .select({ request: leaveRequests, employeeName: user.name })
+    .select({ request: leaveRequests, employeeName: user.name, weekdays: staff.workingWeekdays })
     .from(leaveRequests)
+    .innerJoin(staff, eq(staff.userId, leaveRequests.employeeId))
     .innerJoin(user, eq(user.id, leaveRequests.employeeId))
     .where(eq(leaveRequests.id, requestId))
     .limit(1);
@@ -133,7 +149,7 @@ export async function loadLeaveDetail(viewer: Viewer, requestId: string): Promis
   const events = await db().execute(sql`
     SELECT e.id, e.revision, e.from_status, e.to_status, e.actor_id, u.name AS actor_name,
            to_char(e.start_date, 'YYYY-MM-DD') AS start_date, to_char(e.end_date, 'YYYY-MM-DD') AS end_date,
-           e.working_days, e.note, e.created_at
+           e.kind, e.starts_at_noon, e.ends_at_noon, e.working_days, e.note, e.created_at
     FROM leave_request_events e
     LEFT JOIN "user" u ON u.id = e.actor_id
     WHERE e.request_id = ${requestId}
@@ -156,6 +172,10 @@ export async function loadLeaveDetail(viewer: Viewer, requestId: string): Promis
     id: r.id,
     employeeId: r.employeeId,
     employeeName: row.employeeName,
+    weekdays: row.weekdays,
+    kind: r.kind,
+    startsAtNoon: r.startsAtNoon,
+    endsAtNoon: r.endsAtNoon,
     startDate: r.startDate as IsoDate,
     endDate: r.endDate as IsoDate,
     workingDays: r.workingDays ?? 0,
@@ -174,6 +194,9 @@ export async function loadLeaveDetail(viewer: Viewer, requestId: string): Promis
       to: event.to_status as LeaveStatus,
       actorId: (event.actor_id as string | null) ?? null,
       actorName: (event.actor_name as string | null) ?? null,
+      kind: event.kind as LeaveKind,
+      startsAtNoon: event.starts_at_noon === true,
+      endsAtNoon: event.ends_at_noon === true,
       startDate: String(event.start_date) as IsoDate,
       endDate: String(event.end_date) as IsoDate,
       workingDays: event.working_days === null ? null : Number(event.working_days),
@@ -185,7 +208,7 @@ export async function loadLeaveDetail(viewer: Viewer, requestId: string): Promis
 
 export type PendingLine = LeaveListRow & { approver: "Your manager" | "HR" | null };
 
-export type TeamAbsence = { employeeId: string; name: string; startDate: IsoDate; endDate: IsoDate };
+export type TeamAbsence = { employeeId: string; name: string; startDate: IsoDate; endDate: IsoDate; startsAtNoon: boolean; endsAtNoon: boolean };
 
 /**
  * Approved leave of the viewer's team between two dates (names and dates only, from
@@ -194,7 +217,7 @@ export type TeamAbsence = { employeeId: string; name: string; startDate: IsoDate
  */
 export async function teamAbsences(viewerId: string, from: IsoDate, to: IsoDate): Promise<TeamAbsence[]> {
   const result = await db().execute(sql`
-    SELECT a.employee_id, u.name, to_char(a.start_date, 'YYYY-MM-DD') AS start_date, to_char(a.end_date, 'YYYY-MM-DD') AS end_date
+    SELECT a.employee_id, u.name, to_char(a.start_date, 'YYYY-MM-DD') AS start_date, to_char(a.end_date, 'YYYY-MM-DD') AS end_date, a.starts_at_noon, a.ends_at_noon
     FROM v_team_absences a
     JOIN staff s ON s.user_id = a.employee_id
     JOIN "user" u ON u.id = a.employee_id
@@ -203,13 +226,15 @@ export async function teamAbsences(viewerId: string, from: IsoDate, to: IsoDate)
       AND s.status = 'active'
       AND a.start_date <= ${to} AND a.end_date >= ${from}
       AND (s.manager_id = ${viewerId} OR (me.manager_id IS NOT NULL AND s.manager_id = me.manager_id))
-    ORDER BY a.start_date, u.name
+    ORDER BY a.start_date, u.name, a.starts_at_noon
   `);
   return (result.rows as Array<Record<string, unknown>>).map((row) => ({
     employeeId: String(row.employee_id),
     name: String(row.name),
     startDate: String(row.start_date) as IsoDate,
     endDate: String(row.end_date) as IsoDate,
+    startsAtNoon: row.starts_at_noon === true,
+    endsAtNoon: row.ends_at_noon === true,
   }));
 }
 

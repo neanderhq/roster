@@ -37,7 +37,7 @@ export const EXPORT_FILES: readonly ExportFile[] = [
     sql: `SELECT s.user_id AS id, u.name, u.email, s.job_title AS title, s.department_id, d.name::text AS department,
             u.role, s.manager_id, m.email AS manager_email, s.status,
             s.invited_at::text AS invited_at, s.activated_at::text AS activated_at,
-            s.deactivated_at::text AS deactivated_at, s.deactivation_reason
+            s.deactivated_at::text AS deactivated_at, s.deactivation_reason, s.working_weekdays
           FROM staff s
           JOIN "user" u ON u.id = s.user_id
           LEFT JOIN departments d ON d.id = s.department_id
@@ -65,7 +65,7 @@ export const EXPORT_FILES: readonly ExportFile[] = [
   {
     name: "leave_requests.csv",
     table: "leave_requests",
-    sql: `SELECT id, employee_id, leave_year, start_date::text AS start_date, end_date::text AS end_date, working_days,
+    sql: `SELECT id, employee_id, leave_year, kind, start_date::text AS start_date, end_date::text AS end_date, starts_at_noon, ends_at_noon, working_days,
             status, revision, note, recorded_by, decided_by, decided_at::text AS decided_at, decision_note,
             created_at::text AS created_at, updated_at::text AS updated_at
           FROM leave_requests ORDER BY created_at, id`,
@@ -73,8 +73,8 @@ export const EXPORT_FILES: readonly ExportFile[] = [
   {
     name: "leave_request_events.csv",
     table: "leave_request_events",
-    sql: `SELECT id, request_id, revision, from_status, to_status, actor_id, start_date::text AS start_date,
-            end_date::text AS end_date, working_days, note, created_at::text AS created_at
+    sql: `SELECT id, request_id, revision, from_status, to_status, actor_id, kind, start_date::text AS start_date,
+            end_date::text AS end_date, starts_at_noon, ends_at_noon, working_days, note, created_at::text AS created_at
           FROM leave_request_events ORDER BY created_at, id`,
   },
   {

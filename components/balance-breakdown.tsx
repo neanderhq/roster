@@ -1,3 +1,5 @@
+import { halfDayNote } from "@/lib/dates/format";
+import { KIND_LABELS } from "@/lib/leave-kinds";
 import type { BalanceView, BreakdownLine } from "@/features/balances/queries";
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -10,6 +12,12 @@ export function formatRange(start: string, end: string) {
   if (start === end) return day(start);
   const sameMonth = start.slice(0, 7) === end.slice(0, 7);
   return sameMonth ? `${Number(start.slice(8, 10))}–${day(end)}` : `${day(start)} – ${day(end)}`;
+}
+
+/** The short range with its half days and year: "7–9 Jun, from midday" and "2027". */
+export function formatDates(leave: { startDate: string; endDate: string; startsAtNoon?: boolean; endsAtNoon?: boolean }, withYear = true) {
+  const note = halfDayNote(leave);
+  return `${formatRange(leave.startDate, leave.endDate)}${withYear ? ` ${leave.startDate.slice(0, 4)}` : ""}${note ? `, ${note}` : ""}`;
 }
 
 function line(row: BreakdownLine) {
@@ -66,6 +74,11 @@ export function BalanceBreakdown({ balance }: { balance: BalanceView }) {
         {pending.length ? <p className="text-sm text-muted-foreground">Pending {balance.pending}{sum(pending)}</p> : null}
       </Term>
       <Term label="Available" value={String(balance.available)} negative={balance.available < 0} />
+      {balance.otherKinds.map(({ kind, days }) => (
+        <Term key={kind} label={KIND_LABELS[kind]} value={String(days)}>
+          <p className="text-sm text-muted-foreground">Not taken from the allowance</p>
+        </Term>
+      ))}
     </dl>
   );
 }

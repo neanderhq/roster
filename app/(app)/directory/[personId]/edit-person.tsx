@@ -9,6 +9,8 @@ import { useActionResult } from "@/components/app/use-action-result";
 import { Button } from "@/components/ui/button";
 import { updateStaffAction } from "@/features/staff/actions";
 import type { StaffFormValues } from "@/features/staff/schema";
+import { formatWeekdays } from "@/lib/dates/format";
+import { FULL_WEEK } from "@/lib/dates/working-days";
 import { ROLE_OPTIONS, StaffForm, type Option } from "../person-form";
 
 type Current = StaffFormValues & { version: number };
@@ -57,6 +59,7 @@ function Editor({ userId, version, defaults, departments, managers, onSaved }: P
                   { label: "Role", value: ROLE_OPTIONS.find((role) => role.value === stale.role)?.label ?? stale.role },
                   { label: "Department", value: name(departments, stale.departmentId) },
                   { label: "Manager", value: name(managers, stale.managerId) },
+                  { label: "Working days", value: formatWeekdays(stale.workingWeekdays) },
                 ]}
                 onReload={() => {
                   setBase(stale);
@@ -81,6 +84,7 @@ function Editor({ userId, version, defaults, departments, managers, onSaved }: P
             departmentId: values.departmentId || null,
             managerId: values.managerId || null,
             role: values.role,
+            workingWeekdays: values.workingWeekdays,
           }));
           let fieldErrors: Record<string, string[]> | undefined;
           report(result, {
@@ -95,6 +99,7 @@ function Editor({ userId, version, defaults, departments, managers, onSaved }: P
                   jobTitle: current.jobTitle ?? "",
                   departmentId: current.departmentId ?? "",
                   managerId: current.managerId ?? "",
+                  workingWeekdays: current.workingWeekdays ?? FULL_WEEK,
                   role: (current.role ?? "employee") as StaffFormValues["role"],
                   version: Number(current.version),
                 });

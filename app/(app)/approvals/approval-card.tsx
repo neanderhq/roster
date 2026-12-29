@@ -2,16 +2,17 @@
 
 import Link from "next/link";
 import { InitialsAvatar } from "@/components/house/initials-avatar";
-import { formatRange } from "@/components/balance-breakdown";
+import { formatDates } from "@/components/balance-breakdown";
 import { Badge } from "@/components/ui/badge";
 import { useDecision } from "./decision";
+import { KIND_LABELS } from "@/lib/leave-kinds";
 import type { QueueRow } from "@/features/approvals/queries";
 
 const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? "" : "s"}`;
 
 export function ApprovalCard({ row }: { row: QueueRow }) {
   const { buttons, notice } = useDecision(row);
-  const dates = `${formatRange(row.startDate, row.endDate)} ${row.startDate.slice(0, 4)}`;
+  const dates = formatDates(row);
 
   return (
     <li className="border-t border-(--edge) first:border-t-0">
@@ -27,9 +28,9 @@ export function ApprovalCard({ row }: { row: QueueRow }) {
               <Link prefetch={false} href={`/leave/${row.id}`} className="font-medium underline-offset-4 hover:underline">
                 {dates}
               </Link>{" "}
-              · {plural(row.workingDays, "working day")}
+              · {plural(row.workingDays, "working day")} · {KIND_LABELS[row.kind]}
             </p>
-            <p className="text-sm text-muted-foreground">Balance after approval: {plural(row.availableAfter, "day")}</p>
+            <p className="text-sm text-muted-foreground">{row.availableAfter === null ? "Not taken from the allowance" : `Balance after approval: ${plural(row.availableAfter, "day")}`}</p>
             <p className="text-sm text-muted-foreground">
               {row.teammatesOff.length > 0 ? `Also off: ${row.teammatesOff.join(", ")}` : "Nobody else on the team is off on these dates"}
             </p>

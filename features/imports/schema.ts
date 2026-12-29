@@ -14,11 +14,11 @@ const roleText = z.preprocess(
   (value) => (blank(value) ? "employee" : String(value).trim().toLowerCase().replaceAll(/[\s-]+/g, "_")),
   z.enum(["employee", "manager", "hr_admin"], "Use employee, manager or hr_admin"),
 );
-/** A whole number. A blank cell reads as 0 here and is left alone when the import is applied. */
-const wholeNumber = (what: string, min: number) =>
+/** Whole or half days. A blank cell reads as 0 here and is left alone when the import is applied. */
+const dayCount = (what: string, min: number) =>
   z.preprocess(
     (value) => (blank(value) ? 0 : Number(value)),
-    z.number(`${what} must be a whole number`).int(`${what} must be a whole number`).min(min, `${what} must be ${min} or more`).max(366, `${what} must be 366 or less`),
+    z.number(`${what} must be a number`).multipleOf(0.5, `${what} must be whole or half days`).min(min, `${what} must be ${min} or more`).max(366, `${what} must be 366 or less`),
   );
 
 export const importRowSchema = z.object({
@@ -34,8 +34,8 @@ export const importRowSchema = z.object({
     .nullable()
     .optional(),
   role: roleText,
-  annual_allowance: wholeNumber("Annual allowance", 0),
-  opening_balance: wholeNumber("Opening balance", -366),
+  annual_allowance: dayCount("Annual allowance", 0),
+  opening_balance: dayCount("Opening balance", -366),
 });
 export type ImportRow = z.infer<typeof importRowSchema>;
 

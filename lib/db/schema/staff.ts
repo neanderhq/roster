@@ -20,6 +20,8 @@ export const staff = pgTable(
     activatedAt: timestamp("activated_at", { withTimezone: true }),
     deactivatedAt: timestamp("deactivated_at", { withTimezone: true }),
     deactivationReason: text("deactivation_reason"),
+    /** ISO weekdays this person works, in order. "12345" is Monday to Friday. */
+    workingWeekdays: text("working_weekdays").notNull().default("12345"),
     version: integer("version").notNull().default(1),
   },
   (table) => [
@@ -27,6 +29,7 @@ export const staff = pgTable(
       "restrict",
     ),
     check("staff_manager_not_self", sql`${table.managerId} <> ${table.userId}`),
+    check("staff_working_weekdays", sql`${table.workingWeekdays} <> '' AND ${table.workingWeekdays} ~ '^1?2?3?4?5?6?7?$'`),
     index("staff_manager_id_idx").on(table.managerId),
   ],
 );

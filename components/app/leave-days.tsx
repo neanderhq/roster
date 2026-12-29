@@ -4,23 +4,27 @@ import type { CSSProperties } from "react";
 import { TreePalm } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { barFill, leaveSegments, placeIn } from "@/features/calendar/segments";
-import { formatDay, formatLongRange } from "@/lib/dates/format";
+import { formatDay, formatLeave } from "@/lib/dates/format";
 import type { IsoDate } from "@/lib/dates/iso";
+import type { HalfDays } from "@/lib/dates/working-days";
 import "./leave-bars.css";
 
-export type OwnLeave = { id: string; start: IsoDate; end: IsoDate; status: "pending" | "approved" };
+export type OwnLeave = { id: string; start: IsoDate; end: IsoDate; startsAtNoon?: boolean; endsAtNoon?: boolean; status: "pending" | "approved" };
 
 /**
  * One person's leave day by day, under the sentence that says the same in words. Screen readers
  * get the sentence, and only the names of holidays and other leave from here.
  */
-export function LeaveDays({ start, end, holidays, waiting = false, others = [] }: { start: string; end: string; holidays: Readonly<Record<string, string>>; waiting?: boolean; others?: readonly OwnLeave[] }) {
-  const view = leaveSegments(start as IsoDate, end as IsoDate, holidays);
+export function LeaveDays({ start, end, holidays, weekdays, startsAtNoon, endsAtNoon, waiting = false, others = [] }: { start: string; end: string; holidays: Readonly<Record<string, string>>; /** The weekdays this person works. */ weekdays?: string; waiting?: boolean; others?: readonly OwnLeave[] } & HalfDays) {
+  const view = leaveSegments(start as IsoDate, end as IsoDate, holidays, { weekdays, startsAtNoon, endsAtNoon });
   if (!view) return null;
   const { unit, segments } = view;
   const first = segments.findIndex((segment) => segment.inside);
   const last = segments.findLastIndex((segment) => segment.inside);
   const icon = segments.findIndex((segment) => segment.inside && segment.days > 0);
+  // Days are wide enough to show a half; weeks and months are not.
+  const half = `calc(50% / ${last - first + 1} + 1px)`;
+  const halves = unit === "day" ? { ...(startsAtNoon ? { marginInlineStart: half } : {}), ...(endsAtNoon ? { marginInlineEnd: half } : {}) } : {};
   const at = (from: number, to = from) => ({ gridColumn: `${from + 1} / ${to + 2}` });
 
   return (
@@ -31,7 +35,7 @@ export function LeaveDays({ start, end, holidays, waiting = false, others = [] }
           <span data-bottom="">{segment.bottom}</span>
         </span>
       ))}
-      <span aria-hidden="true" data-bar="" style={{ ...at(first, last), "--fill": barFill(segments.slice(first, last + 1).map((segment) => segment.days > 0)) } as CSSProperties} />
+      <span aria-hidden="true" data-bar="" style={{ ...at(first, last), ...halves, "--fill": barFill(segments.slice(first, last + 1).map((segment) => segment.days > 0), [3, 3], unit === "day" ? [startsAtNoon ? 0.5 : 0, endsAtNoon ? 0.5 : 0] : [0, 0]) } as CSSProperties} />
       {segments.map((segment, index) => {
         if (!segment.inside) return segment.holiday ? <Holiday key={segment.start} day={segment.start} name={segment.holiday} style={at(index)} /> : null;
         const look = { style: at(index), "data-piece": segment.days > 0 ? "counts" : "free" };
@@ -45,7 +49,7 @@ export function LeaveDays({ start, end, holidays, waiting = false, others = [] }
       {others.map((other) => {
         const place = placeIn(segments, other);
         if (!place) return null;
-        const label = `Your other leave, ${formatLongRange(other.start, other.end)}${other.status === "pending" ? ", waiting for approval" : ""}`;
+        const label = `Your other leave, ${formatLeave({ ...other, startDate: other.start, endDate: other.end })}${other.status === "pending" ? ", waiting for approval" : ""}`;
         return (
           <Tooltip key={other.id}>
             <TooltipTrigger asChild>

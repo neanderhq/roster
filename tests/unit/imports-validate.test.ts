@@ -75,7 +75,7 @@ describe("validateImportRows", () => {
   });
 
   it("refuses an allowance that is not a number instead of saving 0", () => {
-    const rows = validateImportRows([row(1, { email: "a@roster.test", full_name: "A", annual_allowance: "twenty", opening_balance: "1.5" })], [hana]);
+    const rows = validateImportRows([row(1, { email: "a@roster.test", full_name: "A", annual_allowance: "twenty", opening_balance: "1.3" })], [hana]);
     expect(rows[0]).toMatchObject({ action: "error", errors: [{ field: "annual_allowance" }, { field: "opening_balance" }] });
   });
 

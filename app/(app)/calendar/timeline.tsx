@@ -9,8 +9,9 @@ import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import type { Absence, CalendarView } from "@/features/calendar/queries";
 import { barFill } from "@/features/calendar/segments";
-import { formatDay, formatLongRange } from "@/lib/dates/format";
+import { formatDay, formatLeave } from "@/lib/dates/format";
 import { isWeekend, weekday, type IsoDate } from "@/lib/dates/iso";
+import { isWorkday } from "@/lib/dates/working-days";
 import "@/components/app/leave-bars.css";
 
 /** Rows drawn at first. People who are away come first, so the answer is always among them. */
@@ -62,12 +63,13 @@ export function Timeline({ view, today, title }: { view: CalendarView; today: Is
                   </span>
                 </th>
                 {view.days.map((day, index) => {
-                  const absence = person.absences.find((item) => item.start <= day && item.end >= day);
-                  const starts = absence && (index === 0 || absence.start === day);
+                  // Two at most: a morning and an afternoon.
+                  const away = person.absences.filter((item) => item.start <= day && item.end >= day);
+                  const starting = away.filter((item) => index === 0 || item.start === day);
                   return (
                     <td key={day} {...mark(day, index)}>
-                      {starts ? <Bar name={person.name} absence={absence} counts={view.days.filter((item) => item >= day && item <= absence.end).map((item) => !isWeekend(item) && !holidays.has(item))} last={view.days.at(-1)!} first={day} /> : null}
-                      {absence && !starts ? <span className="sr-only">On leave</span> : null}
+                      {starting.map((absence) => <Bar key={`${absence.start}-${absence.startsAtNoon}`} name={person.name} absence={absence} counts={view.days.filter((item) => item >= day && item <= absence.end).map((item) => isWorkday(item, person.weekdays) && !holidays.has(item))} last={view.days.at(-1)!} first={day} />)}
+                      {away.length > 0 && starting.length === 0 ? <span className="sr-only">On leave</span> : null}
                     </td>
                   );
                 })}
@@ -89,15 +91,16 @@ export function Timeline({ view, today, title }: { view: CalendarView; today: Is
 /** One leave across its days. An end outside the days shown stays open. */
 function Bar({ name, absence, counts, first, last }: { name: string; absence: Absence; /** For each day shown, whether it is a working day. */ counts: boolean[]; first: IsoDate; last: IsoDate }) {
   const params = new URLSearchParams(useSearchParams().toString());
-  const dates = formatLongRange(absence.start, absence.end);
+  const dates = formatLeave({ ...absence, startDate: absence.start, endDate: absence.end });
   const days = `${absence.workingDays} working ${absence.workingDays === 1 ? "day" : "days"}`;
   const label = `${name}: on leave ${dates}, ${days}`;
   const [before, after] = [absence.start < first, absence.end > last];
+  const halves = [!before && absence.startsAtNoon ? 0.5 : 0, !after && absence.endsAtNoon ? 0.5 : 0] as const;
   const look = {
     "data-leave": "",
     "data-before": before || undefined,
     "data-after": after || undefined,
-    style: { "--span": counts.length, "--fill": barFill(counts, [before ? 0 : 3, after ? 0 : 3]) } as CSSProperties,
+    style: { "--span": counts.length, "--from": halves[0], "--to": halves[1], "--fill": barFill(counts, [before ? 0 : 3, after ? 0 : 3], halves) } as CSSProperties,
   };
   const inside = (
     <span aria-hidden="true">

@@ -149,14 +149,14 @@ export async function restoreExport(client: ClientBase, exp: CheckedExport): Pro
     );
     // One statement: the manager foreign key is checked at its end, so the order of rows does not matter.
     await client.query(
-      `INSERT INTO staff (user_id, job_title, department_id, manager_id, status, invited_at, activated_at, deactivated_at, deactivation_reason)
+      `INSERT INTO staff (user_id, job_title, department_id, manager_id, status, invited_at, activated_at, deactivated_at, deactivation_reason, working_weekdays)
        SELECT id, title, department_id::uuid, manager_id,
               (CASE WHEN status = 'deactivated' THEN 'deactivated' ELSE 'invited' END)::staff_status,
               CASE WHEN status = 'deactivated' THEN invited_at::timestamptz ELSE now() END,
               CASE WHEN status = 'deactivated' THEN activated_at::timestamptz END,
-              deactivated_at::timestamptz, deactivation_reason
+              deactivated_at::timestamptz, deactivation_reason, working_weekdays
        FROM json_to_recordset($1) AS x(id text, title text, department_id text, manager_id text, status text,
-         invited_at text, activated_at text, deactivated_at text, deactivation_reason text)`,
+         invited_at text, activated_at text, deactivated_at text, deactivation_reason text, working_weekdays text)`,
       [JSON.stringify(staff)],
     );
     await insertAll(client, "holidays", rowsFor(exp, "holidays.csv"));

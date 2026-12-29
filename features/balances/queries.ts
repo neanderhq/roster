@@ -8,6 +8,7 @@ import { db } from "@/lib/db/client";
 import { balanceAdjustments, leaveRequests, staff, user } from "@/lib/db/schema";
 import { compare, type IsoDate } from "@/lib/dates/iso";
 import { countWorkingDays } from "@/lib/dates/working-days";
+import { LEAVE_KINDS, usesAllowance, type LeaveKind } from "@/lib/leave-kinds";
 import { companyDefault } from "@/features/settings/queries";
 import { loadHolidaySet } from "@/features/holidays/queries";
 
@@ -40,6 +41,9 @@ export type BalanceView = {
   usedUpcoming: number;
   pending: number;
   available: number;
+  /** Approved days of each kind that does not use the allowance, when there are any. */
+  otherKinds: Array<{ kind: LeaveKind; days: number }>;
+  /** The requests that use the allowance. */
   breakdown: BreakdownLine[];
 };
 
@@ -56,7 +60,7 @@ export async function getBalance(viewer: Viewer, staffId: string, year: number, 
 
 /** The same figures without the viewer check, for callers that already authorized (HR pages). */
 export async function loadBalance(staffId: string, year: number, today: IsoDate): Promise<BalanceView | null> {
-  const [person] = await db().select({ id: staff.userId }).from(staff).where(eq(staff.userId, staffId)).limit(1);
+  const [person] = await db().select({ id: staff.userId, weekdays: staff.workingWeekdays }).from(staff).where(eq(staff.userId, staffId)).limit(1);
   if (!person) return null;
 
   const summary = (
@@ -86,6 +90,7 @@ export async function loadBalance(staffId: string, year: number, today: IsoDate)
     db()
       .select({
         id: leaveRequests.id,
+        kind: leaveRequests.kind,
         startDate: leaveRequests.startDate,
         endDate: leaveRequests.endDate,
         workingDays: leaveRequests.workingDays,
@@ -97,7 +102,7 @@ export async function loadBalance(staffId: string, year: number, today: IsoDate)
     loadHolidaySet(),
   ]);
 
-  const breakdown: BreakdownLine[] = requestRows.map((row) => {
+  const breakdown: BreakdownLine[] = requestRows.filter((row) => usesAllowance(row.kind)).map((row) => {
     const start = row.startDate as IsoDate;
     const end = row.endDate as IsoDate;
     return {
@@ -107,7 +112,7 @@ export async function loadBalance(staffId: string, year: number, today: IsoDate)
       workingDays: row.workingDays ?? 0,
       status: row.status as "approved" | "pending",
       taken: row.status === "approved" && compare(end, today) <= 0,
-      holidaysExcluded: countWorkingDays(start, end, holidays).excludedHolidays.length,
+      holidaysExcluded: countWorkingDays(start, end, holidays, person).excludedHolidays.length,
     };
   });
   const usedTaken = breakdown.filter((line) => line.status === "approved" && line.taken).reduce((sum, line) => sum + line.workingDays, 0);
@@ -127,6 +132,9 @@ export async function loadBalance(staffId: string, year: number, today: IsoDate)
     usedUpcoming,
     pending: breakdown.filter((line) => line.status === "pending").reduce((sum, line) => sum + line.workingDays, 0),
     available: summary ? Number(summary.available) : fallback,
+    otherKinds: LEAVE_KINDS.filter((kind) => !usesAllowance(kind))
+      .map((kind) => ({ kind, days: requestRows.filter((row) => row.kind === kind && row.status === "approved").reduce((sum, row) => sum + (row.workingDays ?? 0), 0) }))
+      .filter((item) => item.days > 0),
     breakdown,
   };
 }
@@ -173,12 +181,12 @@ export async function listBalances(
   const result = await db().execute(sql`
     SELECT staff.user_id AS staff_id, "user".name, "user".email, departments.name AS department,
            (s.staff_id IS NOT NULL) AS has_entitlement,
-           COALESCE(s.allowance, ${defaultAllowance})::int AS allowance,
-           COALESCE(s.opening, 0)::int AS opening,
-           COALESCE(s.adjustments, 0)::int AS adjustments,
-           COALESCE(s.used, 0)::int AS used,
-           COALESCE(s.pending, 0)::int AS pending,
-           COALESCE(s.available, ${defaultAllowance})::int AS available
+           COALESCE(s.allowance, ${defaultAllowance}) AS allowance,
+           COALESCE(s.opening, 0) AS opening,
+           COALESCE(s.adjustments, 0) AS adjustments,
+           COALESCE(s.used, 0) AS used,
+           COALESCE(s.pending, 0) AS pending,
+           COALESCE(s.available, ${defaultAllowance}) AS available
     FROM staff
     JOIN "user" ON "user".id = staff.user_id
     LEFT JOIN departments ON departments.id = staff.department_id

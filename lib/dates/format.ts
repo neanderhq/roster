@@ -18,6 +18,28 @@ export function formatLongRange(start: IsoDate, end: IsoDate): string {
   return `${first} – ${formatDay(end)}`;
 }
 
+/** What a half first or last day adds to a range: "morning", "afternoon", "from midday" and so on. Empty for whole days. */
+export function halfDayNote({ startDate, endDate, startsAtNoon, endsAtNoon }: { startDate: string; endDate: string; startsAtNoon?: boolean; endsAtNoon?: boolean }): string {
+  if (startDate === endDate) return startsAtNoon ? "afternoon" : endsAtNoon ? "morning" : "";
+  if (startsAtNoon && endsAtNoon) return "from midday to midday";
+  return startsAtNoon ? "from midday" : endsAtNoon ? "until midday" : "";
+}
+
+/** "Mon 7 Jun, afternoon": the long range with its half days. */
+export function formatLeave(leave: { startDate: IsoDate; endDate: IsoDate; startsAtNoon?: boolean; endsAtNoon?: boolean }): string {
+  const note = halfDayNote(leave);
+  return `${formatLongRange(leave.startDate, leave.endDate)}${note ? `, ${note}` : ""}`;
+}
+
+/** In the order of the ISO numbers 1 to 7. */
+export const WEEKDAY_NAMES = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"] as const;
+
+/** "Mon–Fri" for "12345", "Mon, Wed" for "13". */
+export function formatWeekdays(weekdays: string): string {
+  const names = [...weekdays].map((day) => WEEKDAY_NAMES[Number(day) - 1]!.slice(0, 3));
+  return names.length > 2 && "1234567".includes(weekdays) ? `${names[0]}–${names.at(-1)}` : names.join(", ");
+}
+
 /** The Monday to Sunday week that contains `date`. */
 export function weekOf(date: IsoDate): { start: IsoDate; end: IsoDate } {
   const offset = (weekday(date) + 6) % 7;

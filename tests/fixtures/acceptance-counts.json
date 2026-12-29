@@ -8,5 +8,5 @@
   "leave_requests": 600,
   "leave_request_events": 1205,
   "audit_log": 1205,
-  "email_outbox": 1115
+  "email_outbox": 1214
 }

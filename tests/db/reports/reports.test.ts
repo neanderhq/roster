@@ -47,7 +47,7 @@ async function csvOf(viewer: typeof hana, name: Parameters<typeof buildReport>[1
   return parseCsv(text);
 }
 
-const DAYS = 5;
+const DAYS = 7;
 const sumDays = (rows: string[][]) => rows.reduce((total, row) => total + Number(row[DAYS]), 0);
 
 describe("company requests and the CSV agree", () => {

@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { InitialsAvatar } from "@/components/house/initials-avatar";
-import { formatRange } from "@/components/balance-breakdown";
+import { formatDates } from "@/components/balance-breakdown";
+import { KIND_LABELS } from "@/lib/leave-kinds";
 import type { QueueRow } from "@/features/approvals/queries";
 import { useDecision } from "../approvals/decision";
 
@@ -18,7 +19,7 @@ export function WaitingRequest({ row }: { row: QueueRow }) {
             {row.employeeName}
           </Link>
           <p className="text-muted-foreground">
-            {formatRange(row.startDate, row.endDate)} {row.startDate.slice(0, 4)} · {row.workingDays} working {row.workingDays === 1 ? "day" : "days"}
+            {formatDates(row)} · {row.workingDays} working {row.workingDays === 1 ? "day" : "days"} · {KIND_LABELS[row.kind]}
           </p>
         </div>
         <div className="relative z-1 flex gap-2 max-sm:w-full max-sm:pl-11">{buttons}</div>

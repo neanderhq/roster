@@ -8,13 +8,14 @@ import { PageHeader } from "@/components/app/page-header";
 import { FilterYear } from "@/components/app/filters";
 import { Segments } from "@/components/app/segments";
 import { PanelEnter } from "@/components/house/motion";
-import { formatRange } from "@/components/balance-breakdown";
+import { formatDates } from "@/components/balance-breakdown";
 import { StatusBadge } from "@/components/status-badge";
 import { Button } from "@/components/ui/button";
 import { leavePageData } from "@/features/leave/page-data";
 import { LEAVE_TABS, leaveYears, listMyLeave, parseTab, type LeaveListRow } from "@/features/leave/queries";
 import { authorizePage } from "@/lib/authz/page";
 import { policies } from "@/lib/authz/policies";
+import { KIND_SHORT } from "@/lib/leave-kinds";
 import { formatInstant } from "@/lib/dates/format";
 import { leaveYearsFrom, pickYear, startYear } from "@/lib/years";
 import { param, withParams, type SearchParams } from "@/lib/url";
@@ -43,10 +44,11 @@ export default async function MyLeavePage({ searchParams }: { searchParams: Prom
       primary: true,
       cell: (row) => (
         <Link prefetch={false} href={`/leave/${row.id}`} className="font-medium underline-offset-4 hover:underline">
-          {formatRange(row.startDate, row.endDate)} {row.startDate.slice(0, 4)}
+          {formatDates(row)}
         </Link>
       ),
     },
+    { key: "kind", header: "Kind", cell: (row) => KIND_SHORT[row.kind] },
     { key: "days", numeric: true, header: "Days", cell: (row) => row.workingDays },
     { key: "status", header: "Status", cell: (row) => <StatusBadge status={row.status} /> },
     {
@@ -54,7 +56,7 @@ export default async function MyLeavePage({ searchParams }: { searchParams: Prom
       header: "Edit",
       cell: (row) =>
         row.status === "pending" || (row.status === "approved" && row.startDate > today) ? (
-          <Link prefetch={false} href={`/leave/${row.id}/edit`} aria-label={`Edit leave ${formatRange(row.startDate, row.endDate)} ${row.startDate.slice(0, 4)}`} className="font-medium underline-offset-4 hover:underline">
+          <Link prefetch={false} href={`/leave/${row.id}/edit`} aria-label={`Edit leave ${formatDates(row)}`} className="font-medium underline-offset-4 hover:underline">
             Edit
           </Link>
         ) : (

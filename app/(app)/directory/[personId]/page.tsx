@@ -7,6 +7,7 @@ import { InitialsAvatar } from "@/components/house/initials-avatar";
 import { Button } from "@/components/ui/button";
 import { PersonStatusBadge } from "@/components/app/person-status-badge";
 import { loadDirectoryProfile } from "@/features/directory/queries";
+import { formatWeekdays } from "@/lib/dates/format";
 import { authorizePage } from "@/lib/authz/page";
 import { policies } from "@/lib/authz/policies";
 import { loadBalance } from "@/features/balances/queries";
@@ -53,6 +54,7 @@ export default async function DirectoryPersonPage({ params }: { params: Promise<
                   departmentId: staff.member.departmentId ?? "",
                   managerId: staff.member.managerId ?? "",
                   role: staff.member.role as Role,
+                  workingWeekdays: staff.member.workingWeekdays,
                 }}
                 departments={staff.options.departments}
                 managers={staff.managers}
@@ -79,6 +81,7 @@ export default async function DirectoryPersonPage({ params }: { params: Promise<
                   )}
                 </Fact>
                 {staff ? <Fact label="Role">{ROLE_LABELS[staff.member.role as Role] ?? staff.member.role}</Fact> : null}
+                {staff ? <Fact label="Working days">{formatWeekdays(staff.member.workingWeekdays)}</Fact> : null}
               </Facts>
             </PanelBody>
           </Panel>

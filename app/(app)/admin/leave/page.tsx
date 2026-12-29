@@ -8,7 +8,7 @@ import { SummaryNumbers } from "@/components/house/summary-numbers";
 import { EmptyState } from "@/components/app/empty-state";
 import { PageHeader } from "@/components/app/page-header";
 import { Pagination } from "@/components/app/pagination";
-import { formatRange } from "@/components/balance-breakdown";
+import { formatDates } from "@/components/balance-breakdown";
 import { StatusBadge } from "@/components/status-badge";
 import { Button } from "@/components/ui/button";
 import { leavePageData } from "@/features/leave/page-data";
@@ -18,6 +18,7 @@ import { authorizePage } from "@/lib/authz/page";
 import { policies } from "@/lib/authz/policies";
 import { db } from "@/lib/db/client";
 import { departments } from "@/lib/db/schema";
+import { KIND_SHORT, kindChoices } from "@/lib/leave-kinds";
 import { formatInstant } from "@/lib/dates/format";
 import type { SearchParams } from "@/lib/url";
 import { CancelLeave } from "./cancel-leave";
@@ -45,6 +46,7 @@ export default async function CompanyLeavePage({ searchParams }: { searchParams:
   const csv = `/api/exports/requests${query.size ? `?${query}` : ""}`;
   // Pagination links carry several statuses as one comma-separated value.
   const pageParams: SearchParams = Object.fromEntries(query.entries());
+  if (filter.kinds) pageParams.kind = filter.kinds.join(",");
   if (filter.statuses) pageParams.status = filter.statuses.join(",");
 
   const columns: Column<CompanyRequestRow>[] = [
@@ -67,10 +69,11 @@ export default async function CompanyLeavePage({ searchParams }: { searchParams:
       header: "Dates",
       cell: (row) => (
         <Link prefetch={false} href={`/leave/${row.id}`} className="underline-offset-4 hover:underline">
-          {formatRange(row.startDate, row.endDate)} {row.startDate.slice(0, 4)}
+          {formatDates(row)}
         </Link>
       ),
     },
+    { key: "kind", header: "Kind", cell: (row) => KIND_SHORT[row.kind] },
     { key: "days", numeric: true, header: "Days", cell: (row) => row.workingDays },
     { key: "status", header: "Status", cell: (row) => <StatusBadge status={row.status} /> },
     { key: "decided", header: "Approver or decider", cell: (row) => <span className="inline-block min-w-28 whitespace-normal">{row.decidedBy || "—"}</span> },
@@ -80,7 +83,7 @@ export default async function CompanyLeavePage({ searchParams }: { searchParams:
       header: "Actions",
       cell: (row) =>
         row.status === "approved" ? (
-          <CancelLeave requestId={row.id} version={row.version} person={row.employeeName} dates={`${formatRange(row.startDate, row.endDate)} ${row.startDate.slice(0, 4)}`} />
+          <CancelLeave requestId={row.id} version={row.version} person={row.employeeName} dates={formatDates(row)} />
         ) : null,
     },
   ];
@@ -102,6 +105,7 @@ export default async function CompanyLeavePage({ searchParams }: { searchParams:
       <div className="flex flex-col gap-4">
         <div role="search" aria-label="Filter requests" className="flex flex-wrap items-center gap-2">
           <FilterMany param="status" label="Status" all="All statuses" many="statuses" options={statusChoices(REQUEST_STATUSES)} />
+          <FilterMany param="kind" label="Kind" all="All kinds" many="kinds" options={kindChoices} />
           <FilterSelect param="dept" label="Department" options={choices("All departments", departmentOptions)} />
           <FilterSelect param="person" label="Person" options={choices("Everyone", people)} />
           <FilterSelect
@@ -111,7 +115,7 @@ export default async function CompanyLeavePage({ searchParams }: { searchParams:
           />
           <FilterDate param="from" label="From" />
           <FilterDate param="to" label="To" />
-          <ClearFilters params={["dept", "person", "year", "from", "to", "status"]} />
+          <ClearFilters params={["dept", "person", "year", "from", "to", "status", "kind"]} />
         </div>
 
         <Results className="flex flex-col gap-4">

@@ -82,3 +82,21 @@ describe("property: matches a day-by-day count", () => {
     );
   });
 });
+
+describe("half days and working weekdays", () => {
+  const none = new Set<IsoDate>();
+  it.each([
+    ["a morning", "2027-03-01", "2027-03-01", { endsAtNoon: true }, 0.5],
+    ["an afternoon", "2027-03-01", "2027-03-01", { startsAtNoon: true }, 0.5],
+    ["a week from midday to midday", "2027-03-01", "2027-03-05", { startsAtNoon: true, endsAtNoon: true }, 4],
+    ["a half day on a day off", "2027-03-05", "2027-03-06", { endsAtNoon: true }, 1],
+    ["a part-time week, Monday to Wednesday", "2027-03-01", "2027-03-07", { weekdays: "123" }, 3],
+    ["a half day of a part-timer", "2027-03-03", "2027-03-05", { weekdays: "123", startsAtNoon: true }, 0.5],
+    ["a Saturday worker", "2027-03-05", "2027-03-07", { weekdays: "67" }, 2],
+  ])("counts %s", (_, start, end, options, expected) => {
+    expect(countWorkingDays(d(start), d(end), none, options).days).toBe(expected);
+  });
+  it("counts a holiday on a day off as a day off", () => {
+    expect(countWorkingDays(d("2027-03-04"), d("2027-03-04"), new Set([d("2027-03-04")]), { weekdays: "123" })).toEqual({ days: 0, excludedWeekends: 1, excludedHolidays: [] });
+  });
+});

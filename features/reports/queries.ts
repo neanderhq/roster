@@ -9,6 +9,7 @@ import { departments, leaveRequests, staff, user } from "@/lib/db/schema";
 import { companyDefault } from "@/features/settings/queries";
 import { DomainError } from "@/lib/errors";
 import type { IsoDate } from "@/lib/dates/iso";
+import type { LeaveKind } from "@/lib/leave-kinds";
 import { REQUEST_STATUSES, type RequestFilter, type RequestStatus } from "./filter";
 
 export type CompanyRequestRow = {
@@ -17,8 +18,11 @@ export type CompanyRequestRow = {
   employeeName: string;
   employeeEmail: string;
   department: string | null;
+  kind: LeaveKind;
   startDate: IsoDate;
   endDate: IsoDate;
+  startsAtNoon: boolean;
+  endsAtNoon: boolean;
   workingDays: number;
   status: RequestStatus;
   /** Who decided it, who it is waiting for, or "Recorded by …" for leave HR entered. */
@@ -44,6 +48,7 @@ const managerStaff = alias(staff, "manager_staff");
 function conditions(filter: RequestFilter): SQL[] {
   const where: SQL[] = [];
   if (filter.statuses?.length) where.push(inArray(leaveRequests.status, filter.statuses));
+  if (filter.kinds?.length) where.push(inArray(leaveRequests.kind, filter.kinds));
   if (filter.departmentId) where.push(eq(staff.departmentId, filter.departmentId));
   if (filter.personIds) where.push(inArray(leaveRequests.employeeId, filter.personIds));
   if (filter.to) where.push(lte(leaveRequests.startDate, filter.to));
@@ -66,6 +71,9 @@ async function selectRequests(base: SQL[], filter: RequestFilter, page?: number)
       employeeName: employee.name,
       employeeEmail: employee.email,
       department: departments.name,
+      kind: leaveRequests.kind,
+      startsAtNoon: leaveRequests.startsAtNoon,
+      endsAtNoon: leaveRequests.endsAtNoon,
       startDate: leaveRequests.startDate,
       endDate: leaveRequests.endDate,
       workingDays: leaveRequests.workingDays,
@@ -110,6 +118,9 @@ async function selectRequests(base: SQL[], filter: RequestFilter, page?: number)
       employeeName: row.employeeName,
       employeeEmail: row.employeeEmail,
       department: row.department,
+      kind: row.kind,
+      startsAtNoon: row.startsAtNoon,
+      endsAtNoon: row.endsAtNoon,
       startDate: row.startDate as IsoDate,
       endDate: row.endDate as IsoDate,
       workingDays: row.workingDays ?? 0,
@@ -181,12 +192,12 @@ export async function listBalanceReport(viewer: Viewer, year: number, today: Iso
     available: number;
   }>(sql`
     SELECT s.user_id AS staff_id, u.name, u.email, d.name AS department,
-           COALESCE(vb.allowance, ${fallback})::int AS allowance, COALESCE(vb.opening, 0)::int AS opening, COALESCE(vb.adjustments, 0)::int AS adjustments,
-           COALESCE(vb.used, 0)::int AS used, COALESCE(vb.pending, 0)::int AS pending, COALESCE(vb.available, ${fallback})::int AS available,
+           COALESCE(vb.allowance, ${fallback}) AS allowance, COALESCE(vb.opening, 0) AS opening, COALESCE(vb.adjustments, 0) AS adjustments,
+           COALESCE(vb.used, 0) AS used, COALESCE(vb.pending, 0) AS pending, COALESCE(vb.available, ${fallback}) AS available,
            COALESCE((
              SELECT sum(r.working_days) FROM leave_requests r
-             WHERE r.employee_id = s.user_id AND r.leave_year = ${year} AND r.status = 'approved' AND r.end_date <= ${today}::date
-           ), 0)::int AS taken
+             WHERE r.employee_id = s.user_id AND r.leave_year = ${year} AND r.status = 'approved' AND uses_allowance(r.kind) AND r.end_date <= ${today}::date
+           ), 0) AS taken
     FROM staff s
     JOIN "user" u ON u.id = s.user_id
     LEFT JOIN v_balance_summary vb ON vb.staff_id = s.user_id AND vb.year = ${year}

@@ -10,20 +10,22 @@ import { DomainError } from "@/lib/errors";
 export type Absence = {
   start: IsoDate;
   end: IsoDate;
+  startsAtNoon: boolean;
+  endsAtNoon: boolean;
   workingDays: number;
   /** Only for someone who may open the request itself. */
   requestId: string | null;
 };
 
 /**
- * What the calendar may show. There is no field for a note or a reason anywhere in this
- * type, and the absences come from `v_team_absences`, which has none either.
+ * What the calendar may show. There is no field for a note, a reason or the kind of leave anywhere
+ * in this type, and the absences come from `v_team_absences`, which has none either.
  */
 export type CalendarView = {
   days: IsoDate[];
   holidays: Array<{ date: IsoDate; name: string }>;
   /** People with leave in these days first, then everyone else, both by name. */
-  people: Array<{ id: string; name: string; department: string | null; absences: Absence[] }>;
+  people: Array<{ id: string; name: string; department: string | null; /** The weekdays they work. */ weekdays: string; absences: Absence[] }>;
   away: number;
 };
 
@@ -70,18 +72,17 @@ export async function timeline(viewer: Viewer, input: { days: IsoDate[]; departm
   const scope = sql.join(ids.map((id) => sql`${id}`), sql`, `);
   const [people, absences, holidayList] = await Promise.all([
     db()
-      .select({ id: user.id, name: user.name, department: departments.name, managerId: staff.managerId })
+      .select({ id: user.id, name: user.name, department: departments.name, managerId: staff.managerId, weekdays: staff.workingWeekdays })
       .from(user)
       .innerJoin(staff, eq(staff.userId, user.id))
       .leftJoin(departments, eq(departments.id, staff.departmentId))
       .where(inArray(user.id, ids))
       .orderBy(user.name, user.id),
     db().execute(sql`
-      SELECT a.employee_id, to_char(a.start_date, 'YYYY-MM-DD') AS start_date, to_char(a.end_date, 'YYYY-MM-DD') AS end_date, a.working_days, r.id AS request_id
+      SELECT a.employee_id, to_char(a.start_date, 'YYYY-MM-DD') AS start_date, to_char(a.end_date, 'YYYY-MM-DD') AS end_date, a.starts_at_noon, a.ends_at_noon, a.working_days, a.id AS request_id
       FROM v_team_absences a
-      JOIN leave_requests r ON r.employee_id = a.employee_id AND r.start_date = a.start_date AND r.end_date = a.end_date AND r.status = 'approved'
       WHERE a.employee_id IN (${scope}) AND a.start_date <= ${last}::date AND a.end_date >= ${first}::date
-      ORDER BY a.start_date
+      ORDER BY a.start_date, a.starts_at_noon
     `),
     holidayRows,
   ]);
@@ -96,6 +97,8 @@ export async function timeline(viewer: Viewer, input: { days: IsoDate[]; departm
     list.push({
       start: String(row.start_date) as IsoDate,
       end: String(row.end_date) as IsoDate,
+      startsAtNoon: row.starts_at_noon === true,
+      endsAtNoon: row.ends_at_noon === true,
       workingDays: Number(row.working_days),
       requestId: mayOpen(personId) ? String(row.request_id) : null,
     });
@@ -104,7 +107,7 @@ export async function timeline(viewer: Viewer, input: { days: IsoDate[]; departm
   const wanted = plain(input.q?.trim() ?? "");
   const rows = people
     .filter((person) => !wanted || plain(person.name).includes(wanted))
-    .map((person) => ({ id: person.id, name: person.name, department: person.department, absences: byPerson.get(person.id) ?? [] }));
+    .map((person) => ({ id: person.id, name: person.name, department: person.department, weekdays: person.weekdays, absences: byPerson.get(person.id) ?? [] }));
   const away = rows.filter((person) => person.absences.length > 0);
   return {
     days,

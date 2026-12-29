@@ -1,7 +1,7 @@
 import { StatusBadge } from "@/components/status-badge";
 import type { LeaveDetail } from "@/features/leave/queries";
 import type { IsoDate } from "@/lib/dates/iso";
-import { formatLongRange } from "@/lib/dates/format";
+import { formatLeave } from "@/lib/dates/format";
 import { RequestActivity, requestButtons, RequestSummary } from "./request-detail";
 import { RequestDrawer } from "./request-drawer";
 
@@ -15,7 +15,7 @@ export function RequestPeek({ detail, viewerId, today, timezone, closed }: { det
       title={detail.employeeId === viewerId ? "Your leave request" : `${detail.employeeName}'s leave request`}
       description={
         <span className="flex flex-wrap items-center gap-2">
-          {formatLongRange(detail.startDate, detail.endDate)} {detail.startDate.slice(0, 4)} <StatusBadge status={detail.status} />
+          {formatLeave(detail)} {detail.startDate.slice(0, 4)} <StatusBadge status={detail.status} />
         </span>
       }
     >

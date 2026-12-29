@@ -66,14 +66,14 @@ describe("one email per transition", () => {
     expect(sentKinds()).toContain("request_rejected>dana@roster.test");
   });
 
-  it("tells the approver about an edit, and nobody about a withdrawal", async () => {
+  it("tells the approver about an edit and about a withdrawal", async () => {
     const request = await submit(omar, "2027-07-05", "2027-07-06");
     sender.reset();
     const edited = await editLeave(omar, { requestId: request.id, version: request.version, startDate: "2027-07-05", endDate: "2027-07-07" });
     expect(sentKinds()).toEqual(["request_changed>oscar@roster.test"]);
     sender.reset();
     await withdrawLeave(omar, { requestId: request.id, version: edited.version });
-    expect(sentKinds()).toEqual([]);
+    expect(sentKinds()).toEqual(["request_withdrawn>oscar@roster.test"]);
   });
 
   it("tells the employee and their manager when HR cancels approved leave", async () => {
@@ -84,13 +84,13 @@ describe("one email per transition", () => {
     expect(sentKinds()).toEqual(["leave_cancelled_by_hr>ana@roster.test", "leave_cancelled_by_hr>mia@roster.test"]);
   });
 
-  it("sends nothing when the requester cancels their own leave", async () => {
+  it("tells the approver when the requester cancels their own leave, and not the requester", async () => {
     const request = await submit(ana, "2027-09-06", "2027-09-07");
     await approveLeave(mia, { requestId: request.id, version: request.version });
     sender.reset();
     const approved = (await sql("SELECT version FROM leave_requests WHERE id = $1", [request.id]))[0]!;
     await cancelLeave(ana, { requestId: request.id, version: approved.version });
-    expect(sentKinds()).toEqual([]);
+    expect(sentKinds()).toEqual(["leave_cancelled>mia@roster.test"]);
   });
 
   it("tells the employee and approver when a holiday withdraws a request", async () => {

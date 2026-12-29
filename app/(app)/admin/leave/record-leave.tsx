@@ -5,6 +5,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
+import { fitHalves, HalfDayFields, KindField, WHOLE_DAYS } from "@/components/app/leave-kind-fields";
 import { DateField } from "@/components/app/date-field";
 import { FormSheet, useAddressedDrawer } from "@/components/app/form-sheet";
 import { choices } from "@/components/app/choices";
@@ -14,6 +15,7 @@ import { SheetBody, SheetFooter } from "@/components/ui/sheet";
 import { Textarea } from "@/components/ui/textarea";
 import { useActionResult } from "@/components/app/use-action-result";
 import { recordLeaveAction } from "@/features/leave/actions";
+import type { LeaveKind } from "@/lib/leave-kinds";
 
 /** HR enters leave for someone, including dates in the past. It is approved at once. */
 export function RecordLeave({ people }: { people: Array<{ id: string; name: string }> }) {
@@ -21,6 +23,9 @@ export function RecordLeave({ people }: { people: Array<{ id: string; name: stri
   const [employeeId, setEmployeeId] = useState("");
   const [startDate, setStart] = useState("");
   const [endDate, setEnd] = useState("");
+  const [kind, setKind] = useState<LeaveKind>("annual");
+  const [chosen, setHalves] = useState(WHOLE_DAYS);
+  const halves = fitHalves(startDate, endDate, chosen);
   const [note, setNote] = useState("");
   const [errors, setErrors] = useState<Record<string, string[]>>({});
   const [busy, setBusy] = useState(false);
@@ -33,7 +38,7 @@ export function RecordLeave({ people }: { people: Array<{ id: string; name: stri
     setBusy(true);
     setErrors({});
     const person = people.find((candidate) => candidate.id === employeeId)?.name ?? "them";
-    const result = await reach(recordLeaveAction({ employeeId, startDate, endDate: endDate || startDate, note }));
+    const result = await reach(recordLeaveAction({ employeeId, kind, ...halves, startDate, endDate: endDate || startDate, note }));
     report(result, {
       success: `Recorded leave for ${person}`,
       onFieldErrors: setErrors,
@@ -43,6 +48,8 @@ export function RecordLeave({ people }: { people: Array<{ id: string; name: stri
         setStart("");
         setEnd("");
         setNote("");
+        setKind("annual");
+        setHalves(WHOLE_DAYS);
         router.refresh();
       },
     });
@@ -62,7 +69,8 @@ export function RecordLeave({ people }: { people: Array<{ id: string; name: stri
                 <SelectField id="record-person" options={choices("Choose a person", people)} value={employeeId} onChange={setEmployeeId} invalid={!!error("employeeId")} />
                 {error("employeeId") ? <p role="alert" className="text-sm text-destructive">{error("employeeId")}</p> : null}
               </div>
-              <div className="grid grid-cols-2 gap-3">
+              <KindField id="record-kind" value={kind} onChange={setKind} />
+              <div className="grid grid-cols-2 gap-4">
                 <div className="flex flex-col gap-1.5">
                   <Label htmlFor="record-start">Start date</Label>
                   <DateField
@@ -82,6 +90,7 @@ export function RecordLeave({ people }: { people: Array<{ id: string; name: stri
                   {error("endDate") ? <p role="alert" className="text-sm text-destructive">{error("endDate")}</p> : null}
                 </div>
               </div>
+              <HalfDayFields id="record-half" start={startDate} end={endDate} value={halves} onChange={setHalves} />
               <div className="flex flex-col gap-1.5">
                 <Label htmlFor="record-note">Note (optional)</Label>
                 <Textarea id="record-note" rows={3} maxLength={1000} value={note} onChange={(event) => setNote(event.target.value)} />

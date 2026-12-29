@@ -41,6 +41,7 @@ export async function loadStaffMember(userId: string) {
       version: staff.version,
       deactivatedAt: staff.deactivatedAt,
       deactivationReason: staff.deactivationReason,
+      workingWeekdays: staff.workingWeekdays,
     })
     .from(staff)
     .innerJoin(user, eq(user.id, staff.userId))

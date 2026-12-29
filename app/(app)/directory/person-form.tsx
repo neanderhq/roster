@@ -11,6 +11,8 @@ import { SelectField } from "@/components/app/select-field";
 import { SheetBody, SheetFooter } from "@/components/ui/sheet";
 import { PendingLabel } from "@/components/house/motion";
 import { staffFormSchema, type StaffFormValues } from "@/features/staff/schema";
+import { WeekdaysField } from "@/components/app/weekdays-field";
+import { FULL_WEEK } from "@/lib/dates/working-days";
 import type { FieldErrors } from "@/lib/errors";
 
 export type Option = { id: string; name: string };
@@ -28,6 +30,7 @@ export const EMPTY_STAFF_FORM: StaffFormValues = {
   departmentId: "",
   managerId: "",
   role: "employee",
+  workingWeekdays: FULL_WEEK,
 };
 
 /** One editor for inviting and editing. `onSubmit` returns field errors to show next to the inputs. */
@@ -115,6 +118,18 @@ export function StaffForm({
         <Label htmlFor="managerId">Manager</Label>
         {list("managerId", choices("None", managers))}
         {error("managerId")}
+      </div>
+      <div className="flex flex-col gap-2 sm:col-span-2">
+        <span className="text-sm leading-none font-medium">Working days</span>
+        <Controller
+          control={control}
+          name="workingWeekdays"
+          render={({ field: { value, onChange } }) => <WeekdaysField label="Working days" value={value} onChange={onChange} invalid={!!errors.workingWeekdays} describedBy={errors.workingWeekdays ? "workingWeekdays-error" : "working-days-help"} />}
+        />
+        {error("workingWeekdays")}
+        <p id="working-days-help" className="text-xs text-muted-foreground">
+          Leave is counted on these days only.{changesOnly ? " A change recounts requests that are waiting and leave that has not started." : ""}
+        </p>
       </div>
     </div>
   );

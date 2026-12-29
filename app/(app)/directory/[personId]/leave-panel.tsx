@@ -1,8 +1,9 @@
 import Link from "next/link";
 import { Panel, rowClass, rowLink } from "@/components/app/panel";
 import { SummaryNumbers } from "@/components/house/summary-numbers";
-import { formatRange } from "@/components/balance-breakdown";
+import { formatDates } from "@/components/balance-breakdown";
 import { StatusBadge } from "@/components/status-badge";
+import { KIND_LABELS } from "@/lib/leave-kinds";
 import type { BalanceView } from "@/features/balances/queries";
 import type { LeaveListRow } from "@/features/leave/queries";
 
@@ -24,10 +25,10 @@ export function LeavePanel({ balance, recent }: { balance: BalanceView | null; r
           {recent.map((row) => (
             <li key={row.id} className={rowClass}>
               <Link href={`/leave/${row.id}`} className={`${rowLink} flex-1`}>
-                {formatRange(row.startDate, row.endDate)} {row.startDate.slice(0, 4)}
+                {formatDates(row)}
               </Link>
               <span className="text-muted-foreground">
-                {row.workingDays} working {row.workingDays === 1 ? "day" : "days"}
+                {row.workingDays} working {row.workingDays === 1 ? "day" : "days"} · {KIND_LABELS[row.kind]}
               </span>
               <StatusBadge status={row.status} />
             </li>

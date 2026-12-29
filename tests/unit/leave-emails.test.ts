@@ -11,6 +11,8 @@ const KINDS = [
   "leave_cancelled_by_hr",
   "leave_recorded",
   "leave_auto_withdrawn",
+  "request_withdrawn",
+  "leave_cancelled",
 ] as const satisfies readonly EmailKind[];
 
 const payload = {
@@ -52,6 +54,12 @@ describe("leave emails", () => {
       for (const output of [html, text, subject]) expect(output).not.toContain("SECRET-NOTE");
     });
   }
+
+  it("says which half of a day it is about, and never which kind of leave", async () => {
+    const { text } = await renderEmail("request_submitted", { ...payload, endDate: payload.startDate, days: 0.5, startsAtNoon: true, kind: "sick" } as typeof payload);
+    expect(text).toContain("2027-03-01, afternoon (0.5 working days)");
+    expect(text.toLowerCase()).not.toContain("sick");
+  });
 
   it("rejection and HR cancellation point to Roster for the reason", async () => {
     for (const kind of ["request_rejected", "leave_cancelled_by_hr"] as const) {

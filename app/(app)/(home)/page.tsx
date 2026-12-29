@@ -1,15 +1,16 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { PageHeader } from "@/components/app/page-header";
-import { BalanceBreakdown, formatRange } from "@/components/balance-breakdown";
+import { BalanceBreakdown, formatDates } from "@/components/balance-breakdown";
 import { InitialsAvatar } from "@/components/house/initials-avatar";
 import { Button } from "@/components/ui/button";
 import { approvalQueue } from "@/features/approvals/queries";
 import { loadBalance } from "@/features/balances/queries";
 import { loadAttention } from "@/features/email-admin/queries";
 import { leavePageData } from "@/features/leave/page-data";
-import { loadLeaveDetail, loadLeaveSummary, teamAbsences, type TeamAbsence } from "@/features/leave/queries";
+import { loadLeaveDetail, loadLeaveSummary, teamAbsences, type LeaveListRow, type TeamAbsence } from "@/features/leave/queries";
 import { requireUser } from "@/lib/authz/viewer";
+import { KIND_LABELS } from "@/lib/leave-kinds";
 import { monthOf, weekOf } from "@/lib/dates/format";
 import { param, type SearchParams } from "@/lib/url";
 import { RequestPeek } from "../leave/[requestId]/request-peek";
@@ -132,7 +133,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   );
 }
 
-const absenceKey = (row: TeamAbsence) => `${row.employeeId}-${row.startDate}`;
+const absenceKey = (row: TeamAbsence) => `${row.employeeId}-${row.startDate}-${row.startsAtNoon}`;
 
 /** A heading with its content straight under it: no box and no line. */
 function Section({ id, title, more, children }: { id: string; title: string; more?: { href: string; label: string }; children: ReactNode }) {
@@ -147,14 +148,14 @@ function Section({ id, title, more, children }: { id: string; title: string; mor
   );
 }
 
-function OwnRow({ row, children }: { row: { id: string; startDate: string; endDate: string; workingDays: number }; children: ReactNode }) {
+function OwnRow({ row, children }: { row: Pick<LeaveListRow, "id" | "kind" | "startDate" | "endDate" | "startsAtNoon" | "endsAtNoon" | "workingDays">; children: ReactNode }) {
   return (
     <li className="relative -mx-2 flex flex-wrap items-baseline justify-between gap-x-4 rounded-lg px-2 py-2 text-sm transition-colors hover:bg-accent/60">
       <span>
         <Link href={`/?request=${row.id}`} scroll={false} prefetch={false} className="font-medium after:absolute after:inset-0">
-          {formatRange(row.startDate, row.endDate)} {row.startDate.slice(0, 4)}
+          {formatDates(row)}
         </Link>
-        <span className="text-muted-foreground"> · {count(row.workingDays, "working day")}</span>
+        <span className="text-muted-foreground"> · {count(row.workingDays, "working day")} · {KIND_LABELS[row.kind]}</span>
       </span>
       <span className="text-muted-foreground">{children}</span>
     </li>
@@ -171,7 +172,7 @@ function Away({ title, rows }: { title: string; rows: TeamAbsence[] }) {
           <li key={absenceKey(row)} className="relative -mx-2 flex items-center gap-3 rounded-lg px-2 py-1.5 text-sm transition-colors hover:bg-accent/60">
             <InitialsAvatar id={row.employeeId} name={row.name} size="small" />
             <Link href={`/directory/${row.employeeId}`} className="min-w-0 flex-1 truncate font-medium after:absolute after:inset-0">{row.name}</Link>
-            <span className="text-muted-foreground">{formatRange(row.startDate, row.endDate)}</span>
+            <span className="text-muted-foreground">{formatDates(row, false)}</span>
           </li>
         ))}
       </ul>

@@ -14,6 +14,8 @@ type LeaveEmailKind =
   | "request_changed"
   | "request_approved"
   | "request_rejected"
+  | "request_withdrawn"
+  | "leave_cancelled"
   | "leave_cancelled_by_hr"
   | "leave_recorded"
   | "leave_auto_withdrawn";
@@ -60,7 +62,10 @@ export async function approverRecipients(tx: Tx, employeeId: string): Promise<Pe
     .where(and(eq(user.role, "hr_admin"), eq(staff.status, "active"), ne(user.id, employeeId)));
 }
 
-/** Queues one email per recipient inside the caller's transaction. Returns the new outbox ids. */
+/**
+ * Queues one email per recipient inside the caller's transaction. Returns the new outbox ids.
+ * No email says what kind of leave it is: that is for the person, their manager and HR to read after signing in.
+ */
 async function send(
   tx: Tx,
   kind: LeaveEmailKind,
@@ -83,6 +88,8 @@ async function send(
         actorName: names.actorName,
         startDate: request.startDate,
         endDate: request.endDate,
+        startsAtNoon: request.startsAtNoon,
+        endsAtNoon: request.endsAtNoon,
         days: request.workingDays ?? 0,
         link: appLink(`/leave/${request.id}`),
       },
@@ -94,7 +101,7 @@ async function send(
 
 const transitionKey = (request: LeaveRow) => (recipientId: string) => `request:${request.id}:${request.revision}:${request.status}:${recipientId}`;
 
-export async function notifyApprovers(tx: Tx, kind: "request_submitted" | "request_changed", request: LeaveRow, employeeName: string) {
+export async function notifyApprovers(tx: Tx, kind: "request_submitted" | "request_changed" | "request_withdrawn" | "leave_cancelled", request: LeaveRow, employeeName: string) {
   return send(tx, kind, await approverRecipients(tx, request.employeeId), request, { employeeName }, transitionKey(request));
 }
 

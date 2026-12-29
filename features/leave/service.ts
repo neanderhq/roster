@@ -10,6 +10,7 @@ import { lockEntitlement, withTransaction } from "@/lib/db/tx";
 import { leaveRequests, staff } from "@/lib/db/schema";
 import type { IsoDate } from "@/lib/dates/iso";
 import { DomainError } from "@/lib/errors";
+import { usesAllowance } from "@/lib/leave-kinds";
 import { requireHr, validationError } from "@/lib/service-helpers";
 import { drainAfterCommit } from "@/lib/email/outbox";
 import { lockHolidays } from "./approver";
@@ -19,6 +20,7 @@ import {
   companyToday,
   findByKey,
   findRequest,
+  fromAllowance,
   insertEvent,
   insufficient,
   loadHolidaysIn,
@@ -45,20 +47,23 @@ export async function submitLeave(viewer: Viewer, rawInput: unknown): Promise<Le
     const result = await withTransaction(async (tx) => {
       outbox = [];
       const today = await companyToday(tx);
-      const range = parseRange(input.startDate, input.endDate, today);
+      const range = parseRange(input, today);
       await lockHolidays(tx, "shared");
       const locked = await lockEntitlement(tx, viewer.userId, range.year);
       const existing = await findByKey(tx, viewer.userId, input.idempotencyKey);
       if (existing) return summarize(existing, true);
       const priced = await priceRange(tx, viewer.userId, range, await loadHolidaysIn(tx));
-      if (priced.days > locked.available) throw insufficient(priced.days, locked.available);
+      if (usesAllowance(input.kind) && priced.days > locked.available) throw insufficient(priced.days, locked.available);
       const [row] = await tx
         .insert(leaveRequests)
         .values({
           employeeId: viewer.userId,
           leaveYear: range.year,
+          kind: input.kind,
           startDate: range.start,
           endDate: range.end,
+          startsAtNoon: range.startsAtNoon,
+          endsAtNoon: range.endsAtNoon,
           workingDays: priced.days,
           note: input.note,
           status: "pending",
@@ -99,7 +104,8 @@ export async function editLeave(viewer: Viewer, rawInput: unknown): Promise<Leav
       const first = await findRequest(tx, input.requestId);
       if (!first || first.employeeId !== viewer.userId) throw new DomainError("NOT_FOUND", "Not found");
       const today = await companyToday(tx);
-      const range = parseRange(input.startDate, input.endDate, today);
+      const kind = input.kind ?? first.kind;
+      const range = parseRange({ ...input, startsAtNoon: input.startsAtNoon ?? first.startsAtNoon, endsAtNoon: input.endsAtNoon ?? first.endsAtNoon }, today);
       await lockHolidays(tx, "shared");
       const years = [...new Set([first.leaveYear, range.year])].sort((a, b) => a - b);
       const lockedByYear = new Map<number, Awaited<ReturnType<typeof lockEntitlement>>>();
@@ -112,7 +118,7 @@ export async function editLeave(viewer: Viewer, rawInput: unknown): Promise<Leav
       }
       if (current.version !== input.version) {
         throw new DomainError("STALE", "This request changed while you were editing", undefined, {
-          current: { startDate: current.startDate, endDate: current.endDate, note: current.note, version: current.version, status: current.status },
+          current: { kind: current.kind, startDate: current.startDate, endDate: current.endDate, startsAtNoon: current.startsAtNoon, endsAtNoon: current.endsAtNoon, note: current.note, version: current.version, status: current.status },
         });
       }
       if (current.status === "approved" && current.startDate <= today) {
@@ -121,14 +127,17 @@ export async function editLeave(viewer: Viewer, rawInput: unknown): Promise<Leav
       const priced = await priceRange(tx, viewer.userId, range, await loadHolidaysIn(tx));
       const locked = lockedByYear.get(range.year)!;
       // The request's own days are in `used` or `pending` already; give them back before checking.
-      const available = locked.available + (current.leaveYear === range.year ? (current.workingDays ?? 0) : 0);
-      if (priced.days > available) throw insufficient(priced.days, available);
+      const available = locked.available + (current.leaveYear === range.year ? fromAllowance(current) : 0);
+      if (usesAllowance(kind) && priced.days > available) throw insufficient(priced.days, available);
 
       const [row] = await tx
         .update(leaveRequests)
         .set({
+          kind,
           startDate: range.start,
           endDate: range.end,
+          startsAtNoon: range.startsAtNoon,
+          endsAtNoon: range.endsAtNoon,
           leaveYear: range.year,
           workingDays: priced.days,
           note: input.note,
@@ -176,18 +185,21 @@ export async function recordLeaveForEmployee(viewer: Viewer, rawInput: unknown):
       const [person] = await tx.select({ status: staff.status }).from(staff).where(eq(staff.userId, input.employeeId)).limit(1);
       if (!person || person.status !== "active") throw new DomainError("NOT_FOUND", "Not found");
       const today = await companyToday(tx);
-      const range = parseRange(input.startDate, input.endDate, today, { skipPast: true });
+      const range = parseRange(input, today, { skipPast: true });
       await lockHolidays(tx, "shared");
       const locked = await lockEntitlement(tx, input.employeeId, range.year);
       const priced = await priceRange(tx, input.employeeId, range, await loadHolidaysIn(tx));
-      if (priced.days > locked.available) throw insufficient(priced.days, locked.available);
+      if (usesAllowance(input.kind) && priced.days > locked.available) throw insufficient(priced.days, locked.available);
       const [row] = await tx
         .insert(leaveRequests)
         .values({
           employeeId: input.employeeId,
           leaveYear: range.year,
+          kind: input.kind,
           startDate: range.start,
           endDate: range.end,
+          startsAtNoon: range.startsAtNoon,
+          endsAtNoon: range.endsAtNoon,
           workingDays: priced.days,
           note: input.note,
           status: "approved",
@@ -213,7 +225,7 @@ export async function recordLeaveForEmployee(viewer: Viewer, rawInput: unknown):
 }
 
 export type LeavePreview =
-  | { ok: true; days: number; excludedWeekends: number; excludedHolidays: IsoDate[]; availableBefore: number; availableAfter: number; approver: string }
+  | { ok: true; days: number; excludedWeekends: number; excludedHolidays: IsoDate[]; availableBefore: number; /** The same as before for a kind that does not use the allowance. */ availableAfter: number; approver: string }
   | { ok: false; code: string; message: string; days?: number; availableAfter?: number };
 
 /** What a request would cost, or the first thing wrong with it. Reads only; takes no locks. */
@@ -223,14 +235,14 @@ export async function previewLeave(viewer: Viewer, rawInput: unknown): Promise<L
   const input = parsed.data;
   try {
     const today = await companyToday(db());
-    const range = parseRange(input.startDate, input.endDate, today);
+    const range = parseRange(input, today);
     const priced = await priceRange(db(), viewer.userId, range, await loadHolidaysIn(db()));
 
     let addBack = 0;
     if (input.requestId) {
       const current = await findRequest(db(), input.requestId);
       if (!current || current.employeeId !== viewer.userId) throw new DomainError("NOT_FOUND", "Not found");
-      if (current.leaveYear === range.year && (current.status === "pending" || current.status === "approved")) addBack = current.workingDays ?? 0;
+      if (current.leaveYear === range.year && (current.status === "pending" || current.status === "approved")) addBack = fromAllowance(current);
     }
     const overlapping = await db()
       .select({ id: leaveRequests.id })
@@ -239,7 +251,7 @@ export async function previewLeave(viewer: Viewer, rawInput: unknown): Promise<L
         and(
           eq(leaveRequests.employeeId, viewer.userId),
           inArray(leaveRequests.status, ["pending", "approved"]),
-          sql`${leaveRequests.startDate} <= ${range.end} AND ${leaveRequests.endDate} >= ${range.start}`,
+          sql`leave_span(${leaveRequests.startDate}, ${leaveRequests.endDate}, ${leaveRequests.startsAtNoon}, ${leaveRequests.endsAtNoon}) && leave_span(${range.start}::date, ${range.end}::date, ${range.startsAtNoon}::boolean, ${range.endsAtNoon}::boolean)`,
           input.requestId ? ne(leaveRequests.id, input.requestId) : undefined,
         ),
       )
@@ -247,8 +259,8 @@ export async function previewLeave(viewer: Viewer, rawInput: unknown): Promise<L
     if (overlapping.length > 0) throw new DomainError("OVERLAP", "You already have leave on these dates");
 
     const availableBefore = (await peekAvailable(viewer.userId, range.year)) + addBack;
-    const availableAfter = availableBefore - priced.days;
-    if (availableAfter < 0) return { ok: false, code: "INSUFFICIENT_BALANCE", message: insufficient(priced.days, availableBefore).message, days: priced.days, availableAfter };
+    const availableAfter = availableBefore - (usesAllowance(input.kind) ? priced.days : 0);
+    if (usesAllowance(input.kind) && availableAfter < 0) return { ok: false, code: "INSUFFICIENT_BALANCE", message: insufficient(priced.days, availableBefore).message, days: priced.days, availableAfter };
     const approver = priced.approver.kind === "manager" ? "your manager" : "HR";
     return { ok: true, days: priced.days, excludedWeekends: priced.excludedWeekends, excludedHolidays: priced.excludedHolidays, availableBefore, availableAfter, approver };
   } catch (error) {
