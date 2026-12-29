@@ -1,8 +1,9 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { Controller, useForm } from "react-hook-form";
+import { Controller, useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { TriangleAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -17,6 +18,18 @@ import { FULL_WEEK } from "@/lib/dates/working-days";
 import type { FieldErrors } from "@/lib/errors";
 
 export type Option = { id: string; name: string };
+
+/** Said wherever someone is left without a manager. It never stops saving: the top of the chart has none. */
+export const NO_MANAGER = "Without a manager, HR approves their leave";
+
+export function NoManager({ id }: { id?: string }) {
+  return (
+    <p id={id} className="flex items-start gap-1.5 text-sm text-status-pending-fg">
+      <TriangleAlert aria-hidden="true" className="mt-0.5 size-4 flex-none" />
+      {NO_MANAGER}
+    </p>
+  );
+}
 
 export const ROLE_OPTIONS = [
   { value: "employee", label: "Employee" },
@@ -65,6 +78,8 @@ export function StaffForm({
     formState: { errors, isSubmitting, isDirty },
   } = useForm<StaffFormValues>({ resolver: zodResolver(staffFormSchema), defaultValues: defaults });
 
+  const noManager = !useWatch({ control, name: "managerId" });
+
   const submit = handleSubmit(async (values) => {
     const fieldErrors = await onSubmit(values);
     if (!fieldErrors) return;
@@ -85,7 +100,7 @@ export function StaffForm({
     <Controller
       control={control}
       name={field}
-      render={({ field: { value, onChange } }) => <SelectField id={field} options={options} value={value ?? ""} onChange={onChange} invalid={!!errors[field]} describedBy={errors[field] ? `${field}-error` : undefined} />}
+      render={({ field: { value, onChange } }) => <SelectField id={field} options={options} value={value ?? ""} onChange={onChange} invalid={!!errors[field]} describedBy={errors[field] ? `${field}-error` : field === "managerId" && noManager ? "no-manager" : undefined} />}
     />
   );
 
@@ -119,7 +134,7 @@ export function StaffForm({
       <div className="flex flex-col gap-2">
         <Label htmlFor="managerId">Manager</Label>
         {list("managerId", choices("None", managers))}
-        {error("managerId")}
+        {error("managerId") ?? (noManager ? <NoManager id="no-manager" /> : null)}
       </div>
       <div className="flex flex-col gap-2 sm:col-span-2">
         <Label htmlFor="startDate">Start date (optional)</Label>

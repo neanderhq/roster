@@ -11,7 +11,7 @@ export default async function NewLeavePage() {
   return (
     <>
       <PageHeader title="Request leave" description="Choose your dates. Days off and company holidays are not counted." />
-      <LeaveForm {...await leaveFormData(viewer.userId)} />
+      <LeaveForm {...await leaveFormData(viewer)} />
     </>
   );
 }

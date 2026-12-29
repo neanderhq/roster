@@ -110,6 +110,7 @@ test("HR checks a file of people before anything is saved", async ({ page }) => 
   await expect(dialog.getByRole("button", { name: /^Add/ })).toBeDisabled();
   await dialog.getByRole("button", { name: "Back" }).click();
   await file("import.one@roster.test,Import One,Tester,employee\n");
+  await expect(dialog.getByRole("list", { name: "1 person without a manager" })).toContainText("Import One");
   await expect(dialog.getByText("1 person gets an email with a link to set a password.")).toBeVisible();
   await dialog.getByLabel("Send invitations to new people").click();
   await expect(dialog.getByText("Nobody gets an email.")).toBeVisible();
@@ -141,6 +142,11 @@ test("HR invites a July joiner, cancels the invitation and removes the person", 
   const drawer = page.getByRole("dialog", { name: "Invite person" });
   await drawer.getByLabel("Name").fill("July Joiner");
   await drawer.getByLabel("Email").fill("july.joiner@roster.test");
+  // A missing manager is visible, but does not stop saving.
+  await expect(drawer.getByText("Without a manager, HR approves their leave")).toBeVisible();
+  await choose(drawer, "Manager", "Mia Okafor");
+  await expect(drawer.getByText("Without a manager, HR approves their leave")).toBeHidden();
+  await choose(drawer, "Manager", "None");
   await pickDate(page, "Start date", "2027-07-05");
   await drawer.getByRole("button", { name: /^Send invitation|^Invite/ }).click();
   await expect(drawer).toBeHidden();

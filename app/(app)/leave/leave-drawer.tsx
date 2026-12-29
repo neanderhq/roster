@@ -39,7 +39,7 @@ function Drawer(props: Props | { path: string; title: string; closed: string }) 
       </FormSheet>
     );
   }
-  const { title, description, firstDay, holidays, weekdays, ownLeave, request } = props;
+  const { title, description, firstDay, holidays, weekdays, ownLeave, chooseManager, request } = props;
   return (
     <FormSheet small open={open} onClose={() => setOpen(false)} onClosed={back} title={title} description={description}>
       {(close, done) => (
@@ -48,6 +48,7 @@ function Drawer(props: Props | { path: string; title: string; closed: string }) 
           holidays={holidays}
           weekdays={weekdays}
           ownLeave={ownLeave}
+          chooseManager={chooseManager}
           request={request}
           drawer={{
             close,

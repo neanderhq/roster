@@ -10,7 +10,7 @@ export async function editLeaveData(requestId: string) {
   const viewer = await authorizePage(policies.submitOwnLeave);
   const detail = await loadLeaveDetail(viewer, requestId);
   if (!detail || detail.employeeId !== viewer.userId) notFound();
-  const data = await leaveFormData(viewer.userId);
+  const data = await leaveFormData(viewer);
   const { today } = data;
   const approved = detail.status === "approved";
   // Pending leave, or approved leave that has not started.

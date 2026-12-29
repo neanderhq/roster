@@ -2,6 +2,7 @@ import "server-only";
 import { loadHolidayNames } from "@/features/holidays/queries";
 import { loadSettings } from "@/features/settings/queries";
 import { today as todayIn } from "@/lib/dates/today";
+import type { Viewer } from "@/lib/authz/viewer";
 import type { IsoDate } from "@/lib/dates/iso";
 import { db } from "@/lib/db/client";
 import { loadEmployment } from "./core";
@@ -16,8 +17,8 @@ export async function leavePageData(): Promise<{ timezone: string; today: IsoDat
 }
 
 /** What the leave form needs for the person filling it in. */
-export async function leaveFormData(userId: string) {
+export async function leaveFormData({ userId, role }: Viewer) {
   const { today, holidays } = await leavePageData();
   const [{ weekdays, startDate }, ownLeave] = await Promise.all([loadEmployment(db(), userId), openLeave(userId, today)]);
-  return { today, firstDay: startDate && startDate > today ? startDate : today, holidays, weekdays, ownLeave };
+  return { today, firstDay: startDate && startDate > today ? startDate : today, holidays, weekdays, ownLeave, chooseManager: role === "hr_admin" ? `/directory/${userId}?open=edit` : undefined };
 }

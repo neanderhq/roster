@@ -28,6 +28,11 @@ the same as an open one.
   removed for good when no leave, balance change or direct report hangs on them. The activity log
   keeps a `staff.removed` row.
 
+- **Nobody approves their own leave**, HR admins included. Their manager in the org chart does; HR only
+  when there is no active manager. Someone without a manager is pointed out when inviting, editing,
+  importing and deactivating, and saving stays possible. When nobody can approve, the message says that
+  an HR admin has to choose a manager, with a link when the reader is one.
+
 ## Consequences
 
 - Migration 0016 adds an empty column. Allowances and balances do not change.

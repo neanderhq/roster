@@ -2,6 +2,7 @@
 
 import { reach } from "@/lib/reach";
 import { useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { PendingLabel } from "@/components/house/motion";
 import { StaleSaveNotice } from "@/components/app/stale-save-notice";
@@ -23,7 +24,7 @@ import type { IsoDate } from "@/lib/dates/iso";
 
 const isIso = (value: string) => /^\d{4}-\d{2}-\d{2}$/.test(value);
 
-type Outcome = { state: "ok"; data: Extract<LeavePreview, { ok: true }> } | { state: "error"; message: string };
+type Outcome = { state: "ok"; data: Extract<LeavePreview, { ok: true }> } | { state: "error"; message: string; code?: string };
 type Preview = { state: "idle" } | { state: "loading" } | Outcome;
 
 const MESSAGES: Record<string, string> = { NO_WORKING_DAYS: "No working days in this range" };
@@ -50,6 +51,7 @@ export function LeaveForm({
   holidays,
   weekdays,
   ownLeave,
+  chooseManager,
   request,
   drawer,
 }: {
@@ -60,6 +62,8 @@ export function LeaveForm({
   /** The weekdays this person works. */
   weekdays: string;
   ownLeave: OwnLeave[];
+  /** Where an HR admin chooses their own manager. Left out for everyone else, who has to ask HR. */
+  chooseManager?: string;
   /** Present when editing: the request as it was when the form was loaded. */
   request?: EditedRequest;
   /** Present in the drawer: the fields scroll, the buttons stay, Cancel asks before losing anything, and `done` closes after an edit. */
@@ -99,7 +103,7 @@ export function LeaveForm({
       const result = await reach(previewLeaveAction({ kind, startDate: start, endDate: end, startsAtNoon, endsAtNoon, requestId: request?.id }));
       if (cancelled) return;
       if (!result.ok) setOutcome({ key: forKey, state: "error", message: result.message });
-      else if (!result.data.ok) setOutcome({ key: forKey, state: "error", message: MESSAGES[result.data.code] ?? result.data.message });
+      else if (!result.data.ok) setOutcome({ key: forKey, state: "error", code: result.data.code, message: MESSAGES[result.data.code] ?? result.data.message });
       else setOutcome({ key: forKey, state: "ok", data: result.data });
     }, 300);
     return () => {
@@ -179,7 +183,14 @@ export function LeaveForm({
             <p className="font-medium">{describe(start as IsoDate, end as IsoDate, holidaySet, halves, weekdays)}</p>
             {preview.state === "loading" ? <p className="text-muted-foreground">Checking your balance…</p> : null}
             {preview.state === "ok" ? <p className="text-muted-foreground">{usesAllowance(kind) ? `Balance after this request: ${plural(preview.data.availableAfter, "day")}` : "Your allowance stays as it is"}</p> : null}
-            {preview.state === "error" ? <p className="font-medium text-destructive">{preview.message}</p> : null}
+            {preview.state === "error" && preview.code === "NO_APPROVER" && chooseManager ? (
+              <p className="font-medium text-destructive">
+                Nobody can approve your leave yet.{" "}
+                <Link href={chooseManager} className="underline underline-offset-4">Choose a manager for yourself</Link>
+              </p>
+            ) : preview.state === "error" ? (
+              <p className="font-medium text-destructive">{preview.message}</p>
+            ) : null}
             <div className="mt-3">
               <LeaveDays start={start} end={end} {...halves} weekdays={weekdays} holidays={holidays} others={ownLeave.filter((leave) => leave.id !== request?.id)} />
             </div>

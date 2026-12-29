@@ -102,7 +102,7 @@ export async function priceRange(executor: Executor, employeeId: string, range: 
     throw new DomainError("NO_WORKING_DAYS", "These dates have no working days (days off and company holidays do not count)", { startDate: ["Include a working day"] });
   }
   const approver = await resolveApprover(executor, employeeId);
-  if (!approver) throw new DomainError("NO_APPROVER", "Nobody can approve this leave yet. It needs a manager, or a second HR admin");
+  if (!approver) throw new DomainError("NO_APPROVER", "Nobody can approve your leave yet. An HR admin needs to choose a manager for you");
   return { ...count, approver };
 }
 

@@ -18,7 +18,7 @@ import { deactivateStaffAction, reactivateStaffAction } from "@/features/staff/a
 import { formatDates } from "@/components/balance-breakdown";
 import type { OpenLeaveRow } from "@/features/leave/leaver";
 import { KIND_LABELS } from "@/lib/leave-kinds";
-import type { Option } from "../person-form";
+import { NoManager, type Option } from "../person-form";
 
 export function AccessPanel({
   userId,
@@ -90,7 +90,7 @@ export function AccessPanel({
                 <DialogTitle>Deactivate {name}?</DialogTitle>
                 <DialogDescription>
                   {name} is signed out everywhere and cannot sign in again until reactivated.
-                  {reports.length > 0 ? ` Choose who ${name}'s direct reports move to.` : ""}
+                  {reports.length > 0 ? ` ${reports.length === 1 ? "1 person reports" : `${reports.length} people report`} to ${name}. Choose their new manager.` : ""}
                 </DialogDescription>
               </DialogHeader>
               <div className="flex flex-col gap-4">
@@ -98,7 +98,8 @@ export function AccessPanel({
                 {reports.map((r) => (
                   <div key={r.id} className="flex flex-col gap-2">
                     <Label htmlFor={`manager-${r.id}`}>New manager for {r.name}</Label>
-                    <SelectField id={`manager-${r.id}`} options={choices("No manager (HR approves)", managers)} value={replacements[r.id] ?? ""} onChange={(value) => setReplacements({ ...replacements, [r.id]: value })} />
+                    <SelectField id={`manager-${r.id}`} options={choices("No manager", managers)} describedBy={replacements[r.id] ? undefined : `no-manager-${r.id}`} value={replacements[r.id] ?? ""} onChange={(value) => setReplacements({ ...replacements, [r.id]: value })} />
+                    {replacements[r.id] ? null : <NoManager id={`no-manager-${r.id}`} />}
                   </div>
                 ))}
                 <div className="flex flex-col gap-2">

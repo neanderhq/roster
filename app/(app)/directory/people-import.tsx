@@ -11,6 +11,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { applyImportAction, cancelImportAction, uploadImportAction } from "@/features/imports/actions";
 import type { ImportPreview, ValidatedImportRow } from "@/features/imports/service";
+import { NO_MANAGER } from "./person-form";
 import { reach } from "@/lib/reach";
 
 const people = (count: number) => `${count} ${count === 1 ? "person" : "people"}`;
@@ -133,6 +134,8 @@ function saveLabel({ create, update }: ImportPreview["counts"]): string {
 function Preview({ preview, invite, onInvite, busy }: { preview: ImportPreview; invite: boolean; onInvite: (invite: boolean) => void; busy: boolean }) {
   const { counts, rows, batchId } = preview;
   const of = (action: Changed["action"]) => rows.filter((row): row is Changed => row.action === action);
+  // New people without a manager, and people who lose theirs.
+  const alone = rows.filter((row): row is Changed => row.action === "create" ? !row.row.manager_email : row.action === "update" && !!row.diff?.manager_email && !row.row.manager_email);
   const summary = [`${counts.create} new`, `${counts.update} changed`, `${counts.error} ${counts.error === 1 ? "problem" : "problems"}`];
   return (
     <div className="flex min-w-0 flex-col gap-4 text-sm">
@@ -156,6 +159,13 @@ function Preview({ preview, invite, onInvite, busy }: { preview: ImportPreview; 
       ) : null}
       {counts.error > 0 ? (
         <a href={`/api/imports/errors?batchId=${encodeURIComponent(batchId)}`} download className="self-start font-medium underline underline-offset-4">Download the problems as CSV</a>
+      ) : null}
+      {alone.length > 0 ? (
+        <ImportGroup title={`${people(alone.length)} without a manager`} note={`${NO_MANAGER}. You can save, and choose a manager later.`}>
+          {alone.map(({ rowNumber, row }) => (
+            <li key={rowNumber} className="break-words">{row.full_name}</li>
+          ))}
+        </ImportGroup>
       ) : null}
       {counts.create > 0 ? (
         <ImportGroup title="New people">

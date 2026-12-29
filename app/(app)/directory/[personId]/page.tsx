@@ -17,6 +17,7 @@ import { recentLeave } from "@/features/leave/queries";
 import { ROLE_LABELS } from "@/features/nav";
 import { loadInviteOptions, loadManagerChoices, loadOpenInvitation, loadStaffActivity, loadStaffMember } from "@/features/staff/queries";
 import type { Role } from "@/lib/auth/permissions";
+import { NoManager } from "../person-form";
 import { AccessPanel } from "./access-panel";
 import { EditPerson } from "./edit-person";
 import { InvitePanel } from "./invite-panel";
@@ -79,7 +80,7 @@ export default async function DirectoryPersonPage({ params }: { params: Promise<
                       {person.managerName}
                     </Link>
                   ) : (
-                    "—"
+                    staff && person.status !== "deactivated" ? <NoManager /> : "—"
                   )}
                 </Fact>
                 {staff ? <Fact label="Role">{ROLE_LABELS[staff.member.role as Role] ?? staff.member.role}</Fact> : null}
