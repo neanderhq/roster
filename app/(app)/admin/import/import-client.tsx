@@ -148,7 +148,7 @@ export function ImportClient() {
                   <ConfirmDialog
                     trigger={<Button disabled={applying}>Apply import</Button>}
                     title="Apply this import?"
-                    description={`${preview.counts.create} people will be added, ${preview.counts.update} will be updated and ${preview.counts.unchanged} will stay unchanged.`}
+                    description={`${preview.counts.create} ${preview.counts.create === 1 ? "person" : "people"} will be added, ${preview.counts.update} will be updated and ${preview.counts.unchanged} will stay unchanged.`}
                     confirmLabel="Apply import"
                     destructive={false}
                     onConfirm={async () => {

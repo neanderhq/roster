@@ -178,7 +178,7 @@ function PasteDialog({ year }: { year: number }) {
               const result = await reach(addHolidaysBulkAction({ text }));
               setBusy(false);
               report(result, {
-                success: (data) => `${data.added} holidays added`,
+                success: (data) => `${data.added} ${data.added === 1 ? "holiday" : "holidays"} added`,
                 onSuccess: () => {
                   setOpen(false);
                   reset();
@@ -187,7 +187,7 @@ function PasteDialog({ year }: { year: number }) {
               });
             }}
           >
-            {preview && preview.rows.length > 0 ? `Add ${preview.rows.length} holidays` : "Add holidays"}
+            {preview && preview.rows.length > 0 ? `Add ${preview.rows.length} ${preview.rows.length === 1 ? "holiday" : "holidays"}` : "Add holidays"}
           </Button>
         </DialogFooter>
       </DialogContent>
