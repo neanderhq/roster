@@ -105,6 +105,7 @@ export function PeopleImport() {
             />
             <ul className="flex list-disc flex-col gap-1 pl-4 text-muted-foreground">
               <li>People are matched by email. A column you leave out changes nothing.</li>
+              <li>An empty job title, department or manager cell removes what is there now.</li>
               <li>Allowance and opening balance count for this leave year.</li>
               <li>New people can get an invitation by email. You choose before saving.</li>
             </ul>

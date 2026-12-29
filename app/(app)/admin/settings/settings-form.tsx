@@ -5,10 +5,10 @@ import { useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { choices } from "@/components/app/choices";
 import { SelectField } from "@/components/app/select-field";
 import { PendingLabel } from "@/components/house/motion";
+import { SettingRow } from "@/components/house/setting-row";
 import { StaleSaveNotice } from "@/components/app/stale-save-notice";
 import { useActionResult } from "@/components/app/use-action-result";
 import { LogoField } from "./logo-field";
@@ -31,6 +31,8 @@ function From({ value, from, onChange, title, children }: { value: "next" | "thi
     </label>
   );
 }
+
+const field = "w-80 max-w-full text-start max-md:w-full";
 
 export function SettingsForm({
   logo,
@@ -58,12 +60,8 @@ export function SettingsForm({
   const [formKey, setFormKey] = useState(0);
 
   const set = <K extends keyof Values>(key: K, value: Values[K]) => setValues((current) => ({ ...current, [key]: value }));
-  const error = (field: string) =>
-    errors[field]?.[0] ? (
-      <p role="alert" className="text-sm text-destructive">
-        {errors[field]![0]}
-      </p>
-    ) : null;
+  const error = (name: string) => errors[name]?.[0];
+  const invalid = (name: string) => (errors[name] ? { "aria-invalid": true, "aria-describedby": `${name}-error` } : {});
   const { year, now, reach: reached } = allowance;
   const days = values.defaultAnnualAllowance;
   // A new number, or one that is saved but starts next year.
@@ -73,10 +71,9 @@ export function SettingsForm({
   const approverName = (id: string) => approvers.find((approver) => approver.id === id)?.name ?? id;
 
   return (
-    <div key={`${version}-${formKey}`} data-panel="" className="flex flex-col gap-5 p-6">
-      <LogoField name={defaults.companyName} logo={logo} />
+    <div key={`${version}-${formKey}`} data-panel="" data-setting-rows="">
       {stale ? (
-        <StaleSaveNotice
+        <div className="border-b border-(--edge) p-6"><StaleSaveNotice
           values={[
             { label: "Company name", value: stale.companyName },
             { label: "Time zone", value: stale.timezone },
@@ -89,10 +86,11 @@ export function SettingsForm({
             setFormKey((key) => key + 1);
             router.refresh();
           }}
-        />
+        /></div>
       ) : null}
+      <LogoField name={defaults.companyName} logo={logo} />
       <form
-        className="flex flex-col gap-5"
+        className="border-t border-(--edge)"
         noValidate
         onSubmit={async (event) => {
           event.preventDefault();
@@ -123,34 +121,33 @@ export function SettingsForm({
           if (!result.ok && result.code === "FALLBACK_APPROVER") setErrors({ fallbackApproverId: [result.message] });
         }}
       >
-        <div className="flex flex-col gap-2">
-          <Label htmlFor="companyName">Company name</Label>
-          <Input id="companyName" value={values.companyName} maxLength={80} onChange={(e) => set("companyName", e.target.value)} aria-invalid={!!errors.companyName} />
-          {error("companyName")}
-        </div>
-        <div className="flex flex-col gap-2">
-          <Label htmlFor="timezone">Time zone</Label>
-          <SelectField id="timezone" options={zones.map((zone) => ({ value: zone, label: zone.replaceAll("_", " ") }))} value={values.timezone} onChange={(value) => set("timezone", value)} invalid={!!errors.timezone} />
-          {error("timezone")}
-        </div>
-        <div className="flex flex-col gap-2">
-          <Label htmlFor="defaultAnnualAllowance">Default annual allowance (days)</Label>
+        <SettingRow id="companyName" label="Company name" error={error("companyName")}>
+          <Input id="companyName" aria-labelledby="companyName-label" {...invalid("companyName")} value={values.companyName} maxLength={80} onChange={(e) => set("companyName", e.target.value)} className={field} />
+        </SettingRow>
+        <SettingRow id="timezone" label="Time zone" help="Decides when a day starts." error={error("timezone")}>
+          <SelectField id="timezone" label="Time zone" options={zones.map((zone) => ({ value: zone, label: zone.replaceAll("_", " ") }))} value={values.timezone} onChange={(value) => set("timezone", value)} invalid={!!errors.timezone} describedBy={errors.timezone ? "timezone-error" : undefined} className={field} />
+        </SettingRow>
+        <SettingRow
+          id="defaultAnnualAllowance"
+          label="Default annual allowance (days)"
+          help={defaults.defaultAnnualAllowance !== now ? `${dayCount(now)} in ${year}, ${dayCount(defaults.defaultAnnualAllowance)} from ${year + 1}` : "For everyone without a number of their own."}
+          error={error("defaultAnnualAllowance")}
+        >
           <Input
             id="defaultAnnualAllowance"
+            aria-labelledby="defaultAnnualAllowance-label"
+            {...invalid("defaultAnnualAllowance")}
             type="number"
             min={0}
             max={366}
             value={values.defaultAnnualAllowance}
             onChange={(e) => set("defaultAnnualAllowance", e.target.value === "" ? 0 : Number(e.target.value))}
-            aria-invalid={!!errors.defaultAnnualAllowance}
+            className={field}
           />
-          {error("defaultAnnualAllowance")}
-          {defaults.defaultAnnualAllowance !== now ? (
-            <p className="text-sm text-muted-foreground">{dayCount(now)} in {year}, {dayCount(defaults.defaultAnnualAllowance)} from {year + 1}</p>
-          ) : null}
-          {asks ? (
-            <fieldset className="mt-2 flex flex-col gap-3">
-              <legend className="mb-2 text-sm font-medium">When does the new number count from?</legend>
+        </SettingRow>
+        {asks ? (
+          <SettingRow id="defaultFrom" label="When does the new number count from?" control="wide">
+            <div className="flex flex-col gap-3">
               <From value="next" from={from} onChange={setFrom} title={`Next year, ${year + 1} (recommended)`}>
                 {people(reached.next)} without an allowance of their own for {year + 1} {reached.next === 1 ? "gets" : "get"} {dayCount(days)}. Everyone keeps what they have in {year}.
               </From>
@@ -158,15 +155,13 @@ export function SettingsForm({
                 {people(reached.this)} without an allowance of their own {reached.this === 1 ? "goes" : "go"} from {now} to {dayCount(days)} now. Nobody ends up below zero.
                 {reached.all > reached.this ? ` ${people(reached.all - reached.this)} with leave or a number of their own for ${year} ${reached.all - reached.this === 1 ? "keeps" : "keep"} it.` : ""}
               </From>
-            </fieldset>
-          ) : null}
-        </div>
-        <div className="flex flex-col gap-2">
-          <Label htmlFor="fallbackApproverId">Fallback approver</Label>
-          <SelectField id="fallbackApproverId" options={choices("Choose an HR admin", approvers)} value={values.fallbackApproverId} onChange={(value) => set("fallbackApproverId", value)} invalid={!!errors.fallbackApproverId} />
-          {error("fallbackApproverId")}
-        </div>
-        <div className="flex justify-end">
+            </div>
+          </SettingRow>
+        ) : null}
+        <SettingRow id="fallbackApproverId" label="Fallback approver" help="Gets the requests of people who have no manager." error={error("fallbackApproverId")}>
+          <SelectField id="fallbackApproverId" label="Fallback approver" options={choices("Choose an HR admin", approvers)} value={values.fallbackApproverId} onChange={(value) => set("fallbackApproverId", value)} invalid={!!errors.fallbackApproverId} describedBy={errors.fallbackApproverId ? "fallbackApproverId-error" : undefined} className={field} />
+        </SettingRow>
+        <div className="flex justify-end border-t border-(--edge) px-6 py-4 max-md:px-4">
           <Button type="submit" disabled={saving}>
             <PendingLabel busy={saving} label="Save settings" pending="Saving…" />
           </Button>

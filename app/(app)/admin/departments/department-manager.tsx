@@ -1,11 +1,13 @@
 "use client";
 
 import { useRef, useState, type FormEvent, type SyntheticEvent } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { MoreHorizontal } from "lucide-react";
 import { ConfirmDialog } from "@/components/app/confirm-dialog";
 import { StaleSaveNotice } from "@/components/app/stale-save-notice";
 import { useActionResult } from "@/components/app/use-action-result";
+import { GroupAvatar } from "@/components/house/group-avatar";
 import { PendingLabel } from "@/components/house/motion";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -29,6 +31,7 @@ export function DepartmentManager({ departments }: { departments: Department[] }
   const [deleting, setDeleting] = useState<Department | null>(null);
   // The question keeps its name while it closes.
   const [shown, setShown] = useState<Department | null>(null);
+  const inUse = shown !== null && shown.people > 0;
   // A menu opened with the mouse never gives its button the focus, so note the press as well.
   const remember = (event: SyntheticEvent<HTMLElement>) => {
     opener.current = event.currentTarget;
@@ -72,6 +75,7 @@ export function DepartmentManager({ departments }: { departments: Department[] }
         <ul data-panel-list="" aria-label="Departments">
           {departments.map((department) => (
             <li key={department.id}>
+              <GroupAvatar id={department.id} name={department.name} size="small" />
               <span className="min-w-0 flex-1 font-medium break-words">{department.name}</span>
               <span className="text-sm text-muted-foreground">{people(department.people)}</span>
               <DropdownMenu modal={false}>
@@ -104,8 +108,15 @@ export function DepartmentManager({ departments }: { departments: Department[] }
         open={deleting !== null}
         onOpenChange={(open) => (open ? undefined : setDeleting(null))}
         onCloseAutoFocus={giveBack}
-        title={`Delete ${shown?.name ?? "department"}?`}
-        description={shown && shown.people > 0 ? `${shown.name} still has ${people(shown.people)}. Move them to another department first.` : `${shown?.name ?? "It"} will be removed. This cannot be undone.`}
+        title={inUse ? `${shown.name} cannot be deleted yet` : `Delete ${shown?.name ?? "department"}?`}
+        description={inUse ? `${people(shown.people)} ${shown.people === 1 ? "is" : "are"} still in it. Move them to another department first.` : `${shown?.name ?? "It"} will be removed. This cannot be undone.`}
+        blocked={
+          inUse ? (
+            <Button asChild>
+              <Link href={`/directory?dept=${shown.id}&status=all`}>Show {people(shown.people)}</Link>
+            </Button>
+          ) : undefined
+        }
         confirmLabel="Delete department"
         pendingLabel="Deleting…"
         onConfirm={async () => {

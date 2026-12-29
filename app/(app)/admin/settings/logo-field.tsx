@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { PendingLabel } from "@/components/house/motion";
+import { SettingRow } from "@/components/house/setting-row";
 import { useActionResult } from "@/components/app/use-action-result";
 import { Button } from "@/components/ui/button";
 import { removeLogoAction, saveLogoAction } from "@/features/settings/actions";
@@ -105,9 +106,8 @@ export function LogoField({ name, logo }: { name: string; logo: string | null })
   }
 
   return (
-    <div role="group" aria-labelledby="logo-label" className="flex flex-col gap-2">
-      <span id="logo-label" className="text-sm leading-none font-medium">Logo</span>
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
+    <SettingRow id="logo" label="Logo" help="Shown at the top of the side panel and on the sign-in page. A square picture works best." error={error ?? undefined}>
+      <div className="flex flex-wrap items-center justify-end gap-x-4 gap-y-3 max-md:justify-start">
         <span className="grid size-14 flex-none place-items-center overflow-hidden rounded-lg border border-(--edge) bg-muted text-lg font-semibold">
           {shown ? (
             // eslint-disable-next-line @next/next/no-img-element -- served by this app, already at its size
@@ -153,7 +153,6 @@ export function LogoField({ name, logo }: { name: string; logo: string | null })
           }}
         />
       </div>
-      {error ? <p role="alert" className="text-sm text-destructive">{error}</p> : <p className="text-sm text-muted-foreground">Shown at the top of the side panel and on the sign-in page. A square picture works best.</p>}
-    </div>
+    </SettingRow>
   );
 }

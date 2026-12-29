@@ -2,6 +2,18 @@
    the teams of someone at the top stand side by side. It scrolls inside its own box, never the page. */
 [data-org-frame] { --org-line: color-mix(in srgb, var(--foreground) 22%, var(--card)); --org-card: 15.5rem; position: relative; overflow: auto; overscroll-behavior-x: contain; border: 1px solid var(--edge); border-radius: 14px; background: var(--card); }
 [data-org-frame] [role="tree"] { padding: 20px; }
+/* A soft edge and an arrow on each side that has more to see. */
+[data-org-box] { position: relative; }
+[data-org-box]::before, [data-org-box]::after { content: ""; position: absolute; z-index: 2; top: 1px; bottom: 1px; width: 56px; opacity: 0; pointer-events: none; transition: opacity 140ms; }
+[data-org-box]::before { left: 1px; border-radius: 13px 0 0 13px; background: linear-gradient(to right, var(--card), transparent); }
+[data-org-box]::after { right: 1px; border-radius: 0 13px 13px 0; background: linear-gradient(to left, var(--card), transparent); }
+[data-org-box][data-left]::before, [data-org-box][data-right]::after { opacity: 1; }
+[data-org-box] > button { position: absolute; z-index: 3; top: 50%; display: grid; place-items: center; width: 32px; height: 32px; margin-top: -16px; border: 1px solid var(--edge); border-radius: 50%; background: var(--card); color: var(--foreground); box-shadow: 0 1px 4px rgb(0 0 0 / 12%); visibility: hidden; }
+[data-org-box] > button:hover { background: var(--accent); }
+[data-org-box] > button svg { width: 16px; height: 16px; }
+[data-org-box] > button:first-of-type { left: 10px; }
+[data-org-box] > button:last-of-type { right: 10px; }
+[data-org-box][data-left] > button:first-of-type, [data-org-box][data-right] > button:last-of-type { visibility: visible; }
 [data-org-frame] [role="treeitem"] { position: relative; outline: none; }
 [data-org-card] { position: relative; display: flex; align-items: center; gap: 10px; min-height: 60px; padding: 8px 8px 8px 12px; border: 1px solid var(--edge); border-radius: 10px; background: var(--card); font-size: 12px; line-height: 16px; color: var(--muted-foreground); transition: background-color 140ms, border-color 140ms; }
 [data-org-card]:hover { background: color-mix(in srgb, var(--foreground) 4%, var(--card)); }
@@ -46,7 +58,8 @@
   [data-org-frame] [role="tree"] { width: max-content; min-width: 100%; padding: 24px; }
   [data-org-card] { width: var(--org-card); }
   [data-org-tops] { display: flex; justify-content: safe center; align-items: flex-start; gap: 40px; }
-  [data-org-alone] { grid-template-columns: repeat(auto-fill, var(--org-card)); max-width: calc(100vw - 22rem); }
+  /* Stays in view while the teams above it move sideways. */
+  [data-org-alone] { position: sticky; left: 24px; grid-template-columns: repeat(auto-fill, var(--org-card)); max-width: calc(100vw - 22rem); }
   [data-org-alone] > p { grid-column: 1 / -1; }
   [data-org-tops] > [role="treeitem"]:has(> [data-org-team="row"]) { display: flex; flex-direction: column; align-items: center; }
   /* Teams side by side, joined by a line across. */

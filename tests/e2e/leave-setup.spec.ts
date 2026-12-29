@@ -72,7 +72,7 @@ test("HR saves the settings and picks the time zone from the list", async ({ pag
   await page.goto("/admin/settings");
   await choose(page, "Time zone", "Africa/Nairobi");
   await choose(page, "Time zone", "Africa/Addis Ababa");
-  await page.getByLabel("Company name").fill("Roster Test Co");
+  await page.getByRole("textbox", { name: "Company name" }).fill("Roster Test Co");
   await page.getByRole("button", { name: "Save settings" }).click();
   await expect(page.getByText("Settings saved")).toBeVisible();
 });

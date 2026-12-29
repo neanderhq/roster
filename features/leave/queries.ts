@@ -64,10 +64,10 @@ export async function listMyLeave(employeeId: string, { tab, year, today }: { ta
   return rows.map(toRow);
 }
 
-/** Years in which the person has requests, plus `current`, newest first. */
-export async function leaveYears(employeeId: string, current: number): Promise<number[]> {
-  const rows = await db().selectDistinct({ year: leaveRequests.leaveYear }).from(leaveRequests).where(eq(leaveRequests.employeeId, employeeId));
-  return [...new Set([current, ...rows.map((row) => row.year)])].sort((a, b) => b - a);
+/** Years in which the person has requests, with how many of those are still ahead, newest first. */
+export async function leaveYears(employeeId: string, today: IsoDate): Promise<Array<{ year: number; ahead: number }>> {
+  const ahead = sql<number>`count(*) FILTER (WHERE ${leaveRequests.status} IN ('pending', 'approved') AND ${leaveRequests.endDate} >= ${today})`.mapWith(Number);
+  return db().select({ year: leaveRequests.leaveYear, ahead }).from(leaveRequests).where(eq(leaveRequests.employeeId, employeeId)).groupBy(leaveRequests.leaveYear).orderBy(desc(leaveRequests.leaveYear));
 }
 
 /** The person's own open leave from today on, for the picture in the leave form. */

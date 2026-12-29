@@ -59,7 +59,7 @@
 }
 
 /* One leave: a column for each day, week or month, its bar, and a thin line for other leave of the same person. */
-[data-leave-days] { container-type: inline-size; display: grid; grid-template-columns: repeat(var(--count), minmax(0, 1fr)); grid-template-rows: 38px 30px 18px; max-width: 44rem; overflow: hidden; border: 1px solid var(--line); border-radius: 8px; background: var(--card); }
+[data-leave-days] { container-type: inline-size; display: grid; grid-template-columns: repeat(var(--count), minmax(0, 1fr)); grid-template-rows: 38px 30px 18px; overflow: hidden; border: 1px solid var(--line); border-radius: 8px; background: var(--card); }
 [data-leave-days] > [data-column] { grid-row: 1 / -1; display: flex; flex-direction: column; min-width: 0; padding-top: 3px; border-left: 1px solid var(--line); color: var(--muted-foreground); font-size: 11px; line-height: 15px; text-align: center; white-space: nowrap; }
 [data-leave-days] > [data-column]:first-child { border-left: 0; }
 [data-leave-days] > [data-weekend] { background: color-mix(in srgb, var(--foreground) 4%, var(--card)); }

@@ -135,6 +135,16 @@ test("the org chart opens teams, finds people and works with the keyboard", asyn
   const hugo = tree.getByRole("treeitem", { name: /^Hugo Lindgren/ });
   await expect(hugo).toHaveAttribute("aria-expanded", "false");
 
+  // It starts with whole cards at the left edge, and says that more follow at the right.
+  const box = page.locator("[data-org-box]");
+  const cut = () => box.evaluate((outer) => [...outer.querySelectorAll("[data-org-card]")].filter((card) => { const [a, b] = [card.getBoundingClientRect(), outer.getBoundingClientRect()]; return a.left < b.left && a.right > b.left; }).length);
+  expect(await cut()).toBe(0);
+  await expect(box).toHaveAttribute("data-right", "true");
+  await box.getByTitle("More to the right").click();
+  await expect(box).toHaveAttribute("data-left", "true");
+  const alone = page.locator("[data-org-alone]");
+  if (await alone.count()) expect(await alone.evaluate((group) => group.getBoundingClientRect().left - group.closest("[data-org-box]")!.getBoundingClientRect().left)).toBeGreaterThanOrEqual(20);
+
   // Search opens the way to a person and marks them.
   await page.getByLabel("Search directory").fill("Ben Carter");
   await expect(page.getByText("1 person matches “Ben Carter”")).toBeVisible();

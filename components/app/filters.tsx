@@ -2,7 +2,7 @@
 
 import { DateField } from "@/components/app/date-field";
 import { yearChoices, type Choice } from "@/components/app/choices";
-import { MultiSelect } from "@/components/app/multi-select";
+import { MultiSelect } from "@/components/house/multi-select";
 import { SelectField } from "@/components/app/select-field";
 import { useView } from "@/components/app/view";
 import { Button } from "@/components/ui/button";
@@ -31,19 +31,19 @@ export function FilterSelect({ param, label, options, fallback = "", drop }: { p
   );
 }
 
-/** The leave year a page shows. The current one is the default and stays out of the address. */
-export function FilterYear({ years, current, drop }: { years: readonly number[]; current: number; drop?: string }) {
+/** The leave year a page shows. The one it starts on stays out of the address. */
+export function FilterYear({ years, current, start = current, drop }: { years: readonly number[]; current: number; /** The year without one in the address, when it is not the current one. */ start?: number; drop?: string }) {
   const { params, filter } = useView();
-  // The page falls back to the current year when the address asks for one it does not have.
+  // The page falls back to its first year when the address asks for one it does not have.
   const asked = params.get("year");
   return (
     <SelectField
       label="Leave year"
       options={yearChoices(years, current)}
-      value={asked && years.includes(Number(asked)) ? asked : String(current)}
+      value={asked && years.includes(Number(asked)) ? asked : String(start)}
       onChange={(value) =>
         filter((next) => {
-          if (value === String(current)) next.delete("year");
+          if (value === String(start)) next.delete("year");
           else next.set("year", value);
           if (drop) next.delete(drop);
         })

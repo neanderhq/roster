@@ -25,6 +25,7 @@ export function ConfirmDialog({
   confirmLabel,
   pendingLabel,
   destructive = true,
+  blocked,
   onConfirm,
 }: {
   /** Left out when something else opens it, such as a menu: then `open` and `onOpenChange` are given. */
@@ -38,6 +39,8 @@ export function ConfirmDialog({
   /** Shown while the server works, such as "Deleting…". */
   pendingLabel: string;
   destructive?: boolean;
+  /** It cannot be done yet: the way to what stands in the way, in place of the button that does it. */
+  blocked?: ReactNode;
   onConfirm: () => void | Promise<void>;
 }) {
   const [own, setOwn] = useState(false);
@@ -53,8 +56,8 @@ export function ConfirmDialog({
           <AlertDialogDescription>{description}</AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel disabled={busy}>Cancel</AlertDialogCancel>
-          <Button
+          <AlertDialogCancel disabled={busy}>{blocked ? "Close" : "Cancel"}</AlertDialogCancel>
+          {blocked ?? <Button
             variant={destructive ? "destructive" : "default"}
             disabled={busy}
             onClick={async () => {
@@ -68,7 +71,7 @@ export function ConfirmDialog({
             }}
           >
             <PendingLabel busy={busy} label={confirmLabel} pending={pendingLabel} />
-          </Button>
+          </Button>}
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>

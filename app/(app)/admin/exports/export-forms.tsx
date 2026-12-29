@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { choices, statusChoices, type Choice } from "@/components/app/choices";
 import { DateField } from "@/components/app/date-field";
-import { MultiSelect } from "@/components/app/multi-select";
+import { MultiSelect } from "@/components/house/multi-select";
 import { PeoplePicker, PickedPeople, type PickedPerson } from "@/components/app/people-picker";
 import { SelectField } from "@/components/app/select-field";
 import { Button } from "@/components/ui/button";

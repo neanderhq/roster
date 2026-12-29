@@ -4,7 +4,7 @@ import { DataTable, parsePage, type Column } from "@/components/app/data-table";
 import { choices, statusChoices } from "@/components/app/choices";
 import { Results } from "@/components/app/view";
 import { ClearFilters, FilterDate, FilterMany, FilterSelect } from "@/components/app/filters";
-import { Totals } from "@/components/app/panel";
+import { SummaryNumbers } from "@/components/house/summary-numbers";
 import { EmptyState } from "@/components/app/empty-state";
 import { PageHeader } from "@/components/app/page-header";
 import { Pagination } from "@/components/app/pagination";
@@ -12,7 +12,7 @@ import { formatRange } from "@/components/balance-breakdown";
 import { StatusBadge } from "@/components/status-badge";
 import { Button } from "@/components/ui/button";
 import { leavePageData } from "@/features/leave/page-data";
-import { filterToParams, parseRequestFilter, REQUEST_STATUSES } from "@/features/reports/filter";
+import { filterToParams, parseRequestFilter, REQUEST_STATUSES, type RequestStatus } from "@/features/reports/filter";
 import { listCompanyRequests, listPeopleOptions, type CompanyRequestRow } from "@/features/reports/queries";
 import { authorizePage } from "@/lib/authz/page";
 import { policies } from "@/lib/authz/policies";
@@ -115,9 +115,9 @@ export default async function CompanyLeavePage({ searchParams }: { searchParams:
         </div>
 
         <Results className="flex flex-col gap-4">
-          <Totals
+          <SummaryNumbers
             label="Totals for this filter"
-            items={[{ label: "Requests", value: totals.count }, ...REQUEST_STATUSES.map((status) => ({ label: status, value: totals.days[status], days: true }))]}
+            items={[{ label: "Requests", value: totals.count }, ...statusChoices(REQUEST_STATUSES).map(({ value, label }) => ({ label, value: totals.days[value as RequestStatus], unit: totals.days[value as RequestStatus] === 1 ? "day" : "days" }))]}
           />
 
           {rows.length === 0 ? (

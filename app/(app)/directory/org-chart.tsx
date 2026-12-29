@@ -3,7 +3,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ChevronDown, Users } from "lucide-react";
+import { ChevronDown, ChevronLeft, ChevronRight, Users } from "lucide-react";
 import { InitialsAvatar } from "@/components/house/initials-avatar";
 import { EmptyState } from "@/components/app/empty-state";
 import { Button } from "@/components/ui/button";
@@ -11,6 +11,8 @@ import { above, buildOrg, findPeople, type OrgPerson } from "@/features/director
 import "./org-chart.css";
 
 const ALONE = 24;
+/** The space around the chart inside its box. */
+const EDGE = 24;
 const reportsLabel = (count: number) => `${count} direct ${count === 1 ? "report" : "reports"}`;
 
 /**
@@ -50,20 +52,47 @@ export function OrgChart({ people, term, person, departmentId }: { people: OrgPe
   const current = active && visible(active) ? active : first;
   const item = (id: string) => frame.current?.querySelector<HTMLElement>(`[role="treeitem"][data-id="${CSS.escape(id)}"]`) ?? null;
 
-  // Start with the person looked for, or the first top, in the middle.
+  // Start with the person looked for in the middle. Otherwise at the left edge, or where the first top fits, with a whole card at the edge.
   useEffect(() => {
     const box = frame.current;
     const card = first ? box?.querySelector<HTMLElement>(`[data-id="${CSS.escape(first)}"] > [data-org-card]`) : null;
     if (!box || !card) return;
     const [outer, inner] = [box.getBoundingClientRect(), card.getBoundingClientRect()];
-    box.scrollLeft += inner.left - outer.left - (outer.width - inner.width) / 2;
     if (found.length > 0) {
+      box.scrollLeft += inner.left - outer.left - (outer.width - inner.width) / 2;
       box.scrollTop += inner.top - outer.top - (outer.height - inner.height) / 2;
       if (box.scrollHeight <= box.clientHeight) card.scrollIntoView({ block: "nearest" });
+    } else {
+      const from = outer.left - box.scrollLeft + EDGE;
+      const hidden = inner.right - from - (outer.width - 2 * EDGE);
+      const starts = [...box.querySelectorAll('[data-org-tops] [data-org-card]')].map((other) => other.getBoundingClientRect().left - from).sort((a, b) => a - b);
+      box.scrollLeft = hidden > 0 ? (starts.find((left) => left >= hidden) ?? hidden) : 0;
     }
     // Only when something else is asked for: opening a team must not move the view.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [asked]);
+
+  // Which sides have more to see. The box, its content and the scroll position can each change that.
+  const [more, setMore] = useState({ left: false, right: false });
+  const filled = tops.length + alone.length > 0;
+  useEffect(() => {
+    const box = frame.current;
+    if (!box) return;
+    const measure = () => {
+      const left = box.scrollLeft > EDGE;
+      const right = box.scrollWidth - box.clientWidth - box.scrollLeft > EDGE;
+      setMore((now) => (now.left === left && now.right === right ? now : { left, right }));
+    };
+    const size = new ResizeObserver(measure);
+    size.observe(box);
+    size.observe(box.firstElementChild!);
+    box.addEventListener("scroll", measure, { passive: true });
+    return () => {
+      size.disconnect();
+      box.removeEventListener("scroll", measure);
+    };
+  }, [filled]);
+  const aside = (way: 1 | -1) => frame.current?.scrollBy({ left: way * frame.current.clientWidth * 0.7, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
 
   // Opening a team can move its row. The card that was clicked stays under the pointer.
   const held = useRef<{ id: string; left: number; top: number } | null>(null);
@@ -224,6 +253,10 @@ export function OrgChart({ people, term, person, departmentId }: { people: OrgPe
       {total === 0 ? (
         <EmptyState icon={Users} title="No one to show" description="Choose another department or clear the filters." />
       ) : (
+        <div data-org-box="" data-left={more.left || undefined} data-right={more.right || undefined}>
+        {/* For the mouse; the keyboard moves through the people themselves. */}
+        <button type="button" tabIndex={-1} aria-hidden="true" title="More to the left" onClick={() => aside(-1)}><ChevronLeft /></button>
+        <button type="button" tabIndex={-1} aria-hidden="true" title="More to the right" onClick={() => aside(1)}><ChevronRight /></button>
         <div ref={frame} data-org-frame="" {...pan}>
           <div role="tree" aria-label="Org chart" onKeyDown={onKeyDown}>
             {tops.length ? <div role="none" data-org-tops="">{tops.map((id, index) => node(id, 1, index + 1, total))}</div> : null}
@@ -239,6 +272,7 @@ export function OrgChart({ people, term, person, departmentId }: { people: OrgPe
               <Button type="button" variant="outline" onClick={() => setAllAlone(true)}>Show {alone.length - shownAlone.length} more</Button>
             </div>
           ) : null}
+        </div>
         </div>
       )}
     </>

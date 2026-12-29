@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import Link from "next/link";
 import { TreePalm } from "lucide-react";
 import { DataTable, type Column } from "@/components/app/data-table";
@@ -15,7 +16,7 @@ import { LEAVE_TABS, leaveYears, listMyLeave, parseTab, type LeaveListRow } from
 import { authorizePage } from "@/lib/authz/page";
 import { policies } from "@/lib/authz/policies";
 import { formatInstant } from "@/lib/dates/format";
-import { leaveYearsFrom, pickYear } from "@/lib/years";
+import { leaveYearsFrom, pickYear, startYear } from "@/lib/years";
 import { param, withParams, type SearchParams } from "@/lib/url";
 
 export const metadata = { title: "My leave" };
@@ -28,8 +29,12 @@ export default async function MyLeavePage({ searchParams }: { searchParams: Prom
   const params = await searchParams;
   const { today, year: currentYear, timezone } = await leavePageData();
   const tab = parseTab(param(params, "tab"));
-  const year = pickYear(param(params, "year"), currentYear);
-  const [rows, years] = await Promise.all([listMyLeave(viewer.userId, { tab, year, today }), leaveYears(viewer.userId, currentYear)]);
+  const years = await leaveYears(viewer.userId, today);
+  const start = startYear(years.map((item) => item.year), currentYear);
+  const year = pickYear(param(params, "year"), currentYear, start);
+  const rows = await listMyLeave(viewer.userId, { tab, year, today });
+  // Leave that lies ahead in a year this page does not show, such as a request just made for next year.
+  const elsewhere = years.filter((item) => item.year !== year && item.ahead > 0);
 
   const columns: Column<LeaveListRow>[] = [
     {
@@ -81,8 +86,22 @@ export default async function MyLeavePage({ searchParams }: { searchParams: Prom
             label="Filter by status"
             items={LEAVE_TABS.map((item) => ({ href: withParams("/leave", params, { tab: item.id === "all" ? null : item.id }), label: item.label, current: item.id === tab }))}
           />
-          <FilterYear years={leaveYearsFrom(Math.min(...years), currentYear, year)} current={currentYear} />
+          <FilterYear years={leaveYearsFrom(years.at(-1)?.year ?? null, currentYear, year)} current={currentYear} start={start} />
         </div>
+        {elsewhere.length > 0 ? (
+          <p className="text-sm text-muted-foreground">
+            You also have{" "}
+            {elsewhere.map((item, index) => (
+              <Fragment key={item.year}>
+                {index > 0 ? " and " : null}
+                <Link href={`/leave?year=${item.year}`} className="font-medium text-foreground underline underline-offset-4">
+                  {item.ahead} {item.ahead === 1 ? "request" : "requests"} in {item.year}
+                </Link>
+              </Fragment>
+            ))}
+            .
+          </p>
+        ) : null}
         <Results>
           <PanelEnter order={LEAVE_TABS.findIndex((item) => item.id === tab)}>
             {rows.length === 0 ? (

@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { Panel, rowClass, rowLink, Totals } from "@/components/app/panel";
+import { Panel, rowClass, rowLink } from "@/components/app/panel";
+import { SummaryNumbers } from "@/components/house/summary-numbers";
 import { formatRange } from "@/components/balance-breakdown";
 import { StatusBadge } from "@/components/status-badge";
 import type { BalanceView } from "@/features/balances/queries";
@@ -10,7 +11,11 @@ export function LeavePanel({ balance, recent }: { balance: BalanceView | null; r
   return (
     <Panel title="Leave">
       {balance ? (
-        <Totals inset label="Leave balance" items={(["available", "pending", "used"] as const).map((term) => ({ label: term, value: balance[term], days: true }))} />
+        <SummaryNumbers
+          inset
+          label="Leave balance"
+          items={([["Available", balance.available], ["Pending", balance.pending], ["Used", balance.used]] as const).map(([label, value]) => ({ label, value, unit: Math.abs(value) === 1 ? "day" : "days" }))}
+        />
       ) : null}
       {recent.length === 0 ? (
         <p className="border-t border-(--edge) px-6 py-3.5 text-sm text-muted-foreground">No leave requests yet.</p>

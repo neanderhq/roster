@@ -270,6 +270,7 @@ test("HR ticks several statuses in one list, by keyboard and from an older addre
   await page.keyboard.press("Space");
   await expect(menu.getByRole("menuitemcheckbox", { name: "Rejected" })).toBeChecked();
   await expect(status).toHaveText("2 statuses");
+  await expect(page.locator("main [aria-busy=true]")).toHaveCount(0);
   await noAxeViolations(page);
   await page.keyboard.press("Escape");
   await expect(menu).toHaveCount(0);
@@ -285,9 +286,9 @@ test("HR ticks several statuses in one list, by keyboard and from an older addre
 test("a row of numbers fills its panel in even rows", async ({ page }) => {
   await signIn(page, "hugo@roster.test");
   for (const [path, name, rows] of [
-    ["/admin/leave", "Totals for this filter", { 1440: 1, 768: 2, 390: 3 }],
-    ["/admin/email", "Emails by status", { 1440: 1, 768: 3, 390: 3 }],
-    ["/directory/seed-ben", "Leave balance", { 1440: 1, 768: 1, 390: 1 }],
+    ["/admin/leave", "Totals for this filter", { 1440: 1, 700: 2, 390: 3 }],
+    ["/admin/email", "Emails by status", { 1440: 1, 700: 3, 390: 3 }],
+    ["/directory/seed-ben", "Leave balance", { 1440: 1, 700: 1, 390: 1 }],
   ] as const) {
     await page.goto(path);
     const row = page.getByLabel(name, { exact: true });

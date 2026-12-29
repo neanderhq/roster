@@ -88,6 +88,15 @@ test("HR renames and deletes a department from its menu", async ({ page }) => {
   await page.getByRole("menuitem", { name: "Delete" }).click();
   await page.getByRole("button", { name: "Delete department" }).click();
   await expect(list).not.toContainText("Field service");
+
+  // One with people in it offers the way to them, and nothing that cannot work.
+  await list.getByRole("button", { name: "Actions for Engineering" }).click();
+  await page.getByRole("menuitem", { name: "Delete" }).click();
+  const question = page.getByRole("alertdialog", { name: "Engineering cannot be deleted yet" });
+  await expect(question.getByRole("button")).toHaveText(["Close"]);
+  await question.getByRole("link", { name: /^Show \d+ people$/ }).click();
+  await expect(page).toHaveURL(/\/directory\?dept=.+&status=all/);
+  await expect(page.getByRole("combobox", { name: "Department" })).toContainText("Engineering");
 });
 
 test("HR checks a file of people before anything is saved", async ({ page }) => {

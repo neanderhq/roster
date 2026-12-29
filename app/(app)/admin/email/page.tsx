@@ -2,7 +2,7 @@ import { MailCheck } from "lucide-react";
 import { DataTable, type Column } from "@/components/app/data-table";
 import { EmptyState } from "@/components/app/empty-state";
 import { PageHeader } from "@/components/app/page-header";
-import { Totals } from "@/components/app/panel";
+import { SummaryNumbers } from "@/components/house/summary-numbers";
 import { Badge } from "@/components/ui/badge";
 import { emailCounts, listProblemEmails, type ProblemEmail } from "@/features/email-admin/queries";
 import { leavePageData } from "@/features/leave/page-data";
@@ -47,7 +47,7 @@ export default async function EmailAdminPage() {
         action={<RetryAll count={rows.filter((row) => row.status === "failed" && row.retryable).length} />}
       />
       <div className="flex flex-col gap-4">
-        <Totals label="Emails by status" items={(Object.keys(LABELS) as Array<keyof typeof LABELS>).map((status) => ({ label: LABELS[status], value: counts[status], alert: status === "failed" ? "warning" : status === "dead" ? "critical" : undefined }))} />
+        <SummaryNumbers label="Emails by status" items={(Object.keys(LABELS) as Array<keyof typeof LABELS>).map((status) => ({ label: LABELS[status], value: counts[status], attention: status === "failed" ? "warning" : status === "dead" ? "critical" : undefined }))} />
         {rows.length === 0 ? (
           <EmptyState icon={MailCheck} title="Nothing needs attention" description="Every email has been sent or is on its way." />
         ) : (
