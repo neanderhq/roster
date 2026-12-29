@@ -54,7 +54,7 @@ test("HR uploads, replaces and removes the logo, and everyone sees it", async ({
   await expect(group.getByRole("button", { name: "Replace" })).toBeFocused();
   const inPanel = page.locator("[data-app-sidebar] img[src^='/api/logo']").first();
   await expect(inPanel).toBeVisible();
-  expect(await inPanel.evaluate((image: HTMLImageElement) => [image.naturalWidth, image.naturalHeight])).toEqual([300, 150]);
+  await expect.poll(() => inPanel.evaluate((image: HTMLImageElement) => [image.naturalWidth, image.naturalHeight])).toEqual([300, 150]);
 
   const visitor = await (await browser.newContext()).newPage();
   await visitor.goto("/sign-in");
@@ -71,7 +71,7 @@ test("HR downloads the balances of the people they choose", async ({ page }) => 
   await page.goto("/admin/exports");
   const form = page.locator("form[action='/api/exports/balances']");
   await expect(form.getByRole("button", { name: "Download all balances" })).toBeVisible();
-  await form.getByRole("button", { name: "Employees: all" }).click();
+  await form.getByRole("button", { name: "Employees: All employees" }).click();
   const search = page.getByRole("combobox", { name: "Find an employee" });
   await search.fill("ben cart");
   await expect(page.getByRole("option")).toHaveCount(1);

@@ -24,6 +24,7 @@ export function PeoplePicker({ people, value, onChange, max, className }: { peop
   const rows = matches.slice(0, SHOWN);
   const active = rows[Math.min(at, rows.length - 1)];
   const full = value.length >= max;
+  const label = value.length === 0 ? "All employees" : `${value.length} ${value.length === 1 ? "employee" : "employees"}`;
 
   function toggle(id: string) {
     if (chosen.has(id)) onChange(value.filter((other) => other !== id));
@@ -45,10 +46,15 @@ export function PeoplePicker({ people, value, onChange, max, className }: { peop
       }}
     >
       <PopoverTrigger asChild>
-        <Button type="button" variant="outline" aria-label={`Employees: ${value.length ? `${value.length} chosen` : "all"}`} className={cn("justify-between bg-card font-normal max-md:h-11", className)}>
-          {value.length === 0 ? "All employees" : `${value.length} ${value.length === 1 ? "employee" : "employees"}`}
+        <button
+          type="button"
+          data-slot="select-trigger"
+          aria-label={`Employees: ${label}`}
+          className={cn("flex h-9 items-center justify-between gap-2 border border-input bg-card px-3 text-sm whitespace-nowrap outline-none max-md:h-11", className)}
+        >
+          {label}
           <ChevronDown aria-hidden="true" className="size-4 opacity-50" />
-        </Button>
+        </button>
       </PopoverTrigger>
       <PopoverContent align="start" className="flex w-[min(20rem,calc(100vw-2rem))] flex-col gap-2 p-2">
         <Input

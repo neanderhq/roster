@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { PendingLabel } from "@/components/house/motion";
 import { useActionResult } from "@/components/app/use-action-result";
@@ -59,11 +59,23 @@ export function LogoField({ name, logo }: { name: string; logo: string | null })
   const report = useActionResult();
   const input = useRef<HTMLInputElement>(null);
   const choose = useRef<HTMLButtonElement>(null);
+  const save = useRef<HTMLButtonElement>(null);
+  /** The buttons trade places, so the focus moves on once the next one is there. */
+  const next = useRef<typeof choose | null>(null);
   /** The new logo as a data address, until it is saved. */
   const [picked, setPicked] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<"open" | "save" | "remove" | null>(null);
-  const shown = picked ?? logo;
+  /** What was just saved, shown until the page brings the new address. */
+  const [settled, setSettled] = useState<{ from: string | null; show: string | null } | null>(null);
+  const current = settled && settled.from === logo ? settled.show : logo;
+  const shown = picked ?? current;
+
+  useEffect(() => {
+    if (busy || !next.current?.current) return;
+    next.current.current.focus();
+    next.current = null;
+  }, [busy, picked]);
 
   async function open(file: File | undefined) {
     if (!file) return;
@@ -73,19 +85,23 @@ export function LogoField({ name, logo }: { name: string; logo: string | null })
     const made = await toLogo(file);
     if (typeof made === "string") setError(made);
     else setPicked(await read(made));
+    next.current = typeof made === "string" ? choose : save;
     setBusy(null);
   }
 
   async function run(kind: "save" | "remove") {
+    const sent = kind === "save" ? picked! : null;
     setBusy(kind);
     setError(null);
-    const result = kind === "save" ? await reach(saveLogoAction({ image: picked!.slice(picked!.indexOf(",") + 1) })) : await reach(removeLogoAction({}));
+    const result = sent ? await reach(saveLogoAction({ image: sent.slice(sent.indexOf(",") + 1) })) : await reach(removeLogoAction({}));
     setBusy(null);
     if (!result.ok) return setError(result.message);
     report<unknown>(result, { success: kind === "save" ? "Logo saved" : "Logo removed" });
-    setPicked(null);
+    next.current = choose;
+    setSettled({ from: logo, show: sent });
+    // A picture chosen in the meantime stays.
+    setPicked((now) => (now === sent ? null : now));
     router.refresh();
-    choose.current?.focus();
   }
 
   return (
@@ -103,17 +119,20 @@ export function LogoField({ name, logo }: { name: string; logo: string | null })
         <div className="flex flex-wrap gap-2">
           {picked ? (
             <>
-              <Button type="button" disabled={busy !== null} onClick={() => void run("save")}>
+              <Button ref={save} type="button" disabled={busy !== null} onClick={() => void run("save")}>
                 <PendingLabel busy={busy === "save"} label="Save logo" pending="Saving…" />
               </Button>
-              <Button type="button" variant="outline" disabled={busy !== null} onClick={() => setPicked(null)}>Cancel</Button>
+              <Button type="button" variant="outline" disabled={busy !== null} onClick={() => {
+                next.current = choose;
+                setPicked(null);
+              }}>Cancel</Button>
             </>
           ) : (
             <>
               <Button ref={choose} type="button" variant="outline" disabled={busy !== null} onClick={() => input.current?.click()}>
-                <PendingLabel busy={busy === "open"} label={logo ? "Replace" : "Upload logo"} pending="Opening…" />
+                <PendingLabel busy={busy === "open"} label={current ? "Replace" : "Upload logo"} pending="Opening…" />
               </Button>
-              {logo ? (
+              {current ? (
                 <Button type="button" variant="ghost" disabled={busy !== null} onClick={() => void run("remove")}>
                   <PendingLabel busy={busy === "remove"} label="Remove" pending="Removing…" />
                 </Button>
