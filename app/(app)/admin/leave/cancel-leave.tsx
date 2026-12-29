@@ -47,7 +47,7 @@ export function CancelLeave({ requestId, version, person, dates }: { requestId: 
     <>
     <DropdownMenu modal={false}>
       <DropdownMenuTrigger asChild>
-        <Button ref={opener} variant="ghost" size="icon" aria-label={`Actions for ${person}'s leave on ${dates}`}>
+        <Button ref={opener} variant="ghost" size="icon" className="-my-1" aria-label={`Actions for ${person}'s leave on ${dates}`}>
           <MoreHorizontal aria-hidden="true" />
         </Button>
       </DropdownMenuTrigger>

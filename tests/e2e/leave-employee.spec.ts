@@ -99,3 +99,38 @@ test("the request form and list pass axe and fit at 390 px", async ({ page }) =>
     expect(results.violations.map((v) => ({ rule: v.id, targets: v.nodes.map((n) => n.target.join(" ")) }))).toEqual([]);
   }
 });
+
+test("a sick afternoon leaves the allowance alone, and a day off is not counted", async ({ page, browser }) => {
+  await signIn(page, "eli@roster.test");
+  await page.goto("/leave/new");
+  await page.getByLabel("Kind of leave").click();
+  await page.getByRole("option", { name: "Sick leave" }).click();
+  await pickDates(page, "2027-11-08", "2027-11-08");
+  await page.getByLabel("Part of the day").click();
+  await page.getByRole("option", { name: "Afternoon" }).click();
+  await expect(page.getByText("0.5 working days · Mon 8 Nov, afternoon")).toBeVisible();
+  await expect(page.getByText("Your allowance stays as it is")).toBeVisible();
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await page.getByRole("button", { name: "Submit request" }).click();
+  await expect(page).toHaveURL(/\/leave\/[0-9a-f-]{36}$/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Mon 8 Nov, afternoon");
+  await expect(page.getByText("Sick leave", { exact: true })).toBeVisible();
+
+  // HR takes Friday out of Eli's week.
+  const hr = await (await browser.newContext()).newPage();
+  await signIn(hr, "hana@roster.test");
+  await hr.goto("/directory/seed-eli");
+  await hr.getByRole("button", { name: "Edit", exact: true }).click();
+  const drawer = hr.getByRole("dialog", { name: "Edit person" });
+  await drawer.getByRole("button", { name: "Friday" }).click();
+  await expect(drawer.getByRole("button", { name: "Friday" })).toHaveAttribute("aria-pressed", "false");
+  expect((await new AxeBuilder({ page: hr }).analyze()).violations).toEqual([]);
+  await drawer.getByRole("button", { name: "Save changes" }).click();
+  await expect(drawer).toBeHidden();
+  await expect(hr.getByText("Mon–Thu")).toBeVisible();
+  await hr.context().close();
+
+  await page.goto("/leave/new");
+  await pickDates(page, "2027-11-18", "2027-11-19");
+  await expect(page.getByText("1 working day · Thu 18 – Fri 19 Nov")).toBeVisible();
+});

@@ -221,6 +221,10 @@ The engine (no screens yet; see `docs/adr/0008-leave-engine.md`) is `features/le
   the next revision. Approved leave that has started cannot be edited; HR can cancel it with a
   reason. HR can record leave for someone else (already approved, past dates allowed) but not for
   themselves.
+- **Kinds, half days and working days:** only annual leave uses the allowance; sick, unpaid and
+  parental leave are recorded beside it. HR sets the weekdays someone works in "Edit person"; a
+  change recounts leave that is pending or has not started. See ADR 0013.
+- **Withdrawing or cancelling:** whoever decides the person's leave is told by email.
 - **Holidays:** adding, moving or removing a holiday recounts pending and not-yet-started approved
   requests that cover the date. A request that ends up with 0 working days is withdrawn and the
   employee and approver are emailed. Started or finished leave is never changed. Removing a

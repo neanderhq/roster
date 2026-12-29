@@ -26,7 +26,7 @@ export function Segments({ label, items }: { label: string; items: Segment[] }) 
               openTab(item.href);
             }}
             aria-current={(next ? item.href === next : item.current) ? "page" : undefined}
-            className="inline-flex h-8 min-w-11 flex-none items-center justify-center rounded-md px-3 text-sm font-medium whitespace-nowrap text-(--segment-ink) transition-colors hover:text-foreground aria-[current=page]:bg-(--segment-active) aria-[current=page]:text-foreground aria-[current=page]:shadow-sm max-md:h-11"
+            className="inline-flex h-8 min-w-11 flex-none items-center justify-center rounded-md px-3 text-sm font-medium whitespace-nowrap text-[color-mix(in_srgb,var(--muted-foreground)_88%,var(--foreground))] transition-colors hover:text-foreground aria-[current=page]:bg-(--segment-active) aria-[current=page]:text-foreground aria-[current=page]:shadow-sm max-md:h-11"
           >
             {item.label}
             {item.count === undefined ? null : <span data-count-badge="">{item.count > 99 ? "99+" : item.count}</span>}
