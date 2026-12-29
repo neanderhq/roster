@@ -1,0 +1,65 @@
+/* The org chart: one tree. A phone and every deeper level show it as an indented list; on a wide screen
+   the teams of someone at the top stand side by side. It scrolls inside its own box, never the page. */
+[data-org-frame] { --org-line: color-mix(in srgb, var(--foreground) 22%, var(--card)); --org-card: 15.5rem; position: relative; overflow: auto; overscroll-behavior-x: contain; border: 1px solid var(--edge); border-radius: 14px; background: var(--card); }
+[data-org-frame] [role="tree"] { padding: 20px; }
+[data-org-frame] [role="treeitem"] { position: relative; outline: none; }
+[data-org-card] { position: relative; display: flex; align-items: center; gap: 10px; min-height: 60px; padding: 8px 8px 8px 12px; border: 1px solid var(--edge); border-radius: 10px; background: var(--card); font-size: 12px; line-height: 16px; color: var(--muted-foreground); transition: background-color 140ms, border-color 140ms; }
+[data-org-card]:hover { background: color-mix(in srgb, var(--foreground) 4%, var(--card)); }
+[data-org-card] p, [data-org-name] { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+[data-org-name] { font-size: 14px; line-height: 20px; font-weight: 500; color: var(--foreground); outline: none; }
+[data-org-name]::after { content: ""; position: absolute; inset: 0; border-radius: 9px; }
+[data-org-card] > button { position: relative; z-index: 1; display: flex; align-items: center; gap: 2px; flex: none; height: 32px; padding: 0 6px 0 8px; border-radius: 8px; font-size: 13px; font-weight: 500; color: var(--foreground); transition: background-color 140ms; }
+[data-org-card] > button:hover { background: var(--accent); }
+[data-org-card] > button svg { width: 16px; height: 16px; color: var(--muted-foreground); transition: rotate 180ms; }
+[data-org-card] > button[data-open] svg { rotate: 180deg; }
+[data-org-frame] [role="treeitem"]:focus-visible > [data-org-card] { border-color: var(--ring); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ring) 45%, transparent); }
+[data-org-card][data-quiet] { border-style: dashed; background: transparent; }
+[data-org-card][data-quiet] [data-org-name] { font-weight: 400; color: var(--muted-foreground); }
+[data-org-card][data-quiet] > [data-avatar] { opacity: .55; }
+[data-org-card][data-marked] { border-color: var(--primary); background: color-mix(in srgb, var(--primary) 9%, var(--card)); box-shadow: 0 0 0 1px var(--primary); }
+
+/* Indented: a line down the side and a short one to each person. */
+[data-org-tops], [data-org-alone] { display: grid; gap: 12px; }
+[data-org-alone] > p { font-size: 13px; line-height: 20px; color: var(--muted-foreground); }
+[data-org-tops] + [data-org-alone] { margin-top: 24px; }
+[data-org-team] { display: grid; gap: 8px; margin-top: 8px; padding-left: 20px; }
+[data-org-rest] { margin-top: 0; padding-left: 0; }
+[data-org-team] > [role="treeitem"]::before { content: ""; position: absolute; top: -8px; bottom: 0; left: -10px; border-left: 1px solid var(--org-line); }
+[data-org-team] > [role="treeitem"]:last-child::before { bottom: auto; height: 38px; }
+[data-org-team="row"]:has(> [data-org-rest]) > [role="treeitem"]::before { bottom: 0; height: auto; }
+[data-org-team] > [role="treeitem"]::after { content: ""; position: absolute; top: 30px; left: -10px; width: 10px; border-top: 1px solid var(--org-line); }
+
+@media (max-width: 767px) {
+  [data-org-frame] [role="tree"] { padding: 12px; }
+  [data-org-team] { padding-left: 14px; }
+  [data-org-team] > [role="treeitem"]::before { left: -7px; }
+  [data-org-team] > [role="treeitem"]::after { left: -7px; width: 7px; }
+  /* Deep teams stop moving right, so a name always has room. */
+  [data-org-team] [data-org-team] [data-org-team] [data-org-team] { padding-left: 7px; }
+  [data-org-card] > button { height: 44px; min-width: 44px; justify-content: center; }
+}
+
+@media (min-width: 768px) {
+  [data-org-frame] { max-height: max(24rem, calc(100dvh - 15.5rem)); cursor: grab; }
+  [data-org-frame][data-dragging] { cursor: grabbing; user-select: none; }
+  [data-org-frame][data-dragging] * { cursor: grabbing; }
+  [data-org-frame] [role="tree"] { width: max-content; min-width: 100%; padding: 24px; }
+  [data-org-card] { width: var(--org-card); }
+  [data-org-tops] { display: flex; justify-content: safe center; align-items: flex-start; gap: 40px; }
+  [data-org-alone] { grid-template-columns: repeat(auto-fill, var(--org-card)); max-width: calc(100vw - 22rem); }
+  [data-org-alone] > p { grid-column: 1 / -1; }
+  [data-org-tops] > [role="treeitem"]:has(> [data-org-team="row"]) { display: flex; flex-direction: column; align-items: center; }
+  /* Teams side by side, joined by a line across. */
+  [data-org-team="row"] { position: relative; display: flex; align-items: flex-start; gap: 0; margin-top: 20px; padding: 20px 0 0; }
+  [data-org-team="row"]::before { content: ""; position: absolute; top: -20px; left: 50%; height: 20px; border-left: 1px solid var(--org-line); }
+  [data-org-team="row"] > * { position: relative; padding-inline: 10px; }
+  [data-org-team="row"] > [role="treeitem"]::before, [data-org-team="row"]:has(> [data-org-rest]) > [role="treeitem"]::before { top: -20px; bottom: auto; left: calc(10px + var(--org-card) / 2); height: 20px; }
+  [data-org-team="row"] > ::after, [data-org-team="row"] > [role="treeitem"]::after { content: ""; position: absolute; top: -20px; right: 0; left: 0; width: auto; border-top: 1px solid var(--org-line); }
+  [data-org-team="row"] > :first-child::after { left: calc(10px + var(--org-card) / 2); }
+  [data-org-team="row"] > :last-child::after { right: calc(100% - 10px - var(--org-card) / 2); }
+  [data-org-team="row"] > :only-child::after { display: none; }
+  [data-org-rest]::before { content: ""; position: absolute; top: -20px; left: calc(10px + var(--org-card) / 2); height: 20px; border-left: 1px solid var(--org-line); }
+  [data-org-rest] > [role="treeitem"]:is(:not(:first-child))::before { left: calc(var(--org-card) / 2); height: 8px; }
+  [data-org-rest] > [role="treeitem"]:first-child::before, [data-org-rest] > [role="treeitem"]::after { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { [data-org-frame] * { transition: none !important; } }

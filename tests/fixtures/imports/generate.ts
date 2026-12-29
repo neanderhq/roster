@@ -9,7 +9,7 @@ export function importRows(company: Company): ImportCsvPerson[] {
     const manager = person.managerKey ? company.people.find((candidate) => candidate.key === person.managerKey) : undefined;
     return Object.assign({}, person, {
       full_name: person.name,
-      job_title: null,
+      job_title: person.jobTitle || null,
       email: person.email.replace("@roster.test", "@roster.import.test"),
       manager_email: manager ? manager.email.replace("@roster.test", "@roster.import.test") : "",
       status: "active",

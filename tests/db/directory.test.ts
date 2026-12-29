@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { performance } from "node:perf_hooks";
-import { DIRECTORY_SORT_KEYS, loadDirectoryProfile, searchDirectory } from "../../features/directory/queries";
+import { DIRECTORY_SORT_KEYS, loadDirectoryProfile, loadOrg, searchDirectory } from "../../features/directory/queries";
 import { inviteStaff } from "../../features/staff/service";
 import { seedUserId, setupAuthDatabase, state, viewerFor } from "./auth/helpers";
 
@@ -126,5 +126,24 @@ describe("performance", () => {
     const sorted = [...timings].sort((a, b) => a - b);
     const p95 = sorted[Math.ceil(0.95 * sorted.length) - 1]!;
     expect(p95).toBeLessThan(300);
+  });
+});
+
+describe("the org chart", () => {
+  it("holds the people the viewer finds in the directory, and nothing else about them", async () => {
+    const people = await loadOrg(ana);
+    const { rows } = await state.database.client.query("SELECT count(*)::int AS n FROM staff WHERE status = 'active'");
+    expect(people).toHaveLength(rows[0].n);
+    expect(people.find((person) => person.id === seedUserId("max"))).toBeUndefined();
+    expect(people.find((person) => person.id === seedUserId("ben"))?.managerId).toBe(seedUserId("mia"));
+    expect(Object.keys(people[0]!).sort()).toEqual(["department", "departmentId", "id", "managerId", "name", "title"]);
+  });
+
+  it("says when nobody has a title, so the list can leave the column out", async () => {
+    expect((await search("")).hasTitles).toBe(true);
+    await state.database.client.query("CREATE TEMP TABLE kept_titles AS SELECT user_id, job_title FROM staff");
+    await state.database.client.query("UPDATE staff SET job_title = NULL");
+    expect((await search("")).hasTitles).toBe(false);
+    await state.database.client.query("UPDATE staff s SET job_title = k.job_title FROM kept_titles k WHERE k.user_id = s.user_id");
   });
 });

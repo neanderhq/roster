@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, count, desc, eq, ilike, inArray, or, type SQL } from "drizzle-orm";
+import { and, asc, count, desc, eq, ilike, inArray, isNotNull, or, type SQL } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { PAGE_SIZE } from "@/components/app/pagination";
 import { ROLES } from "@/lib/auth/permissions";
@@ -8,6 +8,7 @@ import { db } from "@/lib/db/client";
 import { departments, staff, user } from "@/lib/db/schema";
 import { policies } from "@/lib/authz/policies";
 import { relationTo } from "@/lib/authz/relationship";
+import type { OrgPerson } from "./org";
 import { loadActiveReports } from "@/features/staff/queries";
 
 export const DIRECTORY_SORT_KEYS = ["name", "department", "title"] as const;
@@ -77,7 +78,7 @@ export async function searchDirectory(viewer: Viewer, params: DirectorySearchPar
       .leftJoin(managerUser, eq(managerUser.id, staff.managerId))
       .where(where);
 
-  const [rows, [total]] = await Promise.all([
+  const [rows, [total], [titled]] = await Promise.all([
     base()
       .orderBy(order, asc(user.id))
       .limit(PAGE_SIZE)
@@ -87,11 +88,14 @@ export async function searchDirectory(viewer: Viewer, params: DirectorySearchPar
       .from(staff)
       .innerJoin(user, eq(user.id, staff.userId))
       .where(where),
+    db().select({ id: staff.userId }).from(staff).where(and(inArray(staff.status, visibleStatuses), isNotNull(staff.jobTitle))).limit(1),
   ]);
 
   return {
     rows: rows.map(({ status, ...row }) => (isHr ? { ...row, status } : row)),
     total: total?.value ?? 0,
+    /** False while nobody the viewer sees has a title: then the column says nothing. */
+    hasTitles: titled !== undefined,
   };
 }
 
@@ -138,4 +142,15 @@ export async function loadDirectoryProfile(viewer: Viewer, personId: string) {
   const reports = await loadActiveReports(person.id);
   const showLeave = policies.viewLeave.check(viewer, { relation });
   return { person, reports, showLeave };
+}
+
+/** Everyone the viewer finds in the directory, with who they report to. Nothing about leave. */
+export async function loadOrg(viewer: Viewer): Promise<OrgPerson[]> {
+  return db()
+    .select({ id: staff.userId, name: user.name, title: staff.jobTitle, department: departments.name, departmentId: staff.departmentId, managerId: staff.managerId })
+    .from(staff)
+    .innerJoin(user, eq(user.id, staff.userId))
+    .leftJoin(departments, eq(departments.id, staff.departmentId))
+    .where(inArray(staff.status, viewer.role === "hr_admin" ? ["active", "invited"] : ["active"]))
+    .orderBy(asc(user.name), asc(user.id));
 }

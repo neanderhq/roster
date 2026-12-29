@@ -4,6 +4,7 @@ import { PageHeader } from "@/components/app/page-header";
 import { Fact, Facts, Panel, PanelBody, rowClass, rowLink } from "@/components/app/panel";
 import { RecordName } from "@/components/app/record-name";
 import { InitialsAvatar } from "@/components/house/initials-avatar";
+import { Button } from "@/components/ui/button";
 import { PersonStatusBadge } from "@/components/app/person-status-badge";
 import { loadDirectoryProfile } from "@/features/directory/queries";
 import { authorizePage } from "@/lib/authz/page";
@@ -26,7 +27,15 @@ export default async function DirectoryPersonPage({ params }: { params: Promise<
   return (
     <>
       <RecordName name={person.name} />
-      <PageHeader title={person.name} status={viewer.role === "hr_admin" ? <PersonStatusBadge status={person.status} /> : undefined} description={person.email} />
+      <PageHeader title={person.name} status={viewer.role === "hr_admin" ? <PersonStatusBadge status={person.status} /> : undefined} description={person.email}
+        action={
+          person.status === "deactivated" ? undefined : (
+            <Button asChild variant="outline">
+              <Link href={`/directory?view=chart&person=${person.id}`}>Show in org chart</Link>
+            </Button>
+          )
+        }
+      />
       <div className="flex flex-col gap-6">
           <Panel title="Work">
             <PanelBody>

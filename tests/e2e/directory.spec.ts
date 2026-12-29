@@ -18,6 +18,14 @@ async function signIn(page: Page, email: string) {
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Hello");
 }
 
+const noAxeViolations = async (page: Page) => {
+  await settled(page);
+  const results = await new AxeBuilder({ page }).analyze();
+  expect(results.violations.map((v) => ({ rule: v.id, targets: v.nodes.map((n) => n.target.join(" ")) }))).toEqual([]);
+};
+const noOverflow = async (page: Page) =>
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+
 test("search, filters, pagination and profiles", async ({ page }) => {
   await signIn(page, "hana@roster.test");
 
@@ -114,4 +122,42 @@ test("directory passes axe and fits at 390 px", async ({ page }) => {
   await page.goto("/directory?q=ROSTER.TEST");
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+});
+
+test("the org chart opens teams, finds people and works with the keyboard", async ({ page }) => {
+  await signIn(page, "ana@roster.test");
+  await page.goto("/directory");
+  await page.getByRole("link", { name: "Org chart", exact: true }).click();
+  await expect(page).toHaveURL(/view=chart/);
+  const tree = page.getByRole("tree", { name: "Org chart" });
+  const hana = tree.getByRole("treeitem", { name: /^Hana Tesfaye, Chief People Officer/ });
+  await expect(hana).toHaveAttribute("aria-expanded", "true");
+  const hugo = tree.getByRole("treeitem", { name: /^Hugo Lindgren/ });
+  await expect(hugo).toHaveAttribute("aria-expanded", "false");
+
+  // Search opens the way to a person and marks them.
+  await page.getByLabel("Search directory").fill("Ben Carter");
+  await expect(page.getByText("1 person matches “Ben Carter”")).toBeVisible();
+  const ben = tree.getByRole("treeitem", { name: /^Ben Carter/ });
+  await expect(ben).toHaveAttribute("aria-selected", "true");
+  await noOverflow(page);
+  await noAxeViolations(page);
+
+  await ben.focus();
+  await page.keyboard.press("ArrowLeft");
+  const mia = tree.getByRole("treeitem", { name: /^Mia Okafor/ });
+  await expect(mia).toBeFocused();
+  await page.keyboard.press("ArrowLeft");
+  await expect(mia).toHaveAttribute("aria-expanded", "false");
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("ArrowRight");
+  await expect(tree.getByRole("treeitem", { name: /^Ana Silva/ })).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("heading", { level: 1, name: "Ana Silva" })).toBeVisible();
+
+  await page.getByRole("link", { name: "Show in org chart" }).click();
+  await expect(tree.getByRole("treeitem", { name: /^Ana Silva/ })).toHaveAttribute("aria-selected", "true");
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await noOverflow(page);
 });

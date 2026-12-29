@@ -4,13 +4,15 @@ import { InitialsAvatar } from "@/components/house/initials-avatar";
 import { DataTable, parsePage, parseSort, type Column } from "@/components/app/data-table";
 import { EmptyState } from "@/components/app/empty-state";
 import { Results } from "@/components/app/view";
+import { Segments } from "@/components/app/segments";
 import { PageHeader } from "@/components/app/page-header";
 import { Pagination } from "@/components/app/pagination";
 import { PersonStatusBadge } from "@/components/app/person-status-badge";
-import { DIRECTORY_SORT_KEYS, loadDirectoryFilters, searchDirectory, type DirectoryRow } from "@/features/directory/queries";
+import { DIRECTORY_SORT_KEYS, loadDirectoryFilters, loadOrg, searchDirectory, type DirectoryRow } from "@/features/directory/queries";
 import { authorizePage } from "@/lib/authz/page";
 import { policies } from "@/lib/authz/policies";
-import { param, type SearchParams } from "@/lib/url";
+import { param, withParams, type SearchParams } from "@/lib/url";
+import { OrgChart } from "./org-chart";
 import { DirectoryFilters } from "./directory-filters";
 
 export const metadata = { title: "Directory" };
@@ -23,7 +25,29 @@ export default async function DirectoryPage({ searchParams }: { searchParams: Pr
   const includeDeactivated = param(params, "includeDeactivated") === "1" && policies.viewDeactivatedStaff.check(viewer);
   const sort = parseSort(params, DIRECTORY_SORT_KEYS, { key: "name", dir: "asc" });
   const page = parsePage(params);
-  const [{ rows, total }, filters] = await Promise.all([
+  const views = (
+    <Segments
+      label="Directory view"
+      items={[
+        { href: withParams("/directory", params, { view: null, person: null }), label: "List", current: param(params, "view") !== "chart" },
+        { href: withParams("/directory", params, { view: "chart", page: null, manager: null, includeDeactivated: null }), label: "Org chart", current: param(params, "view") === "chart" },
+      ]}
+    />
+  );
+  if (param(params, "view") === "chart") {
+    const [people, filters] = await Promise.all([loadOrg(viewer), loadDirectoryFilters()]);
+    const dept = param(params, "dept");
+    return (
+      <>
+        <PageHeader title="Directory" description="Find people, their teams and their contact details." />
+        <DirectoryFilters departments={filters.departments} views={views} />
+        <Results>
+          <OrgChart people={people} term={term ?? ""} person={param(params, "person")} departmentId={filters.departments.some((item) => item.id === dept) ? dept : undefined} />
+        </Results>
+      </>
+    );
+  }
+  const [{ rows, total, hasTitles }, filters] = await Promise.all([
     searchDirectory(viewer, {
       q: term,
       departmentId: param(params, "dept"),
@@ -51,7 +75,7 @@ export default async function DirectoryPage({ searchParams }: { searchParams: Pr
       ),
     },
     { key: "email", header: "Email", cell: (row) => row.email },
-    { key: "title", header: "Title", sortable: true, cell: (row) => row.title ?? "—" },
+    ...(hasTitles ? [{ key: "title", header: "Title", sortable: true, cell: (row: DirectoryRow) => row.title ?? "—" }] : []),
     { key: "department", header: "Department", sortable: true, cell: (row) => row.department ?? "—" },
     { key: "manager", header: "Manager", cell: (row) => row.manager ?? "—" },
   ];
@@ -62,7 +86,7 @@ export default async function DirectoryPage({ searchParams }: { searchParams: Pr
   return (
     <>
       <PageHeader title="Directory" description="Find people, their teams and their contact details." />
-      <DirectoryFilters departments={filters.departments} managers={filters.managers} canIncludeDeactivated={isHr} />
+      <DirectoryFilters departments={filters.departments} managers={filters.managers} canIncludeDeactivated={isHr} views={views} />
       <Results>
         {rows.length === 0 ? (
           <EmptyState
