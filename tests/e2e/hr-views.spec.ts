@@ -273,6 +273,28 @@ test("the settings beside the side panel keep every control in sight on medium-w
   }
 });
 
+test("the directory keeps its views, filters and search in the same places on both views", async ({ page }) => {
+  await signIn(page, "hugo@roster.test");
+  for (const width of [390, 768, 1024, 1280, 1440]) {
+    await page.setViewportSize({ width, height: 850 });
+    const places = [];
+    for (const path of ["/directory", "/directory?view=chart"]) {
+      await page.goto(path);
+      await settled(page);
+      const box = async (one: ReturnType<Page["locator"]>) => (await one.boundingBox())!;
+      const views = await box(page.getByRole("navigation", { name: "Directory view" }));
+      const department = await box(page.getByRole("combobox", { name: /^Department/ }));
+      const search = await box(page.getByLabel("Search directory"));
+      if (width >= 768) expect(department.y).toBe(views.y);
+      if (width >= 1280) expect(search.y).toBe(views.y);
+      else expect(search.y).toBeGreaterThan(department.y);
+      places.push({ views, department: width >= 768 ? department : null, search: width >= 768 ? search : null });
+    }
+    expect(places[1], `at ${width}`).toEqual(places[0]);
+    await noOverflow(page);
+  }
+});
+
 test("HR ticks several statuses in one list, by keyboard and from an older address", async ({ page }) => {
   await signIn(page, "hugo@roster.test");
   await page.goto("/admin/leave?status=pending&status=approved");

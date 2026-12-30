@@ -62,7 +62,7 @@ export default async function DirectoryPage({ searchParams }: { searchParams: Pr
     return (
       <>
         {header}
-        <DirectoryFilters departments={filters.departments} views={views} />
+        <DirectoryFilters departments={filters.departments} hr={isHr} views={views} />
         <Results>
           <OrgChart people={people} term={term ?? ""} person={param(params, "person")} departmentId={filters.departments.some((item) => item.id === dept) ? dept : undefined} />
         </Results>
