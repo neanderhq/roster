@@ -64,7 +64,8 @@ function Balance({ balance, small = false }: { balance: BalanceView; small?: boo
       </div>
       {parts.length > 0 ? (
         <>
-          <div aria-hidden="true" className={cn("mt-2 flex gap-0.5 overflow-hidden rounded-full", small ? "h-1.5" : "h-2.5")}>
+          {/* Every progress bar is 8 px thick. The taller line of the big number has more room under it, so both bars sit equally far from their text. */}
+          <div aria-hidden="true" data-progress="" className={cn("flex h-2 gap-0.5 overflow-hidden rounded-full", small ? "mt-2" : "mt-1")}>
             {parts.map((part) => <span key={part.label} className={part.look} style={{ flex: `${part.days} 1 0` }} />)}
           </div>
           {parts.length > 1 ? (
@@ -89,7 +90,7 @@ function Balances({ balance, next }: { balance: BalanceView | null; next: Balanc
   return (
     <>
       <Balance balance={balance} />
-      {next ? <div className="mt-4 border-t border-(--edge) pt-3"><Balance balance={next} small /></div> : null}
+      {next ? <div className="mt-4 border-t border-(--edge) pt-4"><Balance balance={next} small /></div> : null}
     </>
   );
 }
@@ -137,7 +138,7 @@ export function YourLeave({ balance, nextYear, next, today, className }: { balan
     <Widget id="your-leave" title="Your leave" more={{ href: "/leave", label: "My leave" }} className={className}>
       <Body>
         <Balances balance={balance} next={nextYear} />
-        <div className="mt-4 border-t border-(--edge) pt-3">
+        <div className="mt-4 border-t border-(--edge) pt-4">
           {next ? <><p className="mb-1 text-xs text-muted-foreground">Next leave</p><NextLeaveLine next={next} today={today} /></> : <Quiet>No leave planned.</Quiet>}
         </div>
       </Body>

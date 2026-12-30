@@ -27,6 +27,10 @@ test("an employee's dashboard is made of widgets, one column on a phone", async 
   const boxes = await Promise.all(["Leave balance", "Next leave", "Next holiday"].map((name) => page.getByRole("region", { name }).boundingBox()));
   expect(new Set(boxes.map((box) => Math.round(box!.y))).size).toBe(1);
   expect(new Set(boxes.map((box) => Math.round(box!.height))).size).toBe(1);
+  // One thickness for every progress bar, whatever the size of the text above it.
+  const bars = await page.locator("[data-progress]").evaluateAll((all) => all.map((bar) => bar.getBoundingClientRect().height));
+  expect(bars.length).toBeGreaterThan(0);
+  expect(new Set(bars)).toEqual(new Set([8]));
   await noAxeViolations(page);
   await page.setViewportSize({ width: 375, height: 812 });
   await noOverflow(page);
