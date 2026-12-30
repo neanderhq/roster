@@ -80,8 +80,12 @@ test("HR reaches every set-up page from Settings", async ({ page }) => {
   const list = page.getByRole("navigation", { name: "Settings" });
   const top = async () => (await list.boundingBox())!.y;
   expect(Math.abs((await top()) - (await page.getByRole("heading", { level: 2, name: "Holidays" }).boundingBox())!.y)).toBeLessThan(4);
-  await page.setViewportSize({ width: 1280, height: 420 });
-  await page.evaluate(() => scrollTo(0, 400));
+  await sections.filter({ hasText: "Audit log" }).click();
+  await expect(page.getByRole("heading", { level: 2, name: "Audit log" })).toBeVisible();
+  await settled(page);
+  await page.setViewportSize({ width: 1280, height: 600 });
+  await page.evaluate(() => scrollTo(0, 200));
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(100);
   await expect.poll(top).toBe(77);
   await expect(page.getByRole("navigation", { name: "Breadcrumb" })).toContainText("Settings");
 });
