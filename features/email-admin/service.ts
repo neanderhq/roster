@@ -4,10 +4,15 @@ import { writeAudit } from "@/lib/audit";
 import { getClock } from "@/lib/clock";
 import { withTransaction } from "@/lib/db/tx";
 import { drainAfterCommit } from "@/lib/email/outbox";
+import { emailIsOff } from "@/lib/email/state";
 import { DomainError } from "@/lib/errors";
 import type { Viewer } from "@/lib/authz/viewer";
 
 type Row = { id: string; status: string; attempts: number; has_payload: boolean };
+
+function refuseWhileOff() {
+  if (emailIsOff()) throw new DomainError("INVALID", "Email is not set up, so nothing can be sent");
+}
 
 /** Puts one locked row back in the queue. Throws for rows that cannot or need not be retried. */
 async function requeue(tx: Parameters<Parameters<typeof withTransaction>[0]>[0], viewer: Viewer, row: Row, now: string): Promise<boolean> {
@@ -38,6 +43,7 @@ async function requeue(tx: Parameters<Parameters<typeof withTransaction>[0]>[0],
  * so pressing it twice, or racing the background job, still sends once.
  */
 export async function retryEmail(viewer: Viewer, id: string): Promise<{ queued: boolean }> {
+  refuseWhileOff();
   const now = getClock().now().toISOString();
   const queued = await withTransaction(async (tx) => {
     const found = await tx.execute<Row>(sql`SELECT id, status, attempts, payload IS NOT NULL AS has_payload FROM email_outbox WHERE id = ${id}::uuid FOR UPDATE`);
@@ -51,6 +57,7 @@ export async function retryEmail(viewer: Viewer, id: string): Promise<{ queued: 
 
 /** "Retry all failed": every failed email that still has its payload. Dead ones are retried one by one. */
 export async function retryAllFailed(viewer: Viewer): Promise<{ queued: number }> {
+  refuseWhileOff();
   const now = getClock().now().toISOString();
   const ids = await withTransaction(async (tx) => {
     const found = await tx.execute<Row>(sql`

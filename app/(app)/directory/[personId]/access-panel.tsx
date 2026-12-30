@@ -61,7 +61,7 @@ export function AccessPanel({
               destructive={false}
               trigger={<Button variant="outline">Reactivate</Button>}
               title={`Reactivate ${name}?`}
-              description={`${name} can sign in again if they have a password; otherwise they get a new invitation. Leave that was closed stays closed.`}
+              description={`${name} can sign in again if they have a password; otherwise a new invitation is made for them. Leave that was closed stays closed.`}
               confirmLabel="Reactivate"
               pendingLabel="Reactivating…"
               onConfirm={async () => {

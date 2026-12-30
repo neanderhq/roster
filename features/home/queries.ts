@@ -3,6 +3,7 @@ import { and, asc, eq, ne, or, sql } from "drizzle-orm";
 import { resolveApprover } from "@/features/leave/approver";
 import { policies } from "@/lib/authz/policies";
 import type { Viewer } from "@/lib/authz/viewer";
+import { deliverySql, type Delivery } from "@/lib/email/state";
 import { getClock } from "@/lib/clock";
 import { db } from "@/lib/db/client";
 import { staff, user } from "@/lib/db/schema";
@@ -63,18 +64,18 @@ export async function loadOwnTeam(viewerId: string): Promise<{ people: Teammate[
   return { people: [...people.filter((person) => person.isManager), ...people.filter((person) => !person.isManager)], lead };
 }
 
-export type PendingInvitation = { id: string; name: string; invitedAt: string; expiresAt: string; expired: boolean };
+export type PendingInvitation = { id: string; name: string; invitedAt: string; expiresAt: string; expired: boolean; delivery: Delivery };
 
 /** People who were invited and have not joined, those whose link ran out first. A cancelled invitation waits for nobody. */
 export async function pendingInvitations(viewer: Viewer, limit: number): Promise<{ rows: PendingInvitation[]; total: number }> {
   if (!policies.manageStaff.check(viewer)) return { rows: [], total: 0 };
   const now = getClock().now().toISOString();
   const { rows } = await db().execute<PendingInvitation & { total: number }>(sql`
-    SELECT s.user_id AS id, u.name, i.created_at AS "invitedAt", i.expires_at AS "expiresAt", i.expires_at <= ${now}::timestamptz AS expired, count(*) OVER ()::int AS total
+    SELECT s.user_id AS id, u.name, i.created_at AS "invitedAt", i.expires_at AS "expiresAt", i.expires_at <= ${now}::timestamptz AS expired, ${deliverySql(sql`i.id`)} AS delivery, count(*) OVER ()::int AS total
     FROM staff s
     JOIN "user" u ON u.id = s.user_id
-    JOIN LATERAL (SELECT created_at, expires_at, revoked_at FROM invitations WHERE staff_id = s.user_id ORDER BY created_at DESC, id LIMIT 1) i ON true
+    JOIN LATERAL (SELECT id, created_at, expires_at, revoked_at FROM invitations WHERE staff_id = s.user_id ORDER BY created_at DESC, id LIMIT 1) i ON true
     WHERE s.status = 'invited' AND i.revoked_at IS NULL
     ORDER BY i.expires_at, u.name LIMIT ${limit}`);
-  return { rows: rows.map((row) => ({ id: row.id, name: row.name, expired: row.expired, invitedAt: new Date(row.invitedAt).toISOString(), expiresAt: new Date(row.expiresAt).toISOString() })), total: rows[0]?.total ?? 0 };
+  return { rows: rows.map((row) => ({ id: row.id, name: row.name, expired: row.expired, delivery: row.delivery, invitedAt: new Date(row.invitedAt).toISOString(), expiresAt: new Date(row.expiresAt).toISOString() })), total: rows[0]?.total ?? 0 };
 }

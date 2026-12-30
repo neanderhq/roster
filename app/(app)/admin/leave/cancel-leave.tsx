@@ -10,6 +10,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { useEmailOff } from "@/components/app/email-state";
 import { useActionResult } from "@/components/app/use-action-result";
 import { cancelAction } from "@/features/approvals/actions";
 
@@ -22,6 +23,7 @@ export function CancelLeave({ requestId, version, person, dates }: { requestId: 
   const opener = useRef<HTMLButtonElement>(null);
   const router = useRouter();
   const report = useActionResult();
+  const off = useEmailOff();
 
   async function submit() {
     if (busy) return;
@@ -65,7 +67,7 @@ export function CancelLeave({ requestId, version, person, dates }: { requestId: 
         <DialogHeader>
           <DialogTitle>Cancel {person}&apos;s leave?</DialogTitle>
           <DialogDescription>
-            {dates}. The days return to their balance and {person} is told why.
+            {dates}. The days return to their balance. {off ? `Email is not set up, so tell ${person} yourself.` : `${person} is told why by email.`}
           </DialogDescription>
         </DialogHeader>
         <div className="flex flex-col gap-1.5">

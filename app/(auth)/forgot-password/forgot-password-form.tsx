@@ -29,7 +29,7 @@ export function ForgotPasswordForm() {
         ? authMessage(0, "")
         : error?.status === 429
         ? "Too many requests. Try again later."
-        : "If that address belongs to an active account, we've sent a reset link.",
+        : "If that address belongs to an active account, a reset link is on its way. If nothing arrives, tell your HR team.",
     );
   }
 

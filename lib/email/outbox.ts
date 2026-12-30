@@ -9,6 +9,7 @@ import { getEmailSender } from "./index";
 import { ensureOutboxSchedule } from "./schedule";
 import { renderEmail } from "./render";
 import { SendError, sanitizeErrorMessage } from "./sender";
+import { EMAIL_OFF, emailIsOff } from "./state";
 import { isEmailKind, registry, type EmailKind } from "./templates/registry";
 import type { z } from "zod";
 
@@ -17,6 +18,8 @@ export const BACKOFF_MINUTES = [1, 5, 30, 120, 720] as const;
 export const MAX_ATTEMPTS = BACKOFF_MINUTES.length + 1;
 const LOCK_MINUTES = 2;
 const RETENTION_DAYS = 90;
+/** An email nobody tried to send for this long is old news. */
+const STALE_DAYS = 3;
 let scheduleReady: Promise<void> | undefined;
 
 /** Lazy product initialization keeps health/sign-in probes free of provider calls. */
@@ -76,6 +79,30 @@ const dueCondition = (now: string) => sql`(
 )`;
 
 /**
+ * Closes emails that must not go out any more: all of them while email is off, so nothing old is sent
+ * when it is switched on later, and otherwise those that have been due for days. The payload goes too,
+ * because it can hold a link.
+ */
+async function closeUnsendable(now: Date): Promise<number> {
+  const off = emailIsOff();
+  const stale = new Date(now.getTime() - STALE_DAYS * 86_400_000).toISOString();
+  const which = off
+    ? sql`status IN ('pending', 'sending', 'failed')`
+    : sql`(status IN ('pending', 'failed') AND next_attempt_at < ${stale}::timestamptz) OR (status = 'sending' AND locked_until < ${stale}::timestamptz)`;
+  const closed = await db().execute(sql`
+    UPDATE email_outbox SET status = 'dead', payload = NULL, locked_until = NULL, last_error = ${off ? EMAIL_OFF : "Too old to send"} WHERE ${which}
+  `);
+  const count = closed.rowCount ?? 0;
+  if (count > 0) logger.warn("email.closed", { count, reason: off ? "email is off" : "too old" });
+  return count;
+}
+
+/** The email of an invitation that no longer counts is not sent. */
+export async function dropQueuedEmail(tx: Tx, idempotencyKey: string): Promise<void> {
+  await tx.execute(sql`DELETE FROM email_outbox WHERE idempotency_key = ${idempotencyKey} AND status <> 'sent'`);
+}
+
+/**
  * Claims due rows with FOR UPDATE SKIP LOCKED, sends them, and records the outcome.
  * Concurrent callers never claim the same row. A claimed row whose sender crashed is
  * picked up again once `locked_until` passes.
@@ -85,8 +112,12 @@ export async function drainOutbox({
   budgetMs = 4000,
   ids,
 }: { limit?: number; budgetMs?: number; ids?: string[] } = {}): Promise<DrainResult> {
-  await prepareSchedule();
   const clock = getClock();
+  const closed = await closeUnsendable(clock.now());
+  if (emailIsOff()) return { sent: 0, failed: 0, dead: closed, remaining: 0 };
+  await prepareSchedule();
+  // Asked for before a row is claimed, so a sender that cannot start leaves no row behind as "sending".
+  const sender = getEmailSender();
   const started = Date.now();
   const result: DrainResult = { sent: 0, failed: 0, dead: 0, remaining: 0 };
   const claimNow = clock.now();
@@ -112,7 +143,6 @@ export async function drainOutbox({
     RETURNING id, kind, to_email, payload, idempotency_key, attempts
   `);
 
-  const sender = getEmailSender();
   for (const row of claimed.rows) {
     if (Date.now() - started >= budgetMs) {
       // Out of time: hand the row back untouched so the next drain sees it as due.

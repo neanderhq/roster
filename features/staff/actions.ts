@@ -9,6 +9,8 @@ import {
   createDepartment,
   deactivateStaff,
   deleteDepartment,
+  invitationLink,
+  invitationResult,
   inviteStaff,
   reactivateStaff,
   renameDepartment,
@@ -21,8 +23,7 @@ import {
 const asSchema = <T extends z.ZodType>(schema: T) => schema as unknown as z.ZodType<z.output<T>, unknown>;
 
 export const inviteStaffAction = authorizedAction(policies.manageStaff, asSchema(inviteInputSchema), async (viewer, input) => {
-  const created = await inviteStaff(viewer, input);
-  return { staffId: created.staffId };
+  return invitationResult(await inviteStaff(viewer, input));
 });
 
 export const updateStaffAction = authorizedAction(policies.manageStaff, asSchema(updateStaffSchema), (viewer, input) =>
@@ -32,9 +33,10 @@ export const updateStaffAction = authorizedAction(policies.manageStaff, asSchema
 const staffIdSchema = z.object({ userId: z.string().min(1) });
 
 export const resendInviteAction = authorizedAction(policies.manageStaff, staffIdSchema, async (viewer, { userId }) => {
-  await resendInvite(viewer, userId);
-  return null;
+  return invitationResult(await resendInvite(viewer, userId));
 });
+
+export const invitationLinkAction = authorizedAction(policies.manageStaff, staffIdSchema, async (viewer, { userId }) => ({ link: await invitationLink(viewer, userId) }));
 
 export const revokeInviteAction = authorizedAction(policies.manageStaff, staffIdSchema, async (viewer, { userId }) => {
   await revokeInvite(viewer, userId);

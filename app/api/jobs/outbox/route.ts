@@ -1,6 +1,7 @@
 import "server-only";
 import { createHash, timingSafeEqual } from "node:crypto";
 import { getEnv } from "@/lib/env";
+import { emailIsOff } from "@/lib/email/state";
 import { cleanupOutbox, drainOutbox } from "@/lib/email/outbox";
 import { queueReminders } from "@/features/leave/reminders";
 import { cleanupImports } from "@/features/imports/service";
@@ -29,7 +30,7 @@ export async function POST(request: Request): Promise<Response> {
   }
   try {
     // A reminder that cannot be queued must not keep other emails from being sent.
-    const reminders = await queueReminders().catch((error: unknown) => {
+    const reminders = emailIsOff() ? 0 : await queueReminders().catch((error: unknown) => {
       logger.error("jobs.reminders_failed", { reason: error instanceof Error ? error.name : "unknown" });
       return 0;
     });

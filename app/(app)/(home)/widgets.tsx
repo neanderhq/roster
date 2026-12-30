@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { Fragment } from "react";
 import { PanelHeading } from "@/components/house/app-shell";
+import { CopyInvitationLink } from "@/components/app/invitation-link";
 import { PersonAvatar } from "@/components/app/person-avatar";
 import { BalanceBreakdown, formatDates } from "@/components/balance-breakdown";
 import { StatusBadge } from "@/components/status-badge";
@@ -259,10 +260,10 @@ export function PendingInvitations({ rows, total, timezone, className }: { rows:
             <div className="min-w-0 flex-1">
               <Link href={`/directory/${person.id}`} scroll={false} prefetch={false} className="block truncate font-medium underline-offset-4 hover:underline" title={person.name}>{person.name}</Link>
               <p className="text-muted-foreground">
-                {[`Invited ${formatInstantDay(person.invitedAt, timezone)}`, person.expired ? <span key="expired" className="text-status-pending-fg">link ran out {formatInstantDay(person.expiresAt, timezone)}</span> : `link works until ${formatInstantDay(person.expiresAt, timezone)}`].map((part, index) => <Fragment key={index}>{index ? " · " : ""}{part}</Fragment>)}
+                {[`Invited ${formatInstantDay(person.invitedAt, timezone)}`, ...(person.delivery !== "sent" && !person.expired ? [<span key="unsent" className="text-status-pending-fg">not sent by email</span>] : []), person.expired ? <span key="expired" className="text-status-pending-fg">link ran out {formatInstantDay(person.expiresAt, timezone)}</span> : `link works until ${formatInstantDay(person.expiresAt, timezone)}`].map((part, index) => <Fragment key={index}>{index ? " · " : ""}{part}</Fragment>)}
               </p>
             </div>
-            <SendAgain userId={person.id} name={person.name} />
+            {person.delivery !== "sent" && !person.expired ? <CopyInvitationLink userId={person.id} name={person.name} named /> : <SendAgain userId={person.id} name={person.name} />}
           </li>
         ))}
       </ul>

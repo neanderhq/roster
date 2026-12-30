@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { CsvFile, ImportGroup } from "@/components/app/csv-file";
 import { useAddressedDrawer } from "@/components/app/form-sheet";
+import { useEmailOff } from "@/components/app/email-state";
 import { useActionResult } from "@/components/app/use-action-result";
 import { PendingLabel } from "@/components/house/motion";
 import { Button } from "@/components/ui/button";
@@ -133,6 +134,7 @@ function saveLabel({ create, update }: ImportPreview["counts"]): string {
 
 function Preview({ preview, invite, onInvite, busy }: { preview: ImportPreview; invite: boolean; onInvite: (invite: boolean) => void; busy: boolean }) {
   const { counts, rows, batchId } = preview;
+  const off = useEmailOff();
   const of = (action: Changed["action"]) => rows.filter((row): row is Changed => row.action === action);
   // New people without a manager, and people who lose theirs.
   const alone = rows.filter((row): row is Changed => row.action === "create" ? !row.row.manager_email : row.action === "update" && !!row.diff?.manager_email && !row.row.manager_email);
@@ -191,7 +193,8 @@ function Preview({ preview, invite, onInvite, busy }: { preview: ImportPreview; 
           ))}
         </ImportGroup>
       ) : null}
-      {counts.error === 0 && counts.create > 0 ? (
+      {counts.error === 0 && counts.create > 0 && off ? <p className="text-muted-foreground">Email is not set up, so nobody gets an invitation by email. You can copy a link for each new person from their page.</p> : null}
+      {counts.error === 0 && counts.create > 0 && !off ? (
         <label className="flex items-start gap-2.5">
           <Checkbox checked={invite} disabled={busy} onCheckedChange={(checked) => onInvite(checked === true)} aria-describedby="import-invite" className="mt-0.5" />
           <span>

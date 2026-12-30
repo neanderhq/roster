@@ -6,6 +6,7 @@ import { SummaryNumbers } from "@/components/house/summary-numbers";
 import { Badge } from "@/components/ui/badge";
 import { emailCounts, listProblemEmails, type ProblemEmail } from "@/features/email-admin/queries";
 import { leavePageData } from "@/features/leave/page-data";
+import { emailIsOff } from "@/lib/email/state";
 import { authorizePage } from "@/lib/authz/page";
 import { policies } from "@/lib/authz/policies";
 import { formatInstant } from "@/lib/dates/format";
@@ -18,6 +19,7 @@ const LABELS = { pending: "Pending", sending: "Sending", sent: "Sent", failed: "
 
 export default async function EmailAdminPage() {
   const viewer = await authorizePage(policies.manageEmailDelivery);
+  const off = emailIsOff();
   const { timezone } = await leavePageData();
   const [counts, rows] = await Promise.all([emailCounts(viewer), listProblemEmails(viewer)]);
 
@@ -35,7 +37,7 @@ export default async function EmailAdminPage() {
     {
       key: "retry",
       header: "Action",
-      cell: (row) => (row.retryable ? <RetryNow id={row.id} recipient={row.recipient} /> : <span className="text-sm text-muted-foreground">Too old to send again</span>),
+      cell: (row) => (row.retryable ? <RetryNow id={row.id} recipient={row.recipient} /> : <span className="text-sm text-muted-foreground">Cannot be sent again</span>),
     },
   ];
 
@@ -43,12 +45,17 @@ export default async function EmailAdminPage() {
     <>
       <PageHeader
         title="Email"
-        description="Emails that fail are tried again automatically. The ones not delivered need you."
+        description={off ? "This app cannot send email yet." : "Emails that fail are tried again automatically. The ones not delivered need you."}
         action={<RetryAll count={rows.filter((row) => row.status === "failed" && row.retryable).length} />}
       />
       <div className="flex flex-col gap-4">
+        {off ? (
+          <p role="status" className="rounded-lg bg-status-pending-bg px-4 py-3 text-sm text-status-pending-fg">
+            Email is not set up, so nobody gets invitations, messages about leave, reminders or links to reset a password. Emails from this time are not sent later either. You can copy an invitation link from a person&apos;s page.
+          </p>
+        ) : null}
         <SummaryNumbers label="Emails by status" items={(Object.keys(LABELS) as Array<keyof typeof LABELS>).map((status) => ({ label: LABELS[status], value: counts[status], attention: status === "failed" ? "warning" : status === "dead" ? "critical" : undefined }))} />
-        {rows.length === 0 ? (
+        {rows.length === 0 && off ? null : rows.length === 0 ? (
           <EmptyState icon={MailCheck} title="Nothing needs attention" description="Every email has been sent or is on its way." />
         ) : (
           <DataTable columns={columns} rows={rows} rowKey={(row) => row.id} path="/admin/email" params={{}} caption="Failed and undelivered emails" />

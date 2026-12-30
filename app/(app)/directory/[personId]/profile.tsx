@@ -103,7 +103,7 @@ export function ProfileBody({ profile: { person, reports, showLeave, timezone, b
         {staff ? (
           <>
             {person.status === "invited" ? (
-              <InvitePanel userId={person.id} name={person.name} version={staff.member.version} state={staff.member.invitation ?? "cancelled"} expires={staff.invitation ? new Date(staff.invitation.expiresAt).toLocaleDateString("en-GB", { dateStyle: "medium", timeZone: timezone }) : null} />
+              <InvitePanel userId={person.id} name={person.name} version={staff.member.version} state={staff.member.invitation ?? "cancelled"} delivery={staff.invitation?.delivery ?? "unsent"} expires={staff.invitation ? new Date(staff.invitation.expiresAt).toLocaleDateString("en-GB", { dateStyle: "medium", timeZone: timezone }) : null} />
             ) : null}
             <AccessPanel
               userId={person.id}

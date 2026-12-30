@@ -13,6 +13,7 @@ import { SelectField } from "@/components/app/select-field";
 import { PendingLabel } from "@/components/house/motion";
 import { SheetBody, SheetFooter } from "@/components/ui/sheet";
 import { Textarea } from "@/components/ui/textarea";
+import { useEmailOff } from "@/components/app/email-state";
 import { useActionResult } from "@/components/app/use-action-result";
 import { recordLeaveAction } from "@/features/leave/actions";
 import type { LeaveKind } from "@/lib/leave-kinds";
@@ -31,6 +32,7 @@ export function RecordLeave({ people }: { people: NamedRow[] }) {
   const [busy, setBusy] = useState(false);
   const router = useRouter();
   const report = useActionResult();
+  const off = useEmailOff();
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
@@ -60,7 +62,7 @@ export function RecordLeave({ people }: { people: NamedRow[] }) {
   return (
     <>
       <Button onClick={() => setOpen(true)}>Record leave</Button>
-      <FormSheet small open={open} onClose={() => setOpen(false)} title="Record leave" description="Approved immediately and shown as recorded by you. The person is told by email.">
+      <FormSheet small open={open} onClose={() => setOpen(false)} title="Record leave" description={`Approved immediately and shown as recorded by you. ${off ? "Email is not set up, so tell the person yourself." : "The person is told by email."}`}>
         {(close) => (
           <form onSubmit={submit} noValidate className="flex min-h-0 flex-1 flex-col">
             <SheetBody className="flex flex-col gap-5">

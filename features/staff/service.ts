@@ -2,13 +2,15 @@ import "server-only";
 import { and, eq, inArray, isNull, lt, sql } from "drizzle-orm";
 import { z } from "zod";
 import { getAuth } from "@/lib/auth/server";
-import { hashToken, newToken } from "@/lib/auth/tokens";
+import { hashToken, invitationToken } from "@/lib/auth/tokens";
 import { writeAudit } from "@/lib/audit";
 import { getClock } from "@/lib/clock";
 import { withTransaction, type Tx } from "@/lib/db/tx";
 import { account, balanceAdjustments, companySettings, departments, invitations, leaveEntitlements, leaveRequests, session, staff, throttleEvents, user, verification } from "@/lib/db/schema";
 import { appLink } from "@/lib/email/links";
-import { drainAfterCommit, enqueueEmail } from "@/lib/email/outbox";
+import { dropQueuedEmail, drainAfterCommit, enqueueEmail } from "@/lib/email/outbox";
+import { deliverySql, invitationKey, type Delivery } from "@/lib/email/state";
+import { getEnv } from "@/lib/env";
 import { DomainError, mapPgError } from "@/lib/errors";
 import { logger } from "@/lib/logger";
 import { lockHolidays } from "@/features/leave/approver";
@@ -51,19 +53,20 @@ function validationError(error: z.ZodError): DomainError {
 }
 
 export async function insertInvitation(tx: Tx, staffId: string, invitedBy: string | null) {
-  const token = newToken();
+  const id = crypto.randomUUID();
+  const token = invitationToken(id, getEnv().BETTER_AUTH_SECRET);
   const now = getClock().now();
-  const [row] = await tx
+  await tx
     .insert(invitations)
     .values({
+      id,
       staffId,
       tokenHash: hashToken(token),
       invitedBy,
       expiresAt: addDays(now, INVITE_TTL_DAYS),
       createdAt: now,
-    })
-    .returning({ id: invitations.id });
-  return { token, invitationId: row!.id };
+    });
+  return { token, invitationId: id };
 }
 
 export async function enqueueInvitationEmail(
@@ -74,7 +77,7 @@ export async function enqueueInvitationEmail(
     kind: "invitation",
     to,
     payload: { inviter, link: appLink(`/invite/${token}`) },
-    idempotencyKey: `invite:${invitationId}`,
+    idempotencyKey: invitationKey(invitationId),
   });
 }
 
@@ -164,6 +167,51 @@ async function openInvitation(tx: Tx, staffId: string) {
   return row;
 }
 
+/** The link stops working, and an email with it that has not gone out yet never does. */
+async function closeInvitation(tx: Tx, id: string) {
+  await tx.update(invitations).set({ revokedAt: getClock().now() }).where(eq(invitations.id, id));
+  await dropQueuedEmail(tx, invitationKey(id));
+}
+
+export type InvitationResult = { staffId: string; name: string; delivery: Delivery };
+
+/** What HR is told after inviting: whether the email really went out. */
+export async function invitationResult(created: CreatedInvite): Promise<InvitationResult> {
+  const [row] = await withTransaction((tx) =>
+    tx.select({ name: user.name, delivery: deliverySql(sql`${created.invitationId}`) }).from(user).where(eq(user.id, created.staffId)).limit(1),
+  );
+  return { staffId: created.staffId, name: row?.name ?? "", delivery: row?.delivery ?? "unsent" };
+}
+
+/**
+ * The working link of an invitation whose email did not go out, for HR to send themself. An invitation
+ * made before links could be shown again is replaced by one with a new link. Never logged.
+ */
+export async function invitationLink(actor: Viewer, staffId: string): Promise<string> {
+  requireHr(actor);
+  return withTransaction(async (tx) => {
+    const open = await openInvitation(tx, staffId);
+    const now = getClock().now();
+    const [row] = open
+      ? await tx
+          .select({ tokenHash: invitations.tokenHash, expiresAt: invitations.expiresAt, status: staff.status, delivery: deliverySql(sql`${invitations.id}`) })
+          .from(invitations)
+          .innerJoin(staff, eq(staff.userId, invitations.staffId))
+          .where(eq(invitations.id, open.id))
+      : [];
+    if (!open || !row || row.status !== "invited" || row.expiresAt <= now) throw new DomainError("CONFLICT", "This invitation no longer works. Make a new one.");
+    if (row.delivery === "sent") throw new DomainError("CONFLICT", "The invitation was sent by email. Resend it if it did not arrive.");
+    let invitationId = open.id;
+    let token = invitationToken(open.id, getEnv().BETTER_AUTH_SECRET);
+    if (hashToken(token) !== row.tokenHash) {
+      await closeInvitation(tx, open.id);
+      ({ token, invitationId } = await insertInvitation(tx, staffId, actor.userId));
+    }
+    await writeAudit(tx, { actorId: actor.userId, action: "staff.invite_link_copied", entityType: "staff", entityId: staffId, after: { invitationId } });
+    return appLink(`/invite/${token}`);
+  });
+}
+
 /** Revokes the open invitation and sends a fresh one. */
 export async function resendInvite(actor: Viewer, staffId: string): Promise<CreatedInvite> {
   const created = await withTransaction(async (tx) => {
@@ -176,7 +224,7 @@ export async function resendInvite(actor: Viewer, staffId: string): Promise<Crea
       .limit(1);
     if (!person || person.status !== "invited") throw new DomainError("NOT_FOUND", "No pending invitation");
     const open = await openInvitation(tx, staffId);
-    if (open) await tx.update(invitations).set({ revokedAt: getClock().now() }).where(eq(invitations.id, open.id));
+    if (open) await closeInvitation(tx, open.id);
     const { token, invitationId } = await insertInvitation(tx, staffId, actor.userId);
     const emailId = await enqueueInvitationEmail(tx, { to: person.email, inviter: actor.name, token, invitationId });
     await writeAudit(tx, {
@@ -197,7 +245,7 @@ export async function revokeInvite(actor: Viewer, staffId: string): Promise<void
     requireHr(actor);
     const open = await openInvitation(tx, staffId);
     if (!open) throw new DomainError("NOT_FOUND", "No pending invitation");
-    await tx.update(invitations).set({ revokedAt: getClock().now() }).where(eq(invitations.id, open.id));
+    await closeInvitation(tx, open.id);
     await writeAudit(tx, {
       actorId: actor.userId,
       action: "staff.invite_revoked",
@@ -228,7 +276,8 @@ export async function removeInvited(actor: Viewer, input: { userId: string; vers
     // Written first: the row stays readable after the person is gone.
     await writeAudit(tx, { actorId: actor.userId, action: "staff.removed", entityType: "staff", entityId: input.userId, before: { name: current.name, role: current.role, status: "invited" } });
     await tx.delete(leaveEntitlements).where(eq(leaveEntitlements.staffId, input.userId));
-    await tx.delete(invitations).where(eq(invitations.staffId, input.userId));
+    const removed = await tx.delete(invitations).where(eq(invitations.staffId, input.userId)).returning({ id: invitations.id });
+    for (const { id } of removed) await dropQueuedEmail(tx, invitationKey(id));
     await tx.delete(verification).where(eq(verification.value, input.userId));
     await tx.delete(session).where(eq(session.userId, input.userId));
     await tx.delete(staff).where(eq(staff.userId, input.userId));
@@ -349,6 +398,8 @@ export async function acceptInvitation({
     if (!isUsable(row, now)) return null;
     await activateStaffPassword(tx, row.staff_id, passwordHash, now);
     await tx.update(invitations).set({ acceptedAt: now }).where(eq(invitations.id, row.id));
+    // They joined with a copied link: the email with the same one has nothing left to say.
+    await dropQueuedEmail(tx, invitationKey(row.id));
     await writeAudit(tx, {
       actorId: row.staff_id,
       action: "staff.activated",
@@ -504,7 +555,7 @@ export async function updateStaff(actor: Viewer, rawInput: unknown): Promise<{ v
       const emailChanged = before.email !== after.email;
       if (emailChanged) {
         const open = await openInvitation(tx, input.userId);
-        if (open) await tx.update(invitations).set({ revokedAt: now }).where(eq(invitations.id, open.id));
+        if (open) await closeInvitation(tx, open.id);
         // Reset links are tied to the old address; sessions must start again with the new one.
         await tx.delete(verification).where(eq(verification.value, input.userId));
         await tx.delete(session).where(eq(session.userId, input.userId));
@@ -726,7 +777,7 @@ export async function deactivateStaff(actor: Viewer, rawInput: unknown, requestH
         .where(eq(staff.userId, input.userId))
         .returning({ version: staff.version });
       const open = await openInvitation(tx, input.userId);
-      if (open) await tx.update(invitations).set({ revokedAt: now }).where(eq(invitations.id, open.id));
+      if (open) await closeInvitation(tx, open.id);
       await tx.delete(session).where(eq(session.userId, input.userId));
       const leave = await closeLeaverLeave(tx, input.userId, actor);
       outbox = leave.outbox;

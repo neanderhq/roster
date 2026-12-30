@@ -12,7 +12,7 @@ test("reset a forgotten password, sign in, then change the password from the acc
   await page.goto("/forgot-password");
   await page.getByLabel("Email").fill("dana@roster.test");
   await page.getByRole("button", { name: "Send reset link" }).click();
-  await expect(page.getByRole("status")).toHaveText("If that address belongs to an active account, we've sent a reset link.");
+  await expect(page.getByRole("status")).toHaveText("If that address belongs to an active account, a reset link is on its way. If nothing arrives, tell your HR team.");
 
   // The container uses the in-memory FakeSender; its mailbox is exposed for tests only.
   const mailbox = await request.get("/api/test/mailbox?to=dana@roster.test");
@@ -51,5 +51,5 @@ test("an unknown email gets the same message", async ({ page }) => {
   await page.goto("/forgot-password");
   await page.getByLabel("Email").fill("nobody@roster.test");
   await page.getByRole("button", { name: "Send reset link" }).click();
-  await expect(page.getByRole("status")).toHaveText("If that address belongs to an active account, we've sent a reset link.");
+  await expect(page.getByRole("status")).toHaveText("If that address belongs to an active account, a reset link is on its way. If nothing arrives, tell your HR team.");
 });

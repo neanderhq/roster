@@ -4,6 +4,7 @@ import { alias } from "drizzle-orm/pg-core";
 import { getClock } from "@/lib/clock";
 import { personChoice } from "@/features/directory/choice";
 import { db } from "@/lib/db/client";
+import { deliverySql } from "@/lib/email/state";
 import { auditLog, departments, invitations, staff, user } from "@/lib/db/schema";
 
 /** Choices for the invite form. Callers must already have authorized the viewer. */
@@ -64,7 +65,7 @@ export const invitationState = () => sql<InvitationState | null>`CASE WHEN ${sta
 
 export async function loadOpenInvitation(userId: string) {
   const [row] = await db()
-    .select({ id: invitations.id, expiresAt: invitations.expiresAt, createdAt: invitations.createdAt })
+    .select({ id: invitations.id, expiresAt: invitations.expiresAt, createdAt: invitations.createdAt, delivery: deliverySql(sql`${invitations.id}`) })
     .from(invitations)
     .where(and(eq(invitations.staffId, userId), sql`${invitations.acceptedAt} IS NULL AND ${invitations.revokedAt} IS NULL`))
     .limit(1);
