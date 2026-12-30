@@ -18,8 +18,8 @@ const STATUSES = [
 ];
 
 // From here on everything fits in one row. Below it the search ends the second row, on both views, so nothing jumps.
-const beside = "@min-[680px]:ml-auto @min-[680px]:block @min-[680px]:w-auto @min-[680px]:max-w-72 @min-[680px]:min-w-52 @min-[680px]:flex-1";
-const besideForHr = "@min-[960px]:ml-auto @min-[960px]:block @min-[960px]:w-auto @min-[960px]:max-w-72 @min-[960px]:min-w-52 @min-[960px]:flex-1";
+const beside = "@min-[680px]:ml-auto @min-[680px]:block @min-[680px]:w-72";
+const besideForHr = "@min-[960px]:ml-auto @min-[960px]:block @min-[960px]:w-56 @min-[1040px]:w-72";
 
 /** The views first, then what narrows them, and the search at the right edge. */
 export function DirectoryFilters({ departments, managers, hr = false, views }: { departments: Option[]; /** Left out for the org chart, which shows managers by itself. */ managers?: Option[]; /** HR also filters the list by role and status. */ hr?: boolean; views: ReactNode }) {
