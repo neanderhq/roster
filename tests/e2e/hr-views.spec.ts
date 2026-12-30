@@ -1,5 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import { choose, pickDate, settled } from "../support/fields";
 
 // Journeys with several people sign in more than once, which is slow on a busy machine.
@@ -345,6 +345,12 @@ test("rows of tabs never scroll up and down and show no scroll bar", async ({ pa
   }
 });
 
+/** Until React runs this control and has nothing left to set up. Menus only know the keyboard is in use from then on. */
+const started = (control: Locator) => control.evaluate((element) => new Promise<void>((resolve) => {
+  const look = () => (Object.keys(element).some((key) => key.startsWith("__reactProps")) ? requestIdleCallback(() => resolve()) : setTimeout(look, 20));
+  look();
+}));
+
 test("HR ticks several statuses in one list, by keyboard and from an older address", async ({ page }) => {
   await signIn(page, "hugo@roster.test");
   await page.goto("/admin/leave?status=pending&status=approved");
@@ -353,6 +359,7 @@ test("HR ticks several statuses in one list, by keyboard and from an older addre
   await expect(status).toHaveText("2 statuses");
   await page.evaluate(() => ((window as unknown as { stayed: boolean }).stayed = true));
 
+  await started(status);
   await status.press("ArrowDown");
   const menu = page.getByRole("menu", { name: "Status" });
   await expect(menu.getByRole("menuitemcheckbox", { name: "Pending" })).toBeFocused();
