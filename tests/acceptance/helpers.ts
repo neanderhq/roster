@@ -82,7 +82,7 @@ export function serverActions(): Map<string, { id: string; page: string }> {
   const actions = new Map<string, { id: string; page: string }>();
   for (const [actionId, entry] of Object.entries(manifest.node)) {
     // "app/(app)/admin/leave/page" -> "/admin/leave"
-    const page = Object.keys(entry.workers)[0]!.replace(/^app/, "").replace(/\/\([^)]+\)/g, "").replace(/\/page$/, "") || "/";
+    const page = Object.keys(entry.workers)[0]!.replace(/^app/, "").replace(/\/@[^/]+/g, "").replace(/\(\.\)/g, "").replace(/\/\([^)]+\)/g, "").replace(/\/page$/, "") || "/";
     actions.set(entry.exportedName, { id: actionId, page });
   }
   return actions;
