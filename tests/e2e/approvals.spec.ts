@@ -62,9 +62,9 @@ test("the dashboard shows the waiting request, opens it in a drawer and decides 
   const id = ben.url().split("/").pop()!;
   // Someone without anyone to approve for is not shown an empty list of approvals.
   await ben.goto("/");
-  await expect(ben.getByRole("heading", { name: "Your leave" })).toBeVisible();
-  await expect(ben.getByRole("heading", { name: "Needs you" })).toHaveCount(0);
-  await expect(ben.getByText("You're all caught up")).toHaveCount(0);
+  await expect(ben.getByRole("heading", { name: "Leave balance" })).toBeVisible();
+  await expect(ben.getByRole("heading", { name: "Approve leave" })).toHaveCount(0);
+  await expect(ben.getByRole("region", { name: "Your requests" })).toContainText("Waiting for Mia Okafor since");
 
   const mia = await newPage(browser, "mia@roster.test");
   await mia.goto(`/?request=${id}`);

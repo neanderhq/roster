@@ -23,7 +23,7 @@ const PAGES: Record<string, { title?: string; shape: Shape; tools?: boolean }> =
   "/admin/audit": { title: "Audit log", shape: "list", tools: true },
 };
 
-/** A heading with a few people or requests under it, without a box. */
+/** A heading with a few people or requests under it. */
 function Lines({ count }: { count: number }) {
   return (
     <div className="min-w-0">
@@ -58,16 +58,14 @@ export function PageSkeleton({ path }: { path?: string }) {
         </div>
       ) : null}
       {shape === "home" ? (
-        <div className="grid gap-x-12 gap-y-10 lg:grid-cols-[minmax(0,1fr)_18rem]">
-          <div className="flex min-w-0 flex-col gap-10">
-            <Lines count={3} />
-            <div>
-              <Shimmer className="h-5 w-24 rounded" />
-              <Shimmer className="mt-3 h-10 w-64 max-w-full rounded-lg" />
-              <Shimmer className="mt-4 h-4 w-80 max-w-full rounded" />
-            </div>
+        <div className="@container">
+          <div className="grid gap-6 @min-[600px]:grid-cols-2 @min-[900px]:grid-cols-3">
+            {[2, 2, 3, 3].map((lines, index) => (
+              <div key={index} data-panel="" className="p-6">
+                <Lines count={lines} />
+              </div>
+            ))}
           </div>
-          <Lines count={4} />
         </div>
       ) : null}
       {shape === "timeline" ? (

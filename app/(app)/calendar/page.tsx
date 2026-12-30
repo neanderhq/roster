@@ -1,6 +1,7 @@
 import { cookies, headers } from "next/headers";
 import { CalendarDays } from "lucide-react";
-import { filterRow, FilterSelect } from "@/components/app/filters";
+import { cn } from "@/lib/utils";
+import { FilterSelect } from "@/components/app/filters";
 import { choices } from "@/components/app/choices";
 import { EmptyState } from "@/components/app/empty-state";
 import { PageHeader } from "@/components/app/page-header";
@@ -22,6 +23,15 @@ import { AwayOnly, RememberRange, Steps } from "./controls";
 import { Timeline } from "./timeline";
 
 export const metadata = { title: "Calendar" };
+
+/*
+ * One row above the table when everything fits: days, search, range. The title then stands on the table.
+ * With less room two rows: days and range, then title and search, both ending at the right. On a phone all under each other.
+ */
+const tools =
+  "grid items-center gap-x-4 gap-y-3 [grid-template-areas:'dates''range''title''find'] @min-[560px]:grid-cols-[minmax(0,1fr)_auto] @min-[560px]:[grid-template-areas:'dates_range''title_title''find_find'] @min-[820px]:[grid-template-areas:'dates_range''title_find']";
+const wide = "@min-[1060px]:grid-cols-[minmax(0,1fr)_auto_auto] @min-[1060px]:[grid-template-areas:'dates_find_range''title_title_title']";
+const wideForHr = "@min-[1260px]:grid-cols-[minmax(0,1fr)_auto_auto] @min-[1260px]:[grid-template-areas:'dates_find_range''title_title_title']";
 // Never cached: the calendar differs per person and must show a change at once.
 export const dynamic = "force-dynamic";
 
@@ -52,24 +62,31 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
   const at = (to: typeof range, start: IsoDate) => withParams("/calendar", params, { range: to, from: start === firstDay(to, today) ? null : start });
   const unit = range === "3d" ? "3 days" : range === "1w" ? "week" : "2 weeks";
 
+  const matching = q ? ` matching “${q}”` : "";
+  const heading = view.away === 0 ? `Nobody${matching} is away on these days` : `${view.away} ${view.away === 1 ? "person" : "people"}${matching} away`;
+
   return (
     <>
       <PageHeader title="Calendar" description={isHr ? "Who is away, company-wide. Approved leave only." : "Who is away on your team. Approved leave only."} />
       {isRange(chosen) ? <RememberRange viewerId={viewer.userId} range={chosen} /> : null}
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 pb-3">
-        <Steps previous={at(range, shiftRange(range, days[0]!, -1))} today={at(range, firstDay(range, today))} next={at(range, shiftRange(range, days[0]!, 1))} unit={unit} />
-        <h2 className="text-base font-semibold tabular-nums" aria-live="polite">{title}</h2>
-        <div className="sm:ml-auto">
-          <Segments label="Days to show" items={RANGES.map((item) => ({ href: at(item.id, switchRange(item.id, days, today)), label: item.label, current: item.id === range }))} />
+      <div className="@container pb-3">
+        <div className={cn(tools, isHr ? wideForHr : wide)}>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 [grid-area:dates]">
+            <Steps previous={at(range, shiftRange(range, days[0]!, -1))} today={at(range, firstDay(range, today))} next={at(range, shiftRange(range, days[0]!, 1))} unit={unit} />
+            <h2 className="text-base font-semibold whitespace-nowrap tabular-nums" aria-live="polite">{title}</h2>
+          </div>
+          <div className="min-w-0 [grid-area:range]">
+            <Segments label="Days to show" items={RANGES.map((item) => ({ href: at(item.id, switchRange(item.id, days, today)), label: item.label, current: item.id === range }))} />
+          </div>
+          <h2 className="min-w-0 truncate text-base font-semibold [grid-area:title]" aria-live="polite">{heading}</h2>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 [grid-area:find]">
+            {isHr ? <FilterSelect param="dept" label="Department" options={choices("All departments", departmentOptions)} /> : null}
+            <SearchInput label="Search people" placeholder="Search by name" className="@min-[560px]:w-52" />
+            <AwayOnly />
+          </div>
         </div>
       </div>
-      <div className={filterRow}>
-        <SearchInput label="Search people" placeholder="Search by name" />
-        {isHr ? <FilterSelect param="dept" label="Department" options={choices("All departments", departmentOptions)} /> : null}
-        <AwayOnly />
-      </div>
       <Results keep>
-        {view.away === 0 && (view.people.length > 0 || awayOnly) ? <p className="pb-3 text-sm text-muted-foreground">Nobody{q ? ` matching “${q}”` : ""} is away on these days</p> : null}
         {view.people.length > 0 ? (
           <Timeline key={`${dept}-${q}`} view={view} today={today} title={title} />
         ) : awayOnly ? null : (

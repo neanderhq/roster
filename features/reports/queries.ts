@@ -4,6 +4,7 @@ import { alias } from "drizzle-orm/pg-core";
 import { PAGE_SIZE } from "@/components/app/pagination";
 import { policies } from "@/lib/authz/policies";
 import type { Viewer } from "@/lib/authz/viewer";
+import { personChoice } from "@/features/directory/choice";
 import { db } from "@/lib/db/client";
 import { departments, leaveRequests, staff, user } from "@/lib/db/schema";
 import { companyDefault } from "@/features/settings/queries";
@@ -220,13 +221,13 @@ export async function listBalanceReport(viewer: Viewer, year: number, today: Iso
   }));
 }
 
-export type PersonOption = { id: string; name: string; status: "active" | "invited" | "deactivated" };
+export type PersonOption = { id: string; name: string; email: string; detail: string | null; status: "active" | "invited" | "deactivated" };
 
 /** Everyone who has ever had leave or an entitlement, for the person pickers (HR only). */
 export async function listPeopleOptions(viewer: Viewer): Promise<PersonOption[]> {
   requireHr(viewer);
   return db()
-    .select({ id: user.id, name: user.name, status: staff.status })
+    .select({ ...personChoice, status: staff.status })
     .from(user)
     .innerJoin(staff, eq(staff.userId, user.id))
     .where(inArray(staff.status, ["active", "invited", "deactivated"]))

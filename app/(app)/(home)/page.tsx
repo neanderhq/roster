@@ -1,56 +1,49 @@
-import type { ReactNode } from "react";
 import Link from "next/link";
 import { PageHeader } from "@/components/app/page-header";
-import { BalanceBreakdown, formatDates } from "@/components/balance-breakdown";
-import { PersonAvatar } from "@/components/app/person-avatar";
 import { Button } from "@/components/ui/button";
 import { approvalQueue } from "@/features/approvals/queries";
 import { loadBalance } from "@/features/balances/queries";
 import { loadAttention } from "@/features/email-admin/queries";
+import { loadOwnRequests, loadOwnTeam, pendingInvitations } from "@/features/home/queries";
 import { leavePageData } from "@/features/leave/page-data";
-import { loadLeaveDetail, loadLeaveSummary, teamAbsences, type LeaveListRow, type TeamAbsence } from "@/features/leave/queries";
+import { loadLeaveDetail, loadLeaveSummary, teamAbsences } from "@/features/leave/queries";
 import { requireUser } from "@/lib/authz/viewer";
-import { KIND_LABELS } from "@/lib/leave-kinds";
-import { monthOf, weekOf } from "@/lib/dates/format";
+import { addDays } from "@/lib/dates/iso";
+import { weekOf } from "@/lib/dates/format";
 import { param, type SearchParams } from "@/lib/url";
 import { RequestPeek } from "../leave/[requestId]/request-peek";
-import { DaysLeft } from "./drawers";
 import { WaitingRequest } from "./needs-you";
+import { count, LeaveBalance, NextHoliday, NextLeave, PendingInvitations, Quiet, SHOWN, WhosAway, Widget, YourLeave, YourRequests, YourTeam } from "./widgets";
 
 export const metadata = { title: "Dashboard" };
 
-const SHOWN = 5;
-const count = (total: number, one: string, many = `${one}s`) => `${total} ${total === 1 ? one : many}`;
-const quietLink = "text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline";
-
-/** Three questions: what needs you, how is your own leave, who is away. */
+/** Everyone sees their leave, who is away and the next holiday. People who approve have that work first. */
 export default async function Dashboard({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const viewer = await requireUser();
   const opened = param(await searchParams, "request");
-  const { today, year, timezone } = await leavePageData();
+  const { today, year, timezone, holidays } = await leavePageData();
   const week = weekOf(today);
-  const month = monthOf(today);
-  const approver = viewer.role !== "employee";
-  const [balance, summary, thisWeek, wholeMonth, waiting, attention, detail] = await Promise.all([
+  const isHr = viewer.role === "hr_admin";
+  const [balance, nextYear, summary, thisWeek, nextWeek, requests, team, waiting, invitations, attention, detail] = await Promise.all([
     loadBalance(viewer.userId, year, today),
+    today.slice(5, 7) === "12" ? loadBalance(viewer.userId, year + 1, today) : null,
     loadLeaveSummary(viewer.userId, today),
     teamAbsences(viewer.userId, week.start, week.end),
-    teamAbsences(viewer.userId, month.start, month.end),
-    approver ? approvalQueue(viewer, { limit: SHOWN }) : null,
-    viewer.role === "hr_admin" ? loadAttention(viewer, year) : null,
+    teamAbsences(viewer.userId, addDays(week.end, 1), addDays(week.end, 7)),
+    loadOwnRequests(viewer.userId),
+    loadOwnTeam(viewer.userId),
+    viewer.role === "employee" ? null : approvalQueue(viewer, { limit: SHOWN }),
+    isHr ? pendingInvitations(viewer, SHOWN) : null,
+    isHr ? loadAttention(viewer, year) : null,
     opened ? loadLeaveDetail(viewer, opened) : null,
   ]);
-  const inWeek = new Set(thisWeek.map(absenceKey));
-  const laterThisMonth = wholeMonth.filter((row) => row.endDate >= today && !inWeek.has(absenceKey(row)));
-
   const chores = [
-    { href: "/directory?status=invited", total: attention?.pendingInvites ?? 0, one: "pending invitation" },
     { href: "/admin/email", total: attention?.problemEmails ?? 0, one: "failed email" },
     { href: "/admin/balances", total: attention?.negativeBalances ?? 0, one: "negative balance" },
   ].filter((chore) => chore.total > 0);
 
   return (
-    <>
+    <div className="@container">
       <PageHeader
         title={`Hello, ${viewer.name.split(" ")[0]}`}
         action={
@@ -59,124 +52,52 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
           </Button>
         }
       />
-      <div className="grid items-start gap-x-12 gap-y-10 lg:grid-cols-[minmax(0,1fr)_18rem]">
-        <div className="flex min-w-0 flex-col gap-10">
-          {!waiting ? null : waiting.total + chores.length === 0 ? (
-            <p className="text-sm text-muted-foreground">You&apos;re all caught up</p>
-          ) : (
-            <Section id="needs-you" title="Needs you" more={waiting.total > SHOWN ? { href: "/approvals", label: `View all ${waiting.total}` } : undefined}>
-              <ul data-panel="" className="overflow-clip">
-                {waiting.rows.map((row) => (
-                  <WaitingRequest key={`${row.id}-${row.version}`} row={row} />
-                ))}
-                {chores.map((chore) => (
-                  <li key={chore.href} className="relative border-t border-(--edge) px-5 py-3.5 text-sm transition-colors first:border-t-0 hover:bg-accent/60 max-sm:px-4">
-                    <Link href={chore.href} className="font-medium after:absolute after:inset-0">
-                      {count(chore.total, chore.one)}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </Section>
-          )}
-
-          <Section id="your-leave" title="Your leave">
-            {balance ? (
-              <div className="flex flex-wrap items-baseline gap-x-6 gap-y-1">
-                <DaysLeft year={year} available={balance.available}>
-                  <BalanceBreakdown balance={balance} />
-                </DaysLeft>
-                <p className="text-sm text-muted-foreground">
-                  {[
-                    [balance.usedTaken, "taken"],
-                    [balance.usedUpcoming, "upcoming"],
-                    [balance.pending, "waiting"],
-                  ]
-                    .filter(([total]) => total)
-                    .map(([total, label]) => `${total} ${label}`)
-                    .join(" · ")}
-                </p>
-              </div>
-            ) : (
-              <p className="text-sm text-muted-foreground">HR has not set up your allowance yet.</p>
-            )}
-            {summary.next || summary.pending.length > 0 ? (
-              <ul className="mt-3 flex flex-col">
-                {summary.next ? (
-                  <OwnRow row={summary.next}>{summary.next.startDate <= today ? "Away now" : "Next leave"}</OwnRow>
-                ) : null}
-                {summary.pending.slice(0, SHOWN).map((row) => (
-                  <OwnRow key={row.id} row={row}>
-                    Waiting for {row.approver === "Your manager" ? "your manager" : (row.approver ?? "approval")}
-                  </OwnRow>
-                ))}
-                {summary.pending.length > SHOWN ? (
-                  <li className="pt-2">
-                    <Link href="/leave" className={quietLink}>{summary.pending.length - SHOWN} more in My leave</Link>
-                  </li>
-                ) : null}
-              </ul>
-            ) : (
-              <p className="mt-3 text-sm text-muted-foreground">No leave planned.</p>
-            )}
-          </Section>
+      {!waiting ? (
+        <div className="grid gap-6 @min-[600px]:grid-cols-2 @min-[900px]:grid-cols-3">
+          <LeaveBalance balance={balance} next={nextYear} />
+          <NextLeave next={summary.next} today={today} />
+          <NextHoliday holidays={holidays} today={today} />
+          <WhosAway thisWeek={thisWeek} nextWeek={nextWeek} />
+          <YourRequests requests={requests} timezone={timezone} />
+          <YourTeam {...team} />
         </div>
-
-        <Section id="whos-away" title="Who's away" more={{ href: "/calendar", label: "Calendar" }}>
-          {thisWeek.length > 0 ? <Away title="This week" rows={thisWeek} /> : <p className="text-sm text-muted-foreground">Nobody is away this week</p>}
-          {laterThisMonth.length > 0 ? <Away title="This month" rows={laterThisMonth} /> : null}
-        </Section>
-      </div>
+      ) : (
+        // Two columns; on a phone one, where the order numbers mix the cards of both.
+        <div className="flex flex-col gap-6 @min-[860px]:grid @min-[860px]:grid-cols-[minmax(0,1fr)_21rem] @min-[860px]:items-start">
+          <div className="contents @min-[860px]:flex @min-[860px]:min-w-0 @min-[860px]:flex-col @min-[860px]:gap-6">
+            <Widget id="approve-leave" title="Approve leave" total={waiting.total} more={waiting.total > SHOWN ? { href: "/approvals", label: "View all" } : undefined} className="order-1">
+              {waiting.total === 0 ? (
+                <div className="border-t border-(--edge) px-6 py-5 max-sm:px-4"><Quiet>Nothing to approve</Quiet></div>
+              ) : (
+                <ul className="border-t border-(--edge)">
+                  {waiting.rows.map((row) => <WaitingRequest key={`${row.id}-${row.version}`} row={row} />)}
+                </ul>
+              )}
+            </Widget>
+            {invitations && invitations.total > 0 ? <PendingInvitations {...invitations} timezone={timezone} className="order-3" /> : null}
+            {chores.length > 0 ? (
+              <Widget id="to-check" title="To check" className="order-6">
+                <ul data-panel-list="">
+                  {chores.map((chore) => (
+                    <li key={chore.href} className="relative transition-colors hover:bg-accent/60">
+                      <Link href={chore.href} className="font-medium after:absolute after:inset-0">{count(chore.total, chore.one)}</Link>
+                    </li>
+                  ))}
+                </ul>
+              </Widget>
+            ) : null}
+            {requests.waiting.length > 0 || requests.decision ? <YourRequests requests={requests} timezone={timezone} className="order-7" /> : null}
+            {team.people.length > 0 ? <YourTeam {...team} className="order-8" /> : null}
+          </div>
+          <div className="contents @min-[860px]:flex @min-[860px]:flex-col @min-[860px]:gap-6">
+            <YourLeave balance={balance} nextYear={nextYear} next={summary.next} today={today} className="order-2" />
+            <WhosAway thisWeek={thisWeek} nextWeek={nextWeek} className="order-4" />
+            <NextHoliday holidays={holidays} today={today} className="order-5" />
+          </div>
+        </div>
+      )}
 
       {detail ? <RequestPeek detail={detail} viewerId={viewer.userId} today={today} timezone={timezone} closed="/" /> : null}
-    </>
-  );
-}
-
-const absenceKey = (row: TeamAbsence) => `${row.employeeId}-${row.startDate}-${row.startsAtNoon}`;
-
-/** A heading with its content straight under it: no box and no line. */
-function Section({ id, title, more, children }: { id: string; title: string; more?: { href: string; label: string }; children: ReactNode }) {
-  return (
-    <section aria-labelledby={id} className="min-w-0">
-      <div className="mb-3 flex items-baseline justify-between gap-4">
-        <h2 id={id} className="text-base leading-6 font-semibold">{title}</h2>
-        {more ? <Link href={more.href} className={quietLink}>{more.label}</Link> : null}
-      </div>
-      {children}
-    </section>
-  );
-}
-
-function OwnRow({ row, children }: { row: Pick<LeaveListRow, "id" | "kind" | "startDate" | "endDate" | "startsAtNoon" | "endsAtNoon" | "workingDays">; children: ReactNode }) {
-  return (
-    <li className="relative -mx-2 flex flex-wrap items-baseline justify-between gap-x-4 rounded-lg px-2 py-2 text-sm transition-colors hover:bg-accent/60">
-      <span>
-        <Link href={`/?request=${row.id}`} scroll={false} prefetch={false} className="font-medium after:absolute after:inset-0">
-          {formatDates(row)}
-        </Link>
-        <span className="text-muted-foreground"> · {count(row.workingDays, "working day")} · {KIND_LABELS[row.kind]}</span>
-      </span>
-      <span className="text-muted-foreground">{children}</span>
-    </li>
-  );
-}
-
-/** People with dates. A long list ends in the calendar. */
-function Away({ title, rows }: { title: string; rows: TeamAbsence[] }) {
-  return (
-    <div className="[&+&]:mt-5">
-      <h3 className="mb-1 text-xs leading-5 text-muted-foreground">{title}</h3>
-      <ul>
-        {rows.slice(0, SHOWN).map((row) => (
-          <li key={absenceKey(row)} className="relative -mx-2 flex items-center gap-3 rounded-lg px-2 py-1.5 text-sm transition-colors hover:bg-accent/60">
-            <PersonAvatar id={row.employeeId} name={row.name} size="small" />
-            <Link scroll={false} href={`/directory/${row.employeeId}`} className="min-w-0 flex-1 truncate font-medium after:absolute after:inset-0">{row.name}</Link>
-            <span className="text-muted-foreground">{formatDates(row, false)}</span>
-          </li>
-        ))}
-      </ul>
-      {rows.length > SHOWN ? <Link href="/calendar" className={`${quietLink} mt-1 inline-block`}>{rows.length - SHOWN} more</Link> : null}
     </div>
   );
 }

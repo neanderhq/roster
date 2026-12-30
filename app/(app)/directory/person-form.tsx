@@ -7,7 +7,7 @@ import { TriangleAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { choices, type Choice } from "@/components/app/choices";
+import { choices, type Choice, type NamedRow } from "@/components/app/choices";
 import { SelectField } from "@/components/app/select-field";
 import { SheetBody, SheetFooter } from "@/components/ui/sheet";
 import { PendingLabel } from "@/components/house/motion";
@@ -17,7 +17,7 @@ import { WeekdaysField } from "@/components/app/weekdays-field";
 import { FULL_WEEK } from "@/lib/dates/working-days";
 import type { FieldErrors } from "@/lib/errors";
 
-export type Option = { id: string; name: string };
+export type Option = NamedRow;
 
 /** Said wherever someone is left without a manager. It never stops saving: the top of the chart has none. */
 export const NO_MANAGER = "Without a manager, HR approves their leave";

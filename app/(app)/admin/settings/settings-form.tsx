@@ -5,7 +5,7 @@ import { useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { choices } from "@/components/app/choices";
+import { choices, type NamedRow } from "@/components/app/choices";
 import { SelectField } from "@/components/app/select-field";
 import { PendingLabel } from "@/components/house/motion";
 import { SettingRow, SettingRows } from "@/components/house/setting-row";
@@ -15,7 +15,7 @@ import { LogoField } from "./logo-field";
 import { updateSettingsAction } from "@/features/settings/actions";
 
 type Values = { companyName: string; timezone: string; defaultAnnualAllowance: number; fallbackApproverId: string };
-type Approver = { id: string; name: string };
+type Approver = NamedRow;
 
 const people = (count: number) => `${count} ${count === 1 ? "person" : "people"}`;
 const dayCount = (count: number) => `${count} ${count === 1 ? "day" : "days"}`;

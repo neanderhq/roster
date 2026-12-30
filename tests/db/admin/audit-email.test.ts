@@ -143,8 +143,6 @@ describe("email delivery", () => {
     await failedEmail("hugo@roster.test", "admin-test-attention");
     const attention = await loadAttention(hana, 2027);
     expect(attention.problemEmails).toBeGreaterThanOrEqual(1);
-    const invited = await state.database.client.query("SELECT count(*) n FROM staff WHERE status = 'invited'");
-    expect(attention.pendingInvites).toBe(Number(invited.rows[0].n));
     const negative = await state.database.client.query("SELECT count(*) n FROM v_balance_summary vb JOIN staff s ON s.user_id = vb.staff_id WHERE vb.year = 2027 AND vb.available < 0 AND s.status <> 'deactivated'");
     expect(attention.negativeBalances).toBe(Number(negative.rows[0].n));
   });

@@ -2,6 +2,7 @@ import "server-only";
 import { and, asc, eq, sql } from "drizzle-orm";
 import { cache } from "react";
 import { defaultFor, partYear } from "@/lib/allowance";
+import { personChoice } from "@/features/directory/choice";
 import { db } from "@/lib/db/client";
 import { companyLogo, companySettings, staff, user } from "@/lib/db/schema";
 
@@ -21,7 +22,7 @@ export const loadCompany = cache(async (): Promise<{ name: string; logo: string 
 /** Active HR admins, the only valid fallback approvers. */
 export async function loadFallbackApproverChoices() {
   return db()
-    .select({ id: user.id, name: user.name })
+    .select(personChoice)
     .from(staff)
     .innerJoin(user, eq(user.id, staff.userId))
     .where(and(eq(staff.status, "active"), eq(user.role, "hr_admin")))

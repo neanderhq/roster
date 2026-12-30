@@ -1,4 +1,4 @@
-import { addDays, weekday, type IsoDate } from "./iso";
+import { addDays, daysBetween, weekday, type IsoDate } from "./iso";
 
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -66,4 +66,13 @@ export function formatInstantDay(iso: string, timezone: string): string {
 /** "27 Nov 2026, 12:19" in the given IANA time zone. */
 export function formatInstant(iso: string, timezone: string): string {
   return new Intl.DateTimeFormat("en-GB", { timeZone: timezone, day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", hour12: false }).format(new Date(iso));
+}
+
+/** How far a coming day is: "today", "tomorrow", "in 5 days", "in 15 weeks". */
+export function formatAhead(today: IsoDate, date: IsoDate): string {
+  const days = daysBetween(today, date);
+  if (days <= 0) return "today";
+  if (days === 1) return "tomorrow";
+  if (days < 14) return `in ${days} days`;
+  return `in ${Math.round(days / 7)} weeks`;
 }

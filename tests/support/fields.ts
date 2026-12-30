@@ -38,9 +38,10 @@ export async function settled(page: Page) {
 export async function choose(scope: Page | Locator, label: string, option: string) {
   const field = scope.getByRole("combobox", { name: label });
   await expect(async () => {
-    if ((await field.innerText()).trim() === option) return;
+    // A person is shown with their initials before the name.
+    if ((await field.innerText()).trim().endsWith(option)) return;
     await field.click({ timeout: 2000 });
-    await pageOf(scope).getByRole("option", { name: option, exact: true }).click({ timeout: 2000 });
-    await expect(field).toHaveText(option, { timeout: 2000 });
+    await pageOf(scope).getByRole("option", { name: new RegExp(`^${option.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}($|\\s)`) }).first().click({ timeout: 2000 });
+    await expect(field).toContainText(option, { timeout: 2000 });
   }).toPass();
 }

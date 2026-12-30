@@ -73,15 +73,14 @@ export async function listProblemEmails(viewer: Viewer): Promise<ProblemEmail[]>
   }));
 }
 
-export type AttentionCounts = { pendingInvites: number; problemEmails: number; negativeBalances: number };
+export type AttentionCounts = { problemEmails: number; negativeBalances: number };
 
 /** The HR dashboard's "needs attention" figures. */
 export async function loadAttention(viewer: Viewer, year: number): Promise<AttentionCounts> {
   requireEmailAdmin(viewer);
-  const [invites, emails, negatives] = await Promise.all([
-    db().execute<{ n: string }>(sql`SELECT count(*) AS n FROM staff WHERE status = 'invited'`),
+  const [emails, negatives] = await Promise.all([
     db().execute<{ n: string }>(sql`SELECT count(*) AS n FROM email_outbox WHERE status IN ('failed', 'dead')`),
     db().execute<{ n: string }>(sql`SELECT count(*) AS n FROM v_balance_summary vb JOIN staff s ON s.user_id = vb.staff_id WHERE vb.year = ${year} AND vb.available < 0 AND s.status <> 'deactivated'`),
   ]);
-  return { pendingInvites: Number(invites.rows[0]?.n ?? 0), problemEmails: Number(emails.rows[0]?.n ?? 0), negativeBalances: Number(negatives.rows[0]?.n ?? 0) };
+  return { problemEmails: Number(emails.rows[0]?.n ?? 0), negativeBalances: Number(negatives.rows[0]?.n ?? 0) };
 }

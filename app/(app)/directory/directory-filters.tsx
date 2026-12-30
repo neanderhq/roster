@@ -3,10 +3,10 @@
 import type { ReactNode } from "react";
 import { filterRow, FilterSelect } from "@/components/app/filters";
 import { SearchInput } from "@/components/app/search-input";
-import { choices } from "@/components/app/choices";
+import { choices, type NamedRow } from "@/components/app/choices";
 import { ROLE_OPTIONS } from "./person-form";
 
-type Option = { id: string; name: string };
+type Option = NamedRow;
 
 const STATUSES = [
   { value: "", label: "Active and invited" },

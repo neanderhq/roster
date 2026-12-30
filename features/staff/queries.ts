@@ -2,6 +2,7 @@ import "server-only";
 import { and, count, desc, eq, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { getClock } from "@/lib/clock";
+import { personChoice } from "@/features/directory/choice";
 import { db } from "@/lib/db/client";
 import { auditLog, departments, invitations, staff, user } from "@/lib/db/schema";
 
@@ -10,7 +11,7 @@ export async function loadInviteOptions() {
   const [allDepartments, people] = await Promise.all([
     db().select({ id: departments.id, name: departments.name }).from(departments).orderBy(departments.name),
     db()
-      .select({ id: user.id, name: user.name, role: user.role })
+      .select({ ...personChoice, role: user.role })
       .from(staff)
       .innerJoin(user, eq(user.id, staff.userId))
       .where(eq(staff.status, "active"))
@@ -90,7 +91,7 @@ export async function loadStaffActivity(userId: string, limit = 25) {
 /** Managers and HR admins a person can report to (never the person themself, never deactivated). */
 export async function loadManagerChoices(excludeUserId?: string) {
   const people = await db()
-    .select({ id: user.id, name: user.name, role: user.role })
+    .select({ ...personChoice, role: user.role })
     .from(staff)
     .innerJoin(user, eq(user.id, staff.userId))
     .where(and(sql`${staff.status} <> 'deactivated'`, sql`${user.role} IN ('manager', 'hr_admin')`))

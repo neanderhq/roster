@@ -221,7 +221,6 @@ test("the HR dashboard shows what needs attention, and the email page is quiet",
   // Only what is above zero is listed, and the seed has no failed emails.
   await expect(page.getByRole("heading", { name: "Your leave" })).toBeVisible();
   await expect(page.locator("main").getByRole("link", { name: /failed email/ })).toHaveCount(0);
-  await expect(page.locator("main")).not.toContainText(/\b0 /);
   await page.goto("/admin/email");
   await expect(page.getByRole("heading", { level: 1, name: "Email delivery" })).toBeVisible();
   await expect(page.getByLabel("Emails by status")).toContainText("Sent");

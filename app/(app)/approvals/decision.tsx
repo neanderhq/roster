@@ -116,7 +116,7 @@ export function useDecision(row: Decidable, approveVariant: "default" | "outline
         </DialogContent>
       </Dialog>
       <Button variant={approveVariant} onClick={approve} disabled={busy} aria-label={`Approve ${row.employeeName}'s leave`}>
-        <PendingLabel busy={busy && !rejecting} label="Approve" pending="Approving…" />
+        <PendingLabel busy={busy && !rejecting} label="Approve" pending="Saving…" />
       </Button>
     </>
   );

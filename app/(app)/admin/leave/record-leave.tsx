@@ -8,7 +8,7 @@ import { Label } from "@/components/ui/label";
 import { fitHalves, HalfDayFields, KindField, WHOLE_DAYS } from "@/components/app/leave-kind-fields";
 import { DateField } from "@/components/app/date-field";
 import { FormSheet, useAddressedDrawer } from "@/components/app/form-sheet";
-import { choices } from "@/components/app/choices";
+import { choices, type NamedRow } from "@/components/app/choices";
 import { SelectField } from "@/components/app/select-field";
 import { PendingLabel } from "@/components/house/motion";
 import { SheetBody, SheetFooter } from "@/components/ui/sheet";
@@ -18,7 +18,7 @@ import { recordLeaveAction } from "@/features/leave/actions";
 import type { LeaveKind } from "@/lib/leave-kinds";
 
 /** HR enters leave for someone, including dates in the past. It is approved at once. */
-export function RecordLeave({ people }: { people: Array<{ id: string; name: string }> }) {
+export function RecordLeave({ people }: { people: NamedRow[] }) {
   const [open, setOpen] = useAddressedDrawer("record");
   const [employeeId, setEmployeeId] = useState("");
   const [startDate, setStart] = useState("");

@@ -4,6 +4,7 @@ import { alias } from "drizzle-orm/pg-core";
 import { PAGE_SIZE } from "@/components/app/pagination";
 import { ROLES } from "@/lib/auth/permissions";
 import type { Viewer } from "@/lib/authz/viewer";
+import { personChoice } from "./choice";
 import { db } from "@/lib/db/client";
 import { departments, staff, user } from "@/lib/db/schema";
 import { policies } from "@/lib/authz/policies";
@@ -119,7 +120,7 @@ export async function loadDirectoryFilters() {
   const [departmentOptions, managerOptions] = await Promise.all([
     db().select({ id: departments.id, name: departments.name }).from(departments).orderBy(departments.name),
     db()
-      .select({ id: user.id, name: user.name, role: user.role })
+      .select({ ...personChoice, role: user.role })
       .from(staff)
       .innerJoin(user, eq(user.id, staff.userId))
       .where(and(eq(staff.status, "active"), inArray(user.role, ["manager", "hr_admin"] as (typeof ROLES)[number][])))
