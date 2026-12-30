@@ -102,7 +102,7 @@ function Preview({ years, initial, done }: { years: number[]; initial: number; d
               <p className="text-muted-foreground">
                 At most {plural(shown.limit, "day")} each. <Link href="/admin/settings" className="font-medium text-foreground underline underline-offset-4">Change the limit</Link>
               </p>
-              {losing.length > 0 ? <p className="text-muted-foreground">{plural(sum(losing.map((row) => row.lost)), "day")} above the limit {people(losing.length)} {losing.length === 1 ? "does" : "do"} not keep.</p> : null}
+              {losing.length > 0 ? <p className="text-muted-foreground">{people(losing.length)} {losing.length === 1 ? "loses" : "lose"} days above the limit, {plural(sum(losing.map((row) => row.lost)), "day")} in all.</p> : null}
               {of("hand").length > 0 ? <p className="text-muted-foreground">{people(of("hand").length)} {of("hand").length === 1 ? "keeps" : "keep"} the opening balance that HR entered by hand.</p> : null}
               {of("spent").map((row) => <p key={row.staffId} className="text-muted-foreground">{row.name} keeps {plural(row.before, "day")}, because they are already planned in {shown.to}.</p>)}
               {shown.running ? <p className="text-muted-foreground">{from} is not over yet. If leave changes until then, open this again: only the difference is corrected.</p> : null}

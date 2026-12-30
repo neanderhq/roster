@@ -10,6 +10,7 @@ export function RequestPeek({ detail, viewerId, today, timezone, closed }: { det
   return (
     <RequestDrawer
       key={detail.id}
+      id={detail.id}
       closed={closed}
       buttons={requestButtons(detail, viewerId, today)}
       title={detail.employeeId === viewerId ? "Your leave request" : `${detail.employeeName}'s leave request`}
