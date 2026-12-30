@@ -32,7 +32,7 @@ export function DirectoryFilters({ departments, managers, hr = false, views }: {
         {managers && hr ? <FilterSelect param="role" label="Role" options={[{ value: "", label: "All roles" }, ...ROLE_OPTIONS]} /> : null}
         {managers && hr ? <FilterSelect param="status" label="Status" options={STATUSES} drop="includeDeactivated" /> : null}
         <div className={cn("w-full", managers ? "sm:ml-auto sm:w-72" : "sm:flex sm:justify-end", hr ? besideForHr : beside)}>
-          <SearchInput label="Search directory" placeholder={managers ? "Search name, email or title" : "Search name or title"} debounceMs={250} className={hr ? "@min-[960px]:w-full" : "@min-[680px]:w-full"} />
+          <SearchInput label="Search directory" placeholder={managers ? "Name, email or title" : "Name or title"} debounceMs={250} className={hr ? "@min-[960px]:w-full" : "@min-[680px]:w-full"} />
         </div>
       </div>
     </div>
