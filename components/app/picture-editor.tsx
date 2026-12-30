@@ -228,7 +228,7 @@ function PictureForm({ id, name, onDone }: { id: string; name: string; onDone: (
       <DialogFooter>
         {/* Always the same: afterwards there is no picture. One that was only chosen is dropped, a saved one is removed. */}
         {picked || current ? (
-          <Button type="button" variant="ghost" className="text-muted-foreground sm:mr-auto sm:-ml-3" disabled={busy !== null} onClick={() => (current ? void run("remove") : dropPicked())}>
+          <Button type="button" variant="ghost" className="text-muted-foreground max-sm:h-11 sm:mr-auto sm:-ml-4" disabled={busy !== null} onClick={() => (current ? void run("remove") : dropPicked())}>
             <PendingLabel busy={busy === "remove"} label="Remove picture" pending="Removing…" />
           </Button>
         ) : null}
