@@ -75,6 +75,8 @@ try {
     const page = await browser.newPage();
     await page.goto(origin + '/sign-in');
     await page.getByRole('link', { name: 'Set up Neander Employee Directory & Leave' }).click();
+    await page.waitForURL('**/setup');
+    await page.getByRole('heading', { level: 1, name: 'Set up' }).waitFor();
     await page.getByLabel('Email').fill(publisherEmail);
     await page.getByRole('button', { name: 'Send sign-in link' }).click();
     const status = page.getByRole('status').filter({ hasText: 'receive a sign-in link' });

@@ -74,7 +74,7 @@ export async function pendingInvitations(viewer: Viewer, limit: number): Promise
     SELECT s.user_id AS id, u.name, i.created_at AS "invitedAt", i.expires_at AS "expiresAt", i.expires_at <= ${now}::timestamptz AS expired, ${deliverySql(sql`i.id`)} AS delivery, count(*) OVER ()::int AS total
     FROM staff s
     JOIN "user" u ON u.id = s.user_id
-    JOIN LATERAL (SELECT id, created_at, expires_at, revoked_at FROM invitations WHERE staff_id = s.user_id ORDER BY created_at DESC, id LIMIT 1) i ON true
+    JOIN LATERAL (SELECT id, created_at, expires_at, revoked_at FROM invitations WHERE staff_id = s.user_id ORDER BY (revoked_at IS NULL) DESC, created_at DESC, id LIMIT 1) i ON true
     WHERE s.status = 'invited' AND i.revoked_at IS NULL
     ORDER BY i.expires_at, u.name LIMIT ${limit}`);
   return { rows: rows.map((row) => ({ id: row.id, name: row.name, expired: row.expired, delivery: row.delivery, invitedAt: new Date(row.invitedAt).toISOString(), expiresAt: new Date(row.expiresAt).toISOString() })), total: rows[0]?.total ?? 0 };

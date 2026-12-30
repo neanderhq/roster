@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useSelectedLayoutSegments } from "next/navigation";
-import { Suspense, useRef, useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { CalendarDays, ClipboardList, Contact, House, Scale, Settings, Stamp, TreePalm, type LucideIcon } from "lucide-react";
 import { BrandIcon, PRODUCT_NAME } from "@/components/app/brand";
 import { usePicture } from "@/components/app/person-avatar";
@@ -47,12 +47,11 @@ const within = (pathname: string, href: string) => (href === "/" ? pathname === 
 export function Shell(props: Props) {
   return (
     <RecordNameProvider>
-      <Suspense>
-        <ViewProvider>
-          <KeepWarm />
-          <Frame {...props} />
-        </ViewProvider>
-      </Suspense>
+      {/* No Suspense here: with one, the answer starts before a page's access check, and a refused viewer gets 200 instead of 404. */}
+      <ViewProvider>
+        <KeepWarm />
+        <Frame {...props} />
+      </ViewProvider>
     </RecordNameProvider>
   );
 }

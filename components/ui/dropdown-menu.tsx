@@ -42,7 +42,8 @@ function DropdownMenuContent({
         data-motion="popup"
         sideOffset={sideOffset}
         className={cn(
-          "z-50 max-h-(--radix-dropdown-menu-content-available-height) min-w-[8rem] origin-(--radix-dropdown-menu-content-transform-origin) overflow-x-hidden overflow-y-auto rounded-[10px] border bg-popover p-1 text-popover-foreground shadow-[0_8px_24px_rgb(0_0_0/10%)]",
+          // Above the messages in the corner, which would cover its last entries.
+          "z-[1000000000] max-h-(--radix-dropdown-menu-content-available-height) min-w-[8rem] origin-(--radix-dropdown-menu-content-transform-origin) overflow-x-hidden overflow-y-auto rounded-[10px] border bg-popover p-1 text-popover-foreground shadow-[0_8px_24px_rgb(0_0_0/10%)]",
           className
         )}
         {...props}
@@ -231,7 +232,7 @@ function DropdownMenuSubContent({
       data-slot="dropdown-menu-sub-content"
       data-motion="popup"
       className={cn(
-        "z-50 min-w-[8rem] origin-(--radix-dropdown-menu-content-transform-origin) overflow-hidden rounded-[10px] border bg-popover p-1 text-popover-foreground shadow-lg",
+        "z-[1000000000] min-w-[8rem] origin-(--radix-dropdown-menu-content-transform-origin) overflow-hidden rounded-[10px] border bg-popover p-1 text-popover-foreground shadow-lg",
         className
       )}
       {...props}

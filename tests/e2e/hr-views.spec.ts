@@ -295,6 +295,13 @@ test("the directory keeps its views, filters and search in the same places on bo
   }
 });
 
+test("a page that is not for you answers 404 every time", async ({ page }) => {
+  await signIn(page, "ben@roster.test");
+  for (let time = 0; time < 5; time++)
+    for (const path of ["/admin/audit", "/admin/balances", "/admin/settings"])
+      expect((await page.context().request.get(path)).status(), path).toBe(404);
+});
+
 test("a slow page shows one beating logo, and it stands still for people who want no motion", async ({ page }) => {
   await signIn(page, "hana@roster.test");
   await page.goto("/");

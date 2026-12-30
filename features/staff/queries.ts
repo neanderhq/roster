@@ -78,7 +78,7 @@ export type InvitationState = "open" | "expired" | "cancelled";
 /** How the newest invitation of someone who has not joined stands. For a query that has `staff`. */
 export const invitationState = () => sql<InvitationState | null>`CASE WHEN ${staff.status} = 'invited' THEN COALESCE((
   SELECT CASE WHEN i.revoked_at IS NOT NULL THEN 'cancelled' WHEN i.expires_at <= ${getClock().now().toISOString()}::timestamptz THEN 'expired' ELSE 'open' END
-  FROM invitations i WHERE i.staff_id = ${staff.userId} ORDER BY i.created_at DESC, i.id LIMIT 1), 'cancelled') END`;
+  FROM invitations i WHERE i.staff_id = ${staff.userId} ORDER BY (i.revoked_at IS NULL) DESC, i.created_at DESC, i.id LIMIT 1), 'cancelled') END`;
 
 export async function loadOpenInvitation(userId: string) {
   const [row] = await db()

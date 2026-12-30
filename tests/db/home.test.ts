@@ -54,5 +54,10 @@ describe("the dashboard", () => {
     expect(total).toBe(2);
     expect(await pendingInvitations(hana, 1)).toMatchObject({ total: 2 });
     expect(await pendingInvitations(mia, 5)).toEqual({ rows: [], total: 0 });
+
+    // The one it replaced, made at the same moment, does not hide the new one.
+    await sql(`INSERT INTO invitations (id, staff_id, token_hash, expires_at, created_at, revoked_at)
+      SELECT '00000000-0000-4000-8000-000000000000', staff_id, 'replaced', expires_at, created_at, created_at FROM invitations WHERE staff_id = $1`, [first!.staffId]);
+    expect((await pendingInvitations(hana, 5)).rows.map((row) => row.id)).toContain(first!.staffId);
   });
 });
