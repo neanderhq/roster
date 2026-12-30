@@ -34,6 +34,10 @@ const config: NextConfig = {
       ...(appHost ? { allowedOrigins: [appHost] } : {}),
     },
   },
+  // Addresses that only lead to the profile.
+  async redirects() {
+    return ["/settings", "/account"].map((source) => ({ source, destination: "/settings/profile", permanent: false }));
+  },
   async headers() {
     return [
       { source: "/:path*", headers: baseHeaders },
