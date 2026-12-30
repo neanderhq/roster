@@ -23,7 +23,9 @@ function pageRegistry(): string[] {
 }
 
 /** Pages any signed-in person may open (their own data, or the open directory). */
-const OPEN = new Set(["/", "/account", "/settings", "/settings/profile", "/settings/password", "/settings/appearance", "/calendar", "/directory", "/directory/[personId]", "/leave", "/leave/new"]);
+const OPEN = new Set(["/", "/settings/profile", "/settings/password", "/settings/appearance", "/calendar", "/directory", "/directory/[personId]", "/leave", "/leave/new"]);
+/** Addresses that only lead to the profile. */
+const MOVED = new Set(["/account", "/settings"]);
 
 let anaApproved: { id: string; version: number };
 let benPending: { id: string; version: number };
@@ -79,7 +81,10 @@ async function expectNoAccess(browser: Browser, persona: Persona) {
   for (const pattern of patterns) {
     const response = await context.request.get(fill(pattern), { maxRedirects: 0 });
     const body = await response.text();
-    if (allowed.has(pattern)) {
+    if (MOVED.has(pattern)) {
+      expect(response.status(), `${persona} ${pattern}`).toBe(307);
+      expect(new URL(response.headers().location!, BASE_URL).pathname).toBe("/settings/profile");
+    } else if (allowed.has(pattern)) {
       expect(response.status(), `${persona} ${pattern}`).toBe(200);
       if (pattern === "/directory/[personId]") expect(body, "no leave panel on someone else's profile").not.toContain("Available");
       if (pattern === "/approvals") expect(body).not.toContain("Ana Silva");
