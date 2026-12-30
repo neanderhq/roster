@@ -20,7 +20,7 @@ async function signIn(page: Page, email: string) {
 test("HR imports holidays from a file, edits one in the small window and deletes it", async ({ page }) => {
   await signIn(page, "hugo@roster.test");
   await page.goto("/admin/holidays?year=2027");
-  await expect(page.getByRole("heading", { level: 1, name: "Holidays" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 2, name: "Holidays" })).toBeVisible();
 
   await page.getByRole("button", { name: "Import" }).click();
   const dialog = page.getByRole("dialog", { name: "Import holidays" });

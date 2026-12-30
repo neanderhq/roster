@@ -222,7 +222,7 @@ test("the HR dashboard shows what needs attention, and the email page is quiet",
   await expect(page.getByRole("heading", { name: "Your leave" })).toBeVisible();
   await expect(page.locator("main").getByRole("link", { name: /failed email/ })).toHaveCount(0);
   await page.goto("/admin/email");
-  await expect(page.getByRole("heading", { level: 1, name: "Email" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 2, name: "Email" })).toBeVisible();
   await expect(page.getByLabel("Emails by status")).toContainText("Sent");
 });
 

@@ -6,21 +6,23 @@ import { PageSkeleton as Loader, Shimmer } from "@/components/house/motion";
 
 type Shape = "home" | "timeline" | "list" | "form" | "record";
 /** Titles that are known before the page answers. They match each page's own heading. */
-const PAGES: Record<string, { title?: string; shape: Shape; tools?: boolean }> = {
+const PAGES: Record<string, { title?: string; shape: Shape; tools?: boolean; /** Inside Settings, under its title. */ section?: boolean }> = {
   "/": { shape: "home" },
-  "/account": { title: "Your account", shape: "form" },
+  "/settings/profile": { title: "Profile", shape: "form", section: true },
+  "/settings/password": { title: "Password", shape: "form", section: true },
+  "/settings/appearance": { title: "Appearance", shape: "form", section: true },
   "/leave": { title: "My leave", shape: "list", tools: true },
   "/calendar": { title: "Calendar", shape: "timeline", tools: true },
   "/directory": { title: "Directory", shape: "list", tools: true },
   "/approvals": { title: "Approvals", shape: "list", tools: true },
   "/admin/leave": { title: "Leave overview", shape: "list", tools: true },
   "/admin/balances": { title: "Balances", shape: "list", tools: true },
-  "/admin/settings": { title: "Settings", shape: "form" },
-  "/admin/departments": { title: "Departments", shape: "list" },
-  "/admin/holidays": { title: "Holidays", shape: "list", tools: true },
-  "/admin/exports": { title: "Exports", shape: "form" },
-  "/admin/email": { title: "Email delivery", shape: "list" },
-  "/admin/audit": { title: "Audit log", shape: "list", tools: true },
+  "/admin/settings": { title: "General", shape: "form", section: true },
+  "/admin/departments": { title: "Departments", shape: "list", section: true },
+  "/admin/holidays": { title: "Holidays", shape: "list", tools: true, section: true },
+  "/admin/exports": { title: "Exports", shape: "form", section: true },
+  "/admin/email": { title: "Email", shape: "list", section: true },
+  "/admin/audit": { title: "Audit log", shape: "list", tools: true, section: true },
 };
 
 /** A heading with a few people or requests under it. */
@@ -42,12 +44,12 @@ function Lines({ count }: { count: number }) {
 export function PageSkeleton({ path }: { path?: string }) {
   const address = usePathname();
   const pathname = path ?? address;
-  const { title, shape, tools } = PAGES[pathname] ?? { shape: "record" as const };
+  const { title, shape, tools, section } = PAGES[pathname] ?? { shape: "record" as const };
   return (
     <Loader label={title ? `Loading ${title}` : "Loading"}>
-      <div data-page-heading="">
+      <div data-page-heading={section ? undefined : ""} className={section ? "mb-4" : undefined}>
         <div>
-          {title ? <p className="text-2xl leading-8 font-semibold tracking-[-.025em]">{title}</p> : <Shimmer className="h-8 w-48 rounded-lg" />}
+          {title ? <p className={section ? "text-lg leading-7 font-semibold tracking-[-.01em]" : "text-2xl leading-8 font-semibold tracking-[-.025em]"}>{title}</p> : <Shimmer className="h-8 w-48 rounded-lg" />}
           {shape === "home" ? null : <Shimmer className="mt-1 h-5 w-72 max-w-full rounded-lg" />}
         </div>
       </div>

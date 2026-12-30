@@ -23,7 +23,7 @@ function pageRegistry(): string[] {
 }
 
 /** Pages any signed-in person may open (their own data, or the open directory). */
-const OPEN = new Set(["/", "/account", "/calendar", "/directory", "/directory/[personId]", "/leave", "/leave/new"]);
+const OPEN = new Set(["/", "/account", "/settings", "/settings/profile", "/settings/password", "/settings/appearance", "/calendar", "/directory", "/directory/[personId]", "/leave", "/leave/new"]);
 
 let anaApproved: { id: string; version: number };
 let benPending: { id: string; version: number };

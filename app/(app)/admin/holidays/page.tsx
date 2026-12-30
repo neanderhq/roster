@@ -1,4 +1,4 @@
-import { PageHeader } from "@/components/app/page-header";
+import { SectionHeader } from "@/components/app/section-header";
 import { listHolidays, listHolidayYears } from "@/features/holidays/queries";
 import { authorizePage } from "@/lib/authz/page";
 import { policies } from "@/lib/authz/policies";
@@ -20,7 +20,7 @@ export default async function HolidaysPage({ searchParams }: { searchParams: Pro
   const years = leaveYearsFrom(withHolidays.length ? Math.min(...withHolidays) : null, currentYear, year);
   return (
     <>
-      <PageHeader title="Holidays" description="Company holidays are not counted as working days in leave requests." />
+      <SectionHeader title="Holidays" description="Company holidays are not counted as working days in leave requests." />
       <HolidayManager year={year} years={years} currentYear={currentYear} holidays={holidays} />
     </>
   );

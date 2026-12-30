@@ -8,6 +8,7 @@ import { BrandIcon, PRODUCT_NAME } from "@/components/app/brand";
 import { usePicture } from "@/components/app/person-avatar";
 import { PageSkeleton } from "@/components/app/page-skeleton";
 import { RecordNameProvider, useRecordName } from "@/components/app/record-name";
+import { SettingsArea } from "@/components/app/settings-area";
 import { SkipLink } from "@/components/app/skip-link";
 import { KeepWarm, useView, ViewProvider } from "@/components/app/view";
 import { AppShell } from "@/components/house/app-shell";
@@ -24,13 +25,14 @@ const ICONS: Record<string, LucideIcon> = {
   "/admin/balances": Scale,
 };
 
-const SETTINGS_HOME = "/admin/settings";
+const SETTINGS_HOME = "/settings/profile";
 
 export type ShellAccount = { id: string; name: string; email: string; role: string };
 type Props = {
   company: { name: string; logo: string | null };
   sections: NavSection[];
-  settings: NavItem[];
+  /** The sections of Settings in their groups. */
+  settings: NavSection[];
   /** Requests waiting for this person, shown beside Approvals. */
   waiting: number;
   account: ShellAccount;
@@ -65,11 +67,12 @@ function Frame({ company, sections, settings, waiting, account, notice, drawer, 
 
   // The highlight answers a click at once; a slow page shows its own shape until it has loaded.
   const { clicked, coming, leaveFor } = useView();
-  const isSetting = (path: string) => settings.some((item) => within(path, item.href));
+  const pages = settings.flatMap((group) => group.items);
+  const isSetting = (path: string) => pages.some((item) => within(path, item.href));
   const loading = coming && !(isSetting(coming) && isSetting(pathname)) ? coming : null;
   const shown = coming ?? pathname;
 
-  const setting = settings.find((item) => within(shown, item.href));
+  const setting = pages.find((item) => within(shown, item.href));
   const destinationOf = (path: string) =>
     isSetting(path) ? SETTINGS_HOME : sections.flatMap((section) => section.items).find((item) => within(path, item.href))?.href;
 
@@ -90,11 +93,11 @@ function Frame({ company, sections, settings, waiting, account, notice, drawer, 
             count: item.href === "/approvals" && waiting > 0 ? waiting : undefined,
           })),
         }))}
-        manage={settings.length > 0 ? [{ href: SETTINGS_HOME, label: "Settings", icon: Settings }] : undefined}
+        manage={[{ href: SETTINGS_HOME, label: "Settings", icon: Settings }]}
         account={{
           ...account,
           image: picture,
-          page: { href: "/account", label: "Your account" },
+          page: { href: SETTINGS_HOME, label: "Profile" },
           signingOut,
           signOut: () => {
             setSigningOut(true);
@@ -109,7 +112,11 @@ function Frame({ company, sections, settings, waiting, account, notice, drawer, 
         <div id="main" tabIndex={-1}>
           {notice}
           {/* The settings sections share one page, so the list beside them stays still. */}
-          {loading ? <PageSkeleton path={loading} /> : <PageEnter page={setting ? SETTINGS_HOME : pathname}>{children}</PageEnter>}
+          {loading ? (
+            <SettingsArea groups={settings} at={loading}><PageSkeleton path={loading} /></SettingsArea>
+          ) : (
+            <PageEnter page={setting ? SETTINGS_HOME : pathname}><SettingsArea groups={settings} at={pathname}>{children}</SettingsArea></PageEnter>
+          )}
         </div>
         {drawer}
       </AppShell>
@@ -132,5 +139,5 @@ function crumbsFor(pathname: string, sections: NavSection[], setting: NavItem | 
     if (rest[1] === "edit") return [...crumbs, { label: name, href: `${item.href}/${rest[0]}` }, { label: "Edit" }];
     return [...crumbs, { label: name }];
   }
-  return [{ label: "Workspace" }, { label: pathname === "/account" ? "Your account" : "Page not found" }];
+  return [{ label: "Workspace" }, { label: "Page not found" }];
 }

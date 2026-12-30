@@ -67,11 +67,42 @@ test("HR reaches every set-up page from Settings", async ({ page }) => {
   await signIn(page, "hana@roster.test");
   await page.getByRole("navigation", { name: "Manage" }).getByRole("link", { name: "Settings" }).click();
   const sections = page.getByRole("navigation", { name: "Settings" }).getByRole("link");
-  await expect(sections).toHaveText(["General", "Departments", "Holidays", "Exports", "Email", "Audit log"]);
+  await expect(sections).toHaveText(["Profile", "Password", "Appearance", "General", "Departments", "Holidays", "Exports", "Email", "Audit log"]);
+  // Every entry has its own icon, 16 px and hidden from screen readers.
+  const icons = await sections.evaluateAll((links) => links.map((link) => { const icon = link.querySelector("svg[aria-hidden=true]")!; return [icon.getBoundingClientRect().width, icon.innerHTML] as const; }));
+  expect(icons.every(([width]) => width === 16)).toBe(true);
+  expect(new Set(icons.map(([, shape]) => shape)).size).toBe(icons.length);
   await sections.filter({ hasText: "Holidays" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Holidays" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 2, name: "Holidays" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Settings" })).toBeVisible();
   await expect(page.getByRole("navigation", { name: "Breadcrumb" })).toContainText("Settings");
 });
+
+for (const persona of PERSONAS) {
+  test(`${persona.email} finds their profile, password and theme in Settings`, async ({ page }) => {
+    await signIn(page, persona.email);
+    await page.getByRole("link", { name: "Settings", exact: true }).click();
+    await expect(page.locator("main")).toContainText(persona.email);
+    const you = page.getByRole("navigation", { name: "Settings" }).getByRole("group", { name: "You" });
+    await you.getByRole("link", { name: "Password" }).click();
+    await page.getByLabel("Current password", { exact: true }).fill("not-the-password-1");
+    await page.getByLabel("New password", { exact: true }).fill("Another-Test-Password-1");
+    await page.getByLabel("Confirm new password", { exact: true }).fill("Another-Test-Password-1");
+    await page.getByRole("button", { name: "Change password" }).click();
+    await expect(page.locator("main").getByRole("alert")).toHaveText("Your current password is incorrect");
+    await settled(page);
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+    await you.getByRole("link", { name: "Appearance" }).click();
+    await page.getByRole("radio", { name: /^Dark/ }).check();
+    await expect(page.locator("html")).toHaveClass(/dark/);
+    await page.reload();
+    await expect(page.getByRole("radio", { name: /^Dark/ })).toBeChecked();
+    await settled(page);
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+    await page.getByRole("radio", { name: /^Same as this device/ }).check();
+    await expect(page.locator("html")).not.toHaveClass(/dark/);
+  });
+}
 
 test("moving around changes only the content, never the document or the shell", async ({ page }) => {
   await signIn(page, "hana@roster.test");
@@ -89,7 +120,7 @@ test("moving around changes only the content, never the document or the shell", 
 
   for (const name of ["My leave", "Directory", "Balances", "Settings"]) {
     await page.locator("[data-app-sidebar]").getByRole("link", { name, exact: true }).click();
-    await expect(page.getByRole("heading", { level: 1, name: name === "Settings" ? "General" : name })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
     await expect(kept).toHaveCount(count);
   }
   await page.locator("[data-app-sidebar]").getByRole("link", { name: "My leave", exact: true }).click();

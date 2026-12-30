@@ -4,7 +4,7 @@ import { choices } from "@/components/app/choices";
 import { Results } from "@/components/app/view";
 import { ClearFilters, FilterDate, FilterSelect } from "@/components/app/filters";
 import { EmptyState } from "@/components/app/empty-state";
-import { PageHeader } from "@/components/app/page-header";
+import { SectionHeader } from "@/components/app/section-header";
 import { Pagination } from "@/components/app/pagination";
 import { AUDIT_PAGE_SIZE, entityHref, listAudit, loadAuditOptions, parseAuditFilter, type AuditRow } from "@/features/audit/queries";
 import { leavePageData } from "@/features/leave/page-data";
@@ -72,7 +72,7 @@ export default async function AuditPage({ searchParams }: { searchParams: Promis
 
   return (
     <>
-      <PageHeader title="Audit log" description="Who changed what, newest first. Only the fields that changed are shown." />
+      <SectionHeader title="Audit log" description="Who changed what, newest first. Only the fields that changed are shown." />
       <div className="flex flex-col gap-4">
         <div role="search" aria-label="Filter the audit log" className="flex flex-wrap items-center gap-2">
           <FilterSelect param="actor" label="Who" options={choices("Anyone", options.actors)} />

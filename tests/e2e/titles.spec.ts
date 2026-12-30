@@ -25,7 +25,7 @@ test("every page says its own name and the app's in the browser tab", async ({ p
   for (const [path, title] of [
     ["/", "Dashboard"], ["/leave", "My leave"], ["/leave/new", "Request leave"], ["/calendar", "Calendar"], ["/directory", "Directory"], ["/directory?view=chart", "Directory"],
     ["/approvals", "Approvals"], ["/admin/leave", "Leave overview"], ["/admin/balances", "Balances"], ["/admin/settings", "General"], ["/admin/departments", "Departments"],
-    ["/admin/holidays", "Holidays"], ["/admin/exports", "Exports"], ["/admin/email", "Email"], ["/admin/audit", "Audit log"], ["/directory/seed-ben", "Ben Carter"],
+    ["/settings/profile", "Profile"], ["/settings/password", "Password"], ["/settings/appearance", "Appearance"], ["/admin/holidays", "Holidays"], ["/admin/exports", "Exports"], ["/admin/email", "Email"], ["/admin/audit", "Audit log"], ["/directory/seed-ben", "Ben Carter"],
     ["/nowhere/at-all", "Page not found"], ["/directory/nobody", "Page not found"],
   ] as const) {
     await page.goto(path);

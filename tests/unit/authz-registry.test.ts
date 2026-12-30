@@ -30,7 +30,7 @@ export const ALLOWED: Record<string, string> = {
   "app/api/test/mailbox/route.ts": "E2E only: 404 unless the fixed-clock test gate is on",
   "app/sign-out/route.ts": "ends the caller's own session; works for any cookie, with an origin check",
   "app/(auth)/invite/[token]/actions.ts": "public: the invitation token is the credential",
-  "app/(app)/account/actions.ts": "any signed-in user, about their own account",
+  "app/(app)/settings/password/actions.ts": "any signed-in user, about their own account",
 };
 
 export async function findUnwrapped(files: string[]): Promise<string[]> {

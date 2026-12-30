@@ -1,7 +1,7 @@
 import { MailCheck } from "lucide-react";
 import { DataTable, type Column } from "@/components/app/data-table";
 import { EmptyState } from "@/components/app/empty-state";
-import { PageHeader } from "@/components/app/page-header";
+import { SectionHeader } from "@/components/app/section-header";
 import { SummaryNumbers } from "@/components/house/summary-numbers";
 import { Badge } from "@/components/ui/badge";
 import { emailCounts, listProblemEmails, type ProblemEmail } from "@/features/email-admin/queries";
@@ -43,7 +43,7 @@ export default async function EmailAdminPage() {
 
   return (
     <>
-      <PageHeader
+      <SectionHeader
         title="Email"
         description={off ? "This app cannot send email yet." : "Emails that fail are tried again automatically. The ones not delivered need you."}
         action={<RetryAll count={rows.filter((row) => row.status === "failed" && row.retryable).length} />}

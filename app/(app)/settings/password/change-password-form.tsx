@@ -3,9 +3,9 @@
 import { useState, type FormEvent } from "react";
 import { AuthForm } from "@/components/auth-form";
 import { Button } from "@/components/ui/button";
+import { SettingRow, SettingRows } from "@/components/house/setting-row";
 import { SecretInput } from "@/components/house/secret-input";
 import { PendingLabel } from "@/components/house/motion";
-import { Label } from "@/components/ui/label";
 import { authClient } from "@/lib/auth/client";
 import { authMessage, reachAuth } from "@/lib/reach";
 import { passwordChangedAction } from "./actions";
@@ -46,29 +46,27 @@ export function ChangePasswordForm() {
   }
 
   return (
-    <AuthForm onSubmit={onSubmit} className="flex flex-col gap-5">
-      <div className="flex flex-col gap-2">
-        <Label htmlFor="currentPassword">Current password</Label>
-        <SecretInput id="currentPassword" name="currentPassword" what="current password" autoComplete="current-password" required />
-      </div>
-      <div className="flex flex-col gap-2">
-        <Label htmlFor="newPassword">New password</Label>
-        <SecretInput id="newPassword" name="newPassword" what="new password" autoComplete="new-password" required />
-      </div>
-      <div className="flex flex-col gap-2">
-        <Label htmlFor="confirmation">Confirm new password</Label>
-        <SecretInput id="confirmation" name="confirmation" what="confirmation" autoComplete="new-password" required />
-      </div>
-      {message ? (
-        <p role={message.kind === "error" ? "alert" : "status"} className={message.kind === "error" ? "text-sm text-destructive" : "text-sm"}>
-          {message.text}
-        </p>
-      ) : null}
-      <div className="flex justify-end">
-        <Button type="submit" disabled={pending}>
-          <PendingLabel busy={pending} label="Change password" pending="Saving…" />
-        </Button>
-      </div>
+    <AuthForm onSubmit={onSubmit} className="min-w-0">
+      <SettingRows
+        foot={
+          <>
+            {message ? <p role={message.kind === "error" ? "alert" : "status"} className={message.kind === "error" ? "text-destructive" : undefined}>{message.text}</p> : null}
+            <Button type="submit" disabled={pending}>
+              <PendingLabel busy={pending} label="Change password" pending="Saving…" />
+            </Button>
+          </>
+        }
+      >
+        <SettingRow id="currentPassword" label="Current password" control="field">
+          <SecretInput id="currentPassword" name="currentPassword" what="current password" autoComplete="current-password" required />
+        </SettingRow>
+        <SettingRow id="newPassword" label="New password" help="Use 12 to 128 characters." control="field">
+          <SecretInput id="newPassword" name="newPassword" what="new password" autoComplete="new-password" aria-describedby="newPassword-help" required />
+        </SettingRow>
+        <SettingRow id="confirmation" label="Confirm new password" control="field">
+          <SecretInput id="confirmation" name="confirmation" what="confirmation" autoComplete="new-password" required />
+        </SettingRow>
+      </SettingRows>
     </AuthForm>
   );
 }

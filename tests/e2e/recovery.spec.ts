@@ -39,7 +39,10 @@ test("reset a forgotten password, sign in, then change the password from the acc
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Hello, Dana" })).toBeVisible();
 
+  // The old address leads to the profile in Settings.
   await page.goto("/account");
+  await expect(page).toHaveURL(/\/settings\/profile$/);
+  await page.getByRole("navigation", { name: "Settings" }).getByRole("link", { name: "Password" }).click();
   await page.getByLabel("Current password", { exact: true }).fill(NEW_PASSWORD);
   await page.getByLabel("New password", { exact: true }).fill(OLD_PASSWORD);
   await page.getByLabel("Confirm new password", { exact: true }).fill(OLD_PASSWORD);

@@ -2,7 +2,7 @@ import { yearChoices } from "@/components/app/choices";
 import { firstLeaveYear } from "@/features/balances/queries";
 import { leaveYearsFrom } from "@/lib/years";
 import { Panel, PanelBody } from "@/components/app/panel";
-import { PageHeader } from "@/components/app/page-header";
+import { SectionHeader } from "@/components/app/section-header";
 import { Button } from "@/components/ui/button";
 import { leavePageData } from "@/features/leave/page-data";
 import { authorizePage } from "@/lib/authz/page";
@@ -24,7 +24,7 @@ export default async function ExportsPage() {
   const yearOptions = yearChoices(leaveYearsFrom(await firstLeaveYear(), year), year);
   return (
     <>
-      <PageHeader title="Exports" description="CSV files for spreadsheets. The last row is a TOTAL that matches the screen it comes from." />
+      <SectionHeader title="Exports" description="CSV files for spreadsheets. The last row is a TOTAL that matches the screen it comes from." />
       <div className="flex flex-col gap-6">
         <Panel title="Leave requests" description="Every request that matches the filters, with its days, status and who decided it.">
           <PanelBody>

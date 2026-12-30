@@ -50,8 +50,16 @@ const GROUPS: Array<{ label: string; items: Candidate[] }> = [
   },
 ];
 
-/** Set-up pages. The menu shows one Settings entry; these are the sections inside it. */
-const SETTINGS: Candidate[] = [
+/**
+ * The sections of Settings. "You" belongs to one person and is for everyone; "Workspace" changes
+ * something for the whole company and is for HR.
+ */
+const YOU: NavItem[] = [
+  { label: "Profile", href: "/settings/profile" },
+  { label: "Password", href: "/settings/password" },
+  { label: "Appearance", href: "/settings/appearance" },
+];
+const WORKSPACE: Candidate[] = [
   { flag: "adminSettings", label: "General", href: "/admin/settings", roles: HR },
   { flag: "adminDepartments", label: "Departments", href: "/admin/departments", roles: HR },
   { flag: "adminHolidays", label: "Holidays", href: "/admin/holidays", roles: HR },
@@ -68,9 +76,9 @@ export function navFor(role: Role, flags: Record<Flag, boolean> = NAV_FLAGS): Na
   return GROUPS.map(({ label, items }) => ({ label, items: pick(items, role, flags) })).filter((section) => section.items.length > 0);
 }
 
-/** The sections of the settings area, empty for everyone who may not open it. */
-export function settingsFor(role: Role, flags: Record<Flag, boolean> = NAV_FLAGS): NavItem[] {
-  return pick(SETTINGS, role, flags);
+/** The sections of Settings in their groups. */
+export function settingsFor(role: Role, flags: Record<Flag, boolean> = NAV_FLAGS): NavSection[] {
+  return [{ label: "You", items: YOU }, { label: "Workspace", items: pick(WORKSPACE, role, flags) }].filter((section) => section.items.length > 0);
 }
 
 export const ROLE_LABELS: Record<Role, string> = { employee: "Employee", manager: "Manager", hr_admin: "HR admin" };
