@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { navFor } from "../../features/nav";
+import { navFor, settingsFor } from "../../features/nav";
 import { BASE_URL, noAxeViolations, noOverflow, pageAs, PASSWORD } from "./helpers";
 
 test("security headers and session cookie flags", async ({ request }) => {
@@ -25,7 +25,7 @@ test("security headers and session cookie flags", async ({ request }) => {
 for (const [persona, role] of [["ana", "employee"], ["mia", "manager"], ["hana", "hr_admin"]] as const) {
   test(`every navigation page for ${persona} passes axe and fits at 390 px`, async ({ browser }) => {
     const page = await pageAs(browser, persona);
-    const paths = navFor(role).flatMap((section) => section.items.map((item) => item.href));
+    const paths = [...navFor(role).flatMap((section) => section.items.map((item) => item.href)), ...settingsFor(role).flatMap((section) => section.items.map((item) => item.href))];
     for (const path of paths) {
       await page.setViewportSize({ width: 1280, height: 900 });
       await page.goto(path);

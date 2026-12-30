@@ -29,7 +29,7 @@ export const EXPORT_FILES: readonly ExportFile[] = [
   {
     name: "departments.csv",
     table: "departments",
-    sql: `SELECT id, name::text AS name FROM departments ORDER BY name`,
+    sql: `SELECT id, name::text AS name, archived_at::text AS archived_at FROM departments ORDER BY name`,
   },
   {
     name: "staff.csv",
@@ -37,12 +37,17 @@ export const EXPORT_FILES: readonly ExportFile[] = [
     sql: `SELECT s.user_id AS id, u.name, u.email, s.job_title AS title, s.department_id, d.name::text AS department,
             u.role, s.manager_id, m.email AS manager_email, s.status,
             s.invited_at::text AS invited_at, s.activated_at::text AS activated_at,
-            s.deactivated_at::text AS deactivated_at, s.deactivation_reason
+            s.deactivated_at::text AS deactivated_at, s.deactivation_reason, s.working_weekdays, s.start_date::text AS start_date
           FROM staff s
           JOIN "user" u ON u.id = s.user_id
           LEFT JOIN departments d ON d.id = s.department_id
           LEFT JOIN "user" m ON m.id = s.manager_id
           ORDER BY u.email`,
+  },
+  {
+    name: "staff_pictures.csv",
+    table: "staff_pictures",
+    sql: `SELECT staff_id, translate(encode(image, 'base64'), E'\\n', '') AS image, updated_at::text AS updated_at FROM staff_pictures ORDER BY staff_id`,
   },
   {
     name: "holidays.csv",
@@ -52,7 +57,7 @@ export const EXPORT_FILES: readonly ExportFile[] = [
   {
     name: "entitlements.csv",
     table: "leave_entitlements",
-    sql: `SELECT e.staff_id, u.email, e.year, e.annual_allowance, e.opening_balance
+    sql: `SELECT e.staff_id, u.email, e.year, e.annual_allowance, e.opening_balance, e.carried_over
           FROM leave_entitlements e JOIN "user" u ON u.id = e.staff_id
           ORDER BY u.email, e.year`,
   },
@@ -65,7 +70,7 @@ export const EXPORT_FILES: readonly ExportFile[] = [
   {
     name: "leave_requests.csv",
     table: "leave_requests",
-    sql: `SELECT id, employee_id, leave_year, start_date::text AS start_date, end_date::text AS end_date, working_days,
+    sql: `SELECT id, employee_id, leave_year, kind, start_date::text AS start_date, end_date::text AS end_date, starts_at_noon, ends_at_noon, working_days,
             status, revision, note, recorded_by, decided_by, decided_at::text AS decided_at, decision_note,
             created_at::text AS created_at, updated_at::text AS updated_at
           FROM leave_requests ORDER BY created_at, id`,
@@ -73,8 +78,8 @@ export const EXPORT_FILES: readonly ExportFile[] = [
   {
     name: "leave_request_events.csv",
     table: "leave_request_events",
-    sql: `SELECT id, request_id, revision, from_status, to_status, actor_id, start_date::text AS start_date,
-            end_date::text AS end_date, working_days, note, created_at::text AS created_at
+    sql: `SELECT id, request_id, revision, from_status, to_status, actor_id, kind, start_date::text AS start_date,
+            end_date::text AS end_date, starts_at_noon, ends_at_noon, working_days, note, created_at::text AS created_at
           FROM leave_request_events ORDER BY created_at, id`,
   },
   {
@@ -94,7 +99,8 @@ export const EXPORT_FILES: readonly ExportFile[] = [
 export const COMPANY_SETTINGS_FILE = "company_settings.json";
 export const MANIFEST_FILE = "manifest.json";
 
-export const COMPANY_SETTINGS_SQL = `SELECT company_name, timezone, default_annual_allowance, fallback_approver_id
+export const COMPANY_SETTINGS_SQL = `SELECT company_name, timezone, default_annual_allowance, allowance_history, carry_over_limit, fallback_approver_id,
+    (SELECT encode(image, 'base64') FROM company_logo) AS logo
   FROM company_settings WHERE id = 1`;
 
 export const SCHEMA_VERSION_SQL = `SELECT hash FROM drizzle.__drizzle_migrations ORDER BY created_at DESC, id DESC LIMIT 1`;

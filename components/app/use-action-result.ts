@@ -6,7 +6,7 @@ import type { ErrorCode, FieldErrors, Result } from "@/lib/errors";
 
 type Handlers<T> = {
   success?: string | ((data: T) => string);
-  /** Called with field errors (INVALID) so the form can show them next to the inputs. */
+  /** Called with field errors (INVALID, DUPLICATE) so the form can show them next to the inputs. */
   onFieldErrors?: (errors: FieldErrors) => void;
   /** Called on STALE so the page can show the StaleSaveNotice. */
   onStale?: () => void;
@@ -28,7 +28,7 @@ export function useActionResult() {
       handlers.onSuccess?.(result.data);
       return true;
     }
-    if (result.code === "INVALID" && result.fieldErrors && handlers.onFieldErrors) {
+    if ((result.code === "INVALID" || result.code === "DUPLICATE") && result.fieldErrors && handlers.onFieldErrors) {
       handlers.onFieldErrors(result.fieldErrors);
       return false;
     }

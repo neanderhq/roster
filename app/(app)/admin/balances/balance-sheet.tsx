@@ -1,12 +1,14 @@
 "use client";
 
+import { reach } from "@/lib/reach";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { BalanceBreakdown } from "@/components/balance-breakdown";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { FormSheet } from "@/components/app/form-sheet";
+import { SheetBody } from "@/components/ui/sheet";
 import { Textarea } from "@/components/ui/textarea";
 import { StaleSaveNotice } from "@/components/app/stale-save-notice";
 import { useActionResult } from "@/components/app/use-action-result";
@@ -30,18 +32,18 @@ function EntitlementEditor({ balance }: { balance: BalanceView }) {
   const [stale, setStale] = useState<{ annualAllowance: number; openingBalance: number } | null>(null);
   return (
     <form
-      className="flex flex-col gap-3"
+      className="flex flex-col gap-4 border-t border-(--edge) pt-5"
       noValidate
       onSubmit={async (event) => {
         event.preventDefault();
         setErrors({});
-        const result = await setEntitlementAction({
+        const result = await reach(setEntitlementAction({
           staffId: balance.staffId,
           year: balance.year,
           version: balance.version ?? 1,
           annualAllowance: Number(allowance),
           openingBalance: Number(opening),
-        });
+        }));
         report(result, {
           success: "Allowance saved",
           onFieldErrors: setErrors,
@@ -68,16 +70,16 @@ function EntitlementEditor({ balance }: { balance: BalanceView }) {
       <div className="grid grid-cols-2 gap-3">
         <div className="flex flex-col gap-2">
           <Label htmlFor="entitlement-allowance">Annual allowance</Label>
-          <Input id="entitlement-allowance" type="number" min={0} max={366} value={allowance} onChange={(e) => setAllowance(e.target.value)} aria-invalid={!!errors.annualAllowance} />
+          <Input id="entitlement-allowance" type="number" step="0.5" min={0} max={366} value={allowance} onChange={(e) => setAllowance(e.target.value)} aria-invalid={!!errors.annualAllowance} />
           <FieldError message={errors.annualAllowance?.[0]} />
         </div>
         <div className="flex flex-col gap-2">
           <Label htmlFor="entitlement-opening">Opening balance</Label>
-          <Input id="entitlement-opening" type="number" min={-366} max={366} value={opening} onChange={(e) => setOpening(e.target.value)} aria-invalid={!!errors.openingBalance} />
+          <Input id="entitlement-opening" type="number" step="0.5" min={-366} max={366} value={opening} onChange={(e) => setOpening(e.target.value)} aria-invalid={!!errors.openingBalance} />
           <FieldError message={errors.openingBalance?.[0]} />
         </div>
       </div>
-      <div>
+      <div className="flex justify-end">
         <Button type="submit" variant="outline">
           Save allowance
         </Button>
@@ -94,12 +96,12 @@ function AdjustmentForm({ balance }: { balance: BalanceView }) {
   const [errors, setErrors] = useState<Record<string, string[]>>({});
   return (
     <form
-      className="flex flex-col gap-3"
+      className="flex flex-col gap-4 border-t border-(--edge) pt-5"
       noValidate
       onSubmit={async (event) => {
         event.preventDefault();
         setErrors({});
-        const result = await addAdjustmentAction({ staffId: balance.staffId, year: balance.year, deltaDays: Number(delta), reason });
+        const result = await reach(addAdjustmentAction({ staffId: balance.staffId, year: balance.year, deltaDays: Number(delta), reason }));
         report(result, {
           success: "Adjustment added",
           onFieldErrors: setErrors,
@@ -115,7 +117,7 @@ function AdjustmentForm({ balance }: { balance: BalanceView }) {
       <h3 className="text-sm font-semibold">Add adjustment</h3>
       <div className="flex flex-col gap-2">
         <Label htmlFor="adjustment-days">Days (negative to remove)</Label>
-        <Input id="adjustment-days" type="number" value={delta} onChange={(e) => setDelta(e.target.value)} aria-invalid={!!errors.deltaDays} />
+        <Input id="adjustment-days" type="number" step="0.5" value={delta} onChange={(e) => setDelta(e.target.value)} aria-invalid={!!errors.deltaDays} />
         <FieldError message={errors.deltaDays?.[0]} />
       </div>
       <div className="flex flex-col gap-2">
@@ -123,7 +125,7 @@ function AdjustmentForm({ balance }: { balance: BalanceView }) {
         <Textarea id="adjustment-reason" rows={2} value={reason} onChange={(e) => setReason(e.target.value)} aria-invalid={!!errors.reason} />
         <FieldError message={errors.reason?.[0]} />
       </div>
-      <div>
+      <div className="flex justify-end">
         <Button type="submit">Add adjustment</Button>
       </div>
     </form>
@@ -134,18 +136,18 @@ function AdjustmentForm({ balance }: { balance: BalanceView }) {
 export function BalanceSheet({ balance, name, closeHref }: { balance: BalanceView; name: string; closeHref: string }) {
   const router = useRouter();
   return (
-    <Sheet open onOpenChange={(open) => (open ? undefined : router.push(closeHref))}>
-      <SheetContent className="w-full overflow-y-auto sm:max-w-md">
-        <SheetHeader>
-          <SheetTitle>{name}</SheetTitle>
-          <SheetDescription>Balance for {balance.year}</SheetDescription>
-        </SheetHeader>
-        <div className="flex flex-col gap-6 px-4 pb-6">
-          <BalanceBreakdown balance={balance} />
-          <EntitlementEditor key={`${balance.version}-${balance.allowance}-${balance.opening}`} balance={balance} />
-          <AdjustmentForm balance={balance} />
-        </div>
-      </SheetContent>
-    </Sheet>
+    <FormSheet
+      open
+      onClose={() => router.push(closeHref, { scroll: false })}
+      title={name}
+      description={`Balance for ${balance.year}`}
+      saved={`${balance.version}-${balance.available}-${balance.allowance}-${balance.opening}`}
+    >
+      <SheetBody className="flex flex-col gap-6">
+        <BalanceBreakdown balance={balance} />
+        <EntitlementEditor key={`${balance.version}-${balance.allowance}-${balance.opening}`} balance={balance} />
+        <AdjustmentForm balance={balance} />
+      </SheetBody>
+    </FormSheet>
   );
 }

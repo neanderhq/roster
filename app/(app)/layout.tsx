@@ -1,44 +1,40 @@
-import { Sidebar } from "@/components/family-sidebar";
 import type { ReactNode } from "react";
-import { Breadcrumbs } from "@/components/app/breadcrumbs";
-import { Brand } from "@/components/app/brand";
-import { MobileMenu } from "@/components/app/mobile-menu";
-import { NavLinks } from "@/components/app/nav-links";
-import { SkipLink } from "@/components/app/skip-link";
-import { UserMenu } from "@/components/app/user-menu";
+import { PRODUCT_NAME } from "@/components/app/brand";
+import { EmailStateProvider } from "@/components/app/email-state";
+import { PicturesProvider } from "@/components/app/person-avatar";
+import { Shell } from "@/components/app/shell";
 import { approvalCount } from "@/features/approvals/queries";
-import { navFor, ROLE_LABELS } from "@/features/nav";
+import { navFor, ROLE_LABELS, settingsFor } from "@/features/nav";
+import { loadPictures } from "@/features/pictures/service";
+import { loadCompany } from "@/features/settings/queries";
 import { requireUser } from "@/lib/authz/viewer";
+import { emailIsOff } from "@/lib/email/state";
 import { getEnv } from "@/lib/env";
 
-export default async function AppLayout({ children }: { children: ReactNode }) {
+export default async function AppLayout({ children, drawer }: { children: ReactNode; drawer: ReactNode }) {
   const viewer = await requireUser();
-  const sections = navFor(viewer.role);
-  const waiting = await approvalCount(viewer);
-  const badges: Record<string, number> = waiting > 0 ? { "/approvals": waiting } : {};
+  const [waiting, company, pictures] = await Promise.all([approvalCount(viewer), loadCompany(), loadPictures(viewer)]);
   return (
-    <div className="flex min-h-dvh">
-      <SkipLink />
-      <Sidebar brand={<Brand />}>
-        <NavLinks sections={sections} badges={badges} />
-      </Sidebar>
-      <div className="flex min-w-0 flex-1 flex-col">
-        <header data-ui="shell-header" className="flex h-14 items-center gap-2 border-b px-4 sm:px-6">
-          <MobileMenu sections={sections} badges={badges} />
-          <Breadcrumbs sections={sections} />
-          <div className="ml-auto">
-            <UserMenu name={viewer.name} email={viewer.email} roleLabel={ROLE_LABELS[viewer.role]} />
-          </div>
-        </header>
-        {getEnv().MAINTENANCE_MODE === "1" ? (
-          <p role="status" className="border-b bg-status-pending-bg px-4 py-2 text-sm text-status-pending-fg">
-            Neander Employee Directory & Leave is read-only for maintenance. You can look things up, but changes are paused.
+    <EmailStateProvider off={emailIsOff()}>
+    <PicturesProvider pictures={pictures}>
+    <Shell
+      company={company}
+      sections={navFor(viewer.role)}
+      settings={settingsFor(viewer.role)}
+      waiting={waiting}
+      account={{ id: viewer.userId, name: viewer.name, email: viewer.email, role: ROLE_LABELS[viewer.role] }}
+      notice={
+        getEnv().MAINTENANCE_MODE === "1" ? (
+          <p role="status" className="mb-4 rounded-lg bg-status-pending-bg px-4 py-3 text-sm text-status-pending-fg">
+            {PRODUCT_NAME} is read-only for maintenance. You can look things up, but changes are paused.
           </p>
-        ) : null}
-        <main id="main" tabIndex={-1} className="mx-auto w-full max-w-[1200px] flex-1 px-4 py-6 sm:px-6">
-          {children}
-        </main>
-      </div>
-    </div>
+        ) : null
+      }
+      drawer={drawer}
+    >
+      {children}
+    </Shell>
+    </PicturesProvider>
+    </EmailStateProvider>
   );
 }

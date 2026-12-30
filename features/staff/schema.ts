@@ -1,10 +1,18 @@
 import { z } from "zod";
+import { WEEKDAYS_PATTERN } from "@/lib/dates/working-days";
+import { parseIsoDate } from "@/lib/dates/iso";
 import { ROLES } from "@/lib/auth/permissions";
 
 // Shared by the server (actions, service) and the browser (React Hook Form). No server-only imports.
 
 const name = z.string().trim().min(1, "Enter a name").max(120);
 const email = z.string().trim().toLowerCase().max(254).pipe(z.email("Enter a valid email address"));
+
+/** ISO weekdays in order, "12345" for Monday to Friday. */
+const workingWeekdays = z.string().regex(WEEKDAYS_PATTERN, "Choose at least one working day");
+
+/** The first day at work. */
+const startDate = z.string().refine((value) => parseIsoDate(value) !== null, "Enter a real date");
 
 export const inviteInputSchema = z.object({
   name,
@@ -13,6 +21,8 @@ export const inviteInputSchema = z.object({
   departmentId: z.uuid().optional(),
   managerId: z.string().min(1).optional(),
   jobTitle: z.string().trim().max(120).nullable().optional(),
+  workingWeekdays: workingWeekdays.optional(),
+  startDate: startDate.nullable().optional(),
 });
 export type InviteInput = z.input<typeof inviteInputSchema>;
 
@@ -25,6 +35,9 @@ export const updateStaffSchema = z.object({
   departmentId: z.uuid().nullable(),
   managerId: z.string().min(1).nullable(),
   role: z.enum(ROLES),
+  /** Left out, they stay as they are. */
+  workingWeekdays: workingWeekdays.optional(),
+  startDate: startDate.nullable().optional(),
 });
 export type UpdateStaffInput = z.infer<typeof updateStaffSchema>;
 
@@ -36,6 +49,8 @@ export const staffFormSchema = z.object({
   departmentId: z.string(),
   managerId: z.string(),
   role: z.enum(ROLES),
+  workingWeekdays,
+  startDate: z.literal("").or(startDate),
 });
 export type StaffFormValues = z.input<typeof staffFormSchema>;
 

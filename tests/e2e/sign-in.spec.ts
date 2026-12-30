@@ -11,7 +11,7 @@ const PASSWORD = "Roster-Test-Password-1";
 async function signIn(page: import("@playwright/test").Page, email: string, password = PASSWORD) {
   await page.goto("/sign-in");
   await page.getByLabel("Email").fill(email);
-  await page.getByLabel("Password").fill(password);
+  await page.getByLabel("Password", { exact: true }).fill(password);
   await page.getByRole("button", { name: "Sign in" }).click();
 }
 
@@ -33,7 +33,10 @@ test("sign in, keep the session on reload, sign out", async ({ page }) => {
   await page.reload();
   await expect(page.getByRole("heading", { level: 1, name: "Hello, Ana" })).toBeVisible();
 
-  await page.getByRole("button", { name: /Ana Silva/ }).click();
+  // Nothing stands beside the person's row: signing out is the last entry of its menu.
+  await expect(page.getByRole("button", { name: "Sign out" })).toHaveCount(0);
+  await page.getByRole("button", { name: /^User menu for/ }).click();
+  await expect(page.getByRole("menuitem").last()).toHaveText("Sign out");
   await page.getByRole("menuitem", { name: "Sign out" }).click();
   await expect(page).toHaveURL(/\/sign-in$/);
   await page.goto("/");

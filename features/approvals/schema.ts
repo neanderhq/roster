@@ -6,7 +6,8 @@ const requestId = z.string().uuid();
 const version = z.number().int().min(1);
 
 export const approveSchema = z.object({ requestId, version });
-export const withdrawSchema = z.object({ requestId, version });
+/** With the dates the person saw, a change that left them alone, such as a new note, does not stop a withdrawal. */
+export const withdrawSchema = z.object({ requestId, version, dates: z.object({ start: z.string(), end: z.string() }).optional() });
 export const rejectSchema = z.object({
   requestId,
   version,

@@ -6,7 +6,6 @@ import { getPostgresCode } from "../../../lib/db/pg-error";
 import { DomainError } from "../../../lib/errors";
 import {
   addAdjustment,
-  applyDefaultAllowance,
   setAfterBalanceRead,
   setEntitlement,
 } from "../../../features/balances/service";
@@ -154,14 +153,6 @@ describe("entitlements", () => {
     expect(error.code).toBe("NEGATIVE_BALANCE");
     expect(error.message).toBe("Cancel or adjust leave first");
   });
-
-  it("creates the default for everyone without one, once", async () => {
-    const [{ people }] = await sql("SELECT count(*)::int AS people FROM staff WHERE status IN ('active', 'invited')");
-    expect(await applyDefaultAllowance(hana, { year: 2038 })).toEqual({ created: people });
-    expect(await applyDefaultAllowance(hana, { year: 2038 })).toEqual({ created: 0 });
-    const [summary] = await sql("SELECT after FROM audit_log WHERE action = 'balance.default_applied' ORDER BY created_at DESC LIMIT 1");
-    expect(summary.after).toEqual({ year: 2038, created: 0 });
-  });
 });
 
 describe("leave request constraints", () => {
@@ -241,9 +232,9 @@ describe("leave request constraints", () => {
     expect(view).toEqual(expect.objectContaining({ usedTaken: 3, usedUpcoming: 0, pending: 2, available: 15 }));
   });
 
-  it("keeps notes out of the team absences view", async () => {
+  it("keeps notes and the kind of leave out of the team absences view", async () => {
     const columns = await sql("SELECT column_name FROM information_schema.columns WHERE table_name = 'v_team_absences' ORDER BY ordinal_position");
-    expect(columns.map((column) => column.column_name)).toEqual(["employee_id", "start_date", "end_date", "working_days"]);
+    expect(columns.map((column) => column.column_name)).toEqual(["id", "employee_id", "start_date", "end_date", "starts_at_noon", "ends_at_noon", "working_days"]);
   });
 });
 

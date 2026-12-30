@@ -1,198 +1,99 @@
-import Link from "next/link";
+import { cookies, headers } from "next/headers";
+import { CalendarDays } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { FilterSelect } from "@/components/app/filters";
+import { choices } from "@/components/app/choices";
 import { EmptyState } from "@/components/app/empty-state";
 import { PageHeader } from "@/components/app/page-header";
-import { buttonVariants } from "@/components/ui/button";
-import { isMonth, shiftMonth } from "@/features/calendar/month";
-import { monthAbsences, type CalendarView } from "@/features/calendar/queries";
+import { SearchInput } from "@/components/app/search-input";
+import { Segments } from "@/components/app/segments";
+import { Results } from "@/components/app/view";
+import { firstDay, isRange, RANGE_COOKIE, rangeDays, RANGES, rangeTitle, rememberedRange, shiftRange, switchRange } from "@/features/calendar/range";
+import { timeline } from "@/features/calendar/queries";
 import { leavePageData } from "@/features/leave/page-data";
+import { loadLeaveDetail } from "@/features/leave/queries";
+import { titleWithRequest } from "@/features/leave/title";
+import { departmentFilters } from "@/features/staff/queries";
 import { authorizePage } from "@/lib/authz/page";
 import { policies } from "@/lib/authz/policies";
-import { db } from "@/lib/db/client";
-import { departments } from "@/lib/db/schema";
-import { isWeekend, weekday, type IsoDate } from "@/lib/dates/iso";
-import { formatDay } from "@/lib/dates/format";
-import { cn } from "@/lib/utils";
+import { parseIsoDate, type IsoDate } from "@/lib/dates/iso";
 import { param, withParams, type SearchParams } from "@/lib/url";
+import { RequestPeek } from "../leave/[requestId]/request-peek";
+import { AwayOnly, RememberRange, Steps } from "./controls";
+import { Timeline } from "./timeline";
 
-export const metadata = { title: "Calendar" };
+export const generateMetadata = titleWithRequest("Calendar");
+
+/*
+ * One row above the table when everything fits: days, search, range. The title then stands on the table.
+ * With less room two rows: days and range, then title and search, both ending at the right. On a phone all under each other.
+ */
+const tools =
+  "grid items-center gap-x-4 gap-y-3 [grid-template-areas:'dates''range''title''find'] @min-[560px]:grid-cols-[minmax(0,1fr)_auto] @min-[560px]:[grid-template-areas:'dates_range''title_title''find_find'] @min-[820px]:[grid-template-areas:'dates_range''title_find']";
+const wide = "@min-[1060px]:grid-cols-[minmax(0,1fr)_auto_auto] @min-[1060px]:[grid-template-areas:'dates_find_range''title_title_title']";
+const wideForHr = "@min-[1260px]:grid-cols-[minmax(0,1fr)_auto_auto] @min-[1260px]:[grid-template-areas:'dates_find_range''title_title_title']";
 // Never cached: the calendar differs per person and must show a change at once.
 export const dynamic = "force-dynamic";
 
-const MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
-const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-const dayNumber = (date: IsoDate) => Number(date.slice(8));
-const weekdayName = (date: IsoDate) => WEEKDAYS[weekday(date)]!;
-const monthTitle = (month: string) => `${MONTH_NAMES[Number(month.slice(5)) - 1]} ${month.slice(0, 4)}`;
-
-function rangeLabel(start: IsoDate, end: IsoDate, month: string): string {
-  const first = start.startsWith(month) ? dayNumber(start) : 1;
-  const last = end.startsWith(month) ? dayNumber(end) : Number(`${month}-31`.slice(8));
-  const name = MONTH_NAMES[Number(month.slice(5)) - 1]!.slice(0, 3);
-  return first === last ? `${first} ${name}` : `${first}–${last} ${name}`;
-}
-
 export default async function CalendarPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const viewer = await authorizePage(policies.viewCalendar, "team");
-  const params = await searchParams;
-  const { today } = await leavePageData();
-  const requested = param(params, "month");
-  const month = isMonth(requested) ? requested : today.slice(0, 7);
-  const dept = param(params, "dept");
+  const { request: opened, ...params } = await searchParams;
+  const { today, timezone } = await leavePageData();
+
+  const chosen = param(params, "range");
+  const phone = /Mobi/.test((await headers()).get("user-agent") ?? "");
+  const range = isRange(chosen) ? chosen : (rememberedRange((await cookies()).get(RANGE_COOKIE)?.value, viewer.userId) ?? (phone ? "3d" : "1w"));
+  const asked = parseIsoDate(param(params, "from"));
+  const days = rangeDays(range, asked && asked >= "2000-01-01" && asked <= "2100-12-31" ? asked : today);
+  const title = rangeTitle(days[0]!, days.at(-1)!);
+
   const isHr = viewer.role === "hr_admin";
-  const [view, departmentOptions] = await Promise.all([
-    monthAbsences(viewer, { month, departmentId: isHr && dept && /^[0-9a-f-]{36}$/i.test(dept) ? dept : undefined }),
-    isHr ? db().select({ id: departments.id, name: departments.name }).from(departments).orderBy(departments.name) : Promise.resolve([]),
+  const dept = param(params, "dept");
+  const q = param(params, "q")?.trim();
+  const awayOnly = param(params, "away") === "1";
+  const requestId = Array.isArray(opened) ? opened[0] : opened;
+  const [view, departmentOptions, detail] = await Promise.all([
+    timeline(viewer, { days, departmentId: isHr && dept && /^[0-9a-f-]{36}$/i.test(dept) ? dept : undefined, q, awayOnly }),
+    isHr ? departmentFilters() : [],
+    requestId ? loadLeaveDetail(viewer, requestId) : null,
   ]);
 
-  const nav = cn(buttonVariants({ variant: "outline", size: "sm" }), "max-sm:min-h-11 max-sm:min-w-11");
+  // The current days need no date in the address, so tomorrow the same link shows tomorrow.
+  const at = (to: typeof range, start: IsoDate) => withParams("/calendar", params, { range: to, from: start === firstDay(to, today) ? null : start });
+  const unit = range === "3d" ? "3 days" : range === "1w" ? "week" : "2 weeks";
+
+  const matching = q ? ` matching “${q}”` : "";
+  const heading = view.away === 0 ? `Nobody${matching} is away on these days` : `${view.away} ${view.away === 1 ? "person" : "people"}${matching} away`;
+
   return (
     <>
       <PageHeader title="Calendar" description={isHr ? "Who is away, company-wide. Approved leave only." : "Who is away on your team. Approved leave only."} />
-      <div className="flex flex-col gap-4">
-        <div className="flex flex-wrap items-end gap-3">
-          <nav aria-label="Month" className="flex items-center gap-2">
-            <Link href={withParams("/calendar", params, { month: shiftMonth(month, -1) })} className={nav} aria-label="Previous month">
-              ‹
-            </Link>
-            <h2 className="min-w-40 text-center text-base font-semibold" aria-live="polite">
-              {monthTitle(month)}
-            </h2>
-            <Link href={withParams("/calendar", params, { month: shiftMonth(month, 1) })} className={nav} aria-label="Next month">
-              ›
-            </Link>
-            <Link href={withParams("/calendar", params, { month: null })} className={nav}>
-              Today
-            </Link>
-          </nav>
-          {isHr ? (
-            <form method="get" action="/calendar" className="flex items-end gap-2">
-              <input type="hidden" name="month" value={month} />
-              <label className="flex flex-col gap-1 text-sm">
-                Department
-                <select
-                  name="dept"
-                  defaultValue={dept ?? ""}
-                  className="h-9 max-sm:min-h-11 rounded-md border border-input bg-background px-3 text-sm outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
-                >
-                  <option value="">All departments</option>
-                  {departmentOptions.map((department) => (
-                    <option key={department.id} value={department.id}>
-                      {department.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <button type="submit" className={nav}>
-                Apply
-              </button>
-            </form>
-          ) : null}
+      {isRange(chosen) ? <RememberRange viewerId={viewer.userId} range={chosen} /> : null}
+      <div className="@container pb-3">
+        <div className={cn(tools, isHr ? wideForHr : wide)}>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 [grid-area:dates]">
+            <Steps previous={at(range, shiftRange(range, days[0]!, -1))} today={at(range, firstDay(range, today))} next={at(range, shiftRange(range, days[0]!, 1))} unit={unit} />
+            <h2 className="text-base font-semibold whitespace-nowrap tabular-nums" aria-live="polite">{title}</h2>
+          </div>
+          <div className="min-w-0 [grid-area:range] @min-[560px]:justify-self-end">
+            <Segments label="Days to show" items={RANGES.map((item) => ({ href: at(item.id, switchRange(item.id, days, today)), label: item.label, current: item.id === range }))} />
+          </div>
+          <h2 className="min-w-0 text-base font-semibold break-words [grid-area:title]" aria-live="polite">{heading}</h2>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 [grid-area:find]">
+            {isHr ? <FilterSelect param="dept" label="Department" options={choices("All departments", departmentOptions)} /> : null}
+            <SearchInput label="Search people" placeholder="Search by name" className="@min-[560px]:w-52" />
+            <AwayOnly />
+          </div>
         </div>
-
-        {view.people.length === 0 ? (
-          <EmptyState title="No one to show" description="People you work with appear here." />
-        ) : (
-          <>
-            <Grid view={view} />
-            <DayList view={view} />
-          </>
-        )}
       </div>
+      <Results keep>
+        {view.people.length > 0 ? (
+          <Timeline key={`${dept}-${q}`} view={view} today={today} title={title} />
+        ) : awayOnly ? null : (
+          <EmptyState icon={CalendarDays} title={q ? `Nobody matches “${q}”` : "No one to show"} description={q ? "Check the spelling or clear the search." : "People you work with appear here."} />
+        )}
+      </Results>
+      {detail ? <RequestPeek detail={detail} viewerId={viewer.userId} today={today} timezone={timezone} closed={withParams("/calendar", params, {})} /> : null}
     </>
-  );
-}
-
-function Grid({ view }: { view: CalendarView }) {
-  const holidays = new Set(view.holidays);
-  const shade = (day: IsoDate) => (holidays.has(day) ? "bg-status-pending-bg" : isWeekend(day) ? "bg-muted" : "");
-  return (
-    <div role="region" aria-label={`Calendar for ${monthTitle(view.month)}`} tabIndex={0} className="relative hidden overflow-x-auto rounded-xl border sm:block">
-      <table className="min-w-max table-fixed border-collapse text-sm">
-        <caption className="sr-only">Approved leave in {monthTitle(view.month)}. Grey columns are weekends, amber columns are company holidays.</caption>
-        <thead>
-          <tr>
-            <th scope="col" className="sticky left-0 z-10 w-44 bg-background px-2 py-2 text-left font-medium">Person</th>
-            {view.days.map((day) => (
-              <th scope="col" key={day} className={cn("w-9 px-0 py-2 text-center text-xs font-medium", shade(day))}>
-                <span aria-hidden>{dayNumber(day)}</span>
-                <span aria-hidden className="block font-normal text-muted-foreground">
-                  {weekdayName(day).slice(0, 1)}
-                </span>
-                <span className="sr-only">{formatDay(day)}{holidays.has(day) ? ", company holiday" : ""}</span>
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {view.people.map((person) => (
-            <tr key={person.id}>
-              <th scope="row" className="sticky left-0 z-10 w-44 bg-background px-2 py-2 text-left font-medium">
-                {person.name}
-                {person.department ? <span className="block text-xs font-normal text-muted-foreground">{person.department}</span> : null}
-              </th>
-              {cells(view, person.absences).map((cell) =>
-                cell.kind === "day" ? (
-                  <td key={cell.day} className={cn("h-12 border-t px-0", shade(cell.day))} />
-                ) : (
-                  <td key={cell.start} colSpan={cell.span} className="border-t p-1">
-                    <div
-                      role="img"
-                      aria-label={`${person.name}: on leave ${rangeLabel(cell.start, cell.end, view.month)}`}
-                      className="flex h-8 items-center truncate rounded-md bg-primary px-2 text-xs font-medium text-primary-foreground"
-                    >
-                      {cell.span > 2 ? "On leave" : ""}
-                    </div>
-                  </td>
-                ),
-              )}
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  );
-}
-
-type Cell = { kind: "day"; day: IsoDate } | { kind: "bar"; start: IsoDate; end: IsoDate; span: number };
-
-/** One table row's cells: a bar for each absence (clipped to the month) and a plain cell for every other day. */
-function cells(view: CalendarView, absences: Array<{ start: IsoDate; end: IsoDate }>): Cell[] {
-  const result: Cell[] = [];
-  let i = 0;
-  while (i < view.days.length) {
-    const day = view.days[i]!;
-    const absence = absences.find((item) => item.start <= day && item.end >= day);
-    if (!absence) {
-      result.push({ kind: "day", day });
-      i += 1;
-      continue;
-    }
-    let span = 0;
-    while (i + span < view.days.length && view.days[i + span]! <= absence.end) span += 1;
-    result.push({ kind: "bar", start: day, end: view.days[i + span - 1]!, span });
-    i += span;
-  }
-  return result;
-}
-
-/** Narrow screens: for each day someone is away, the names. */
-function DayList({ view }: { view: CalendarView }) {
-  const off = view.days
-    .map((day) => ({ day, names: view.people.filter((person) => person.absences.some((item) => item.start <= day && item.end >= day)).map((person) => person.name) }))
-    .filter((entry) => entry.names.length > 0);
-  return (
-    <section aria-label={`Who is away in ${monthTitle(view.month)}`} className="sm:hidden">
-      {off.length === 0 ? (
-        <p className="text-sm text-muted-foreground">Nobody is away this month.</p>
-      ) : (
-        <ul className="flex flex-col gap-2">
-          {off.map(({ day, names }) => (
-            <li key={day} className="rounded-lg border p-3 text-sm">
-              <span className="font-medium">{formatDay(day)}:</span> {names.join(", ")}
-            </li>
-          ))}
-        </ul>
-      )}
-    </section>
   );
 }

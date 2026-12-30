@@ -4,10 +4,13 @@ import { alias } from "drizzle-orm/pg-core";
 import { PAGE_SIZE } from "@/components/app/pagination";
 import { policies } from "@/lib/authz/policies";
 import type { Viewer } from "@/lib/authz/viewer";
+import { personChoice } from "@/features/directory/choice";
 import { db } from "@/lib/db/client";
 import { departments, leaveRequests, staff, user } from "@/lib/db/schema";
+import { companyDefault } from "@/features/settings/queries";
 import { DomainError } from "@/lib/errors";
 import type { IsoDate } from "@/lib/dates/iso";
+import type { LeaveKind } from "@/lib/leave-kinds";
 import { REQUEST_STATUSES, type RequestFilter, type RequestStatus } from "./filter";
 
 export type CompanyRequestRow = {
@@ -16,8 +19,11 @@ export type CompanyRequestRow = {
   employeeName: string;
   employeeEmail: string;
   department: string | null;
+  kind: LeaveKind;
   startDate: IsoDate;
   endDate: IsoDate;
+  startsAtNoon: boolean;
+  endsAtNoon: boolean;
   workingDays: number;
   status: RequestStatus;
   /** Who decided it, who it is waiting for, or "Recorded by …" for leave HR entered. */
@@ -43,8 +49,9 @@ const managerStaff = alias(staff, "manager_staff");
 function conditions(filter: RequestFilter): SQL[] {
   const where: SQL[] = [];
   if (filter.statuses?.length) where.push(inArray(leaveRequests.status, filter.statuses));
+  if (filter.kinds?.length) where.push(inArray(leaveRequests.kind, filter.kinds));
   if (filter.departmentId) where.push(eq(staff.departmentId, filter.departmentId));
-  if (filter.personId) where.push(eq(leaveRequests.employeeId, filter.personId));
+  if (filter.personIds) where.push(inArray(leaveRequests.employeeId, filter.personIds));
   if (filter.to) where.push(lte(leaveRequests.startDate, filter.to));
   if (filter.from) where.push(gte(leaveRequests.endDate, filter.from));
   if (filter.year) where.push(eq(leaveRequests.leaveYear, filter.year));
@@ -65,6 +72,9 @@ async function selectRequests(base: SQL[], filter: RequestFilter, page?: number)
       employeeName: employee.name,
       employeeEmail: employee.email,
       department: departments.name,
+      kind: leaveRequests.kind,
+      startsAtNoon: leaveRequests.startsAtNoon,
+      endsAtNoon: leaveRequests.endsAtNoon,
       startDate: leaveRequests.startDate,
       endDate: leaveRequests.endDate,
       workingDays: leaveRequests.workingDays,
@@ -109,6 +119,9 @@ async function selectRequests(base: SQL[], filter: RequestFilter, page?: number)
       employeeName: row.employeeName,
       employeeEmail: row.employeeEmail,
       department: row.department,
+      kind: row.kind,
+      startsAtNoon: row.startsAtNoon,
+      endsAtNoon: row.endsAtNoon,
       startDate: row.startDate as IsoDate,
       endDate: row.endDate as IsoDate,
       workingDays: row.workingDays ?? 0,
@@ -160,9 +173,12 @@ export type BalanceReportRow = {
   available: number;
 };
 
-/** `v_balance_summary` for one year, with approved days split into taken and upcoming as of `today`. */
-export async function listBalanceReport(viewer: Viewer, year: number, today: IsoDate): Promise<BalanceReportRow[]> {
+/** Named people are always in it, also after they left. Everyone's balance for one year, as on the Balances page: without an allowance of their own, people have the company default. Approved days split into taken and upcoming as of `today`. */
+export async function listBalanceReport(viewer: Viewer, year: number, today: IsoDate, people?: string[]): Promise<BalanceReportRow[]> {
   requireHr(viewer);
+  if (people?.length === 0) return [];
+  const wanted = people ? sql`s.user_id IN (${sql.join(people.map((id) => sql`${id}`), sql`, `)})` : sql`vb.staff_id IS NOT NULL OR s.status IN ('active', 'invited')`;
+  const fallback = sql`part_year_allowance(${await companyDefault(year)}::int, ${year}::int, s.start_date)`;
   const result = await db().execute<{
     staff_id: string;
     name: string;
@@ -176,18 +192,19 @@ export async function listBalanceReport(viewer: Viewer, year: number, today: Iso
     pending: number;
     available: number;
   }>(sql`
-    SELECT vb.staff_id, u.name, u.email, d.name AS department,
-           vb.allowance, vb.opening, vb.adjustments, vb.used, vb.pending, vb.available,
+    SELECT s.user_id AS staff_id, u.name, u.email, d.name AS department,
+           COALESCE(vb.allowance, ${fallback}) AS allowance, COALESCE(vb.opening, 0) AS opening, COALESCE(vb.adjustments, 0) AS adjustments,
+           COALESCE(vb.used, 0) AS used, COALESCE(vb.pending, 0) AS pending, COALESCE(vb.available, ${fallback}) AS available,
            COALESCE((
              SELECT sum(r.working_days) FROM leave_requests r
-             WHERE r.employee_id = vb.staff_id AND r.leave_year = vb.year AND r.status = 'approved' AND r.end_date <= ${today}::date
-           ), 0)::int AS taken
-    FROM v_balance_summary vb
-    JOIN "user" u ON u.id = vb.staff_id
-    JOIN staff s ON s.user_id = vb.staff_id
+             WHERE r.employee_id = s.user_id AND r.leave_year = ${year} AND r.status = 'approved' AND uses_allowance(r.kind) AND r.end_date <= ${today}::date
+           ), 0) AS taken
+    FROM staff s
+    JOIN "user" u ON u.id = s.user_id
+    LEFT JOIN v_balance_summary vb ON vb.staff_id = s.user_id AND vb.year = ${year}
     LEFT JOIN departments d ON d.id = s.department_id
-    WHERE vb.year = ${year}
-    ORDER BY u.name, vb.staff_id
+    WHERE ${wanted}
+    ORDER BY u.name, s.user_id
   `);
   return result.rows.map((row) => ({
     staffId: row.staff_id,
@@ -204,13 +221,13 @@ export async function listBalanceReport(viewer: Viewer, year: number, today: Iso
   }));
 }
 
-export type PersonOption = { id: string; name: string };
+export type PersonOption = { id: string; name: string; email: string; detail: string | null; status: "active" | "invited" | "deactivated" };
 
 /** Everyone who has ever had leave or an entitlement, for the person pickers (HR only). */
 export async function listPeopleOptions(viewer: Viewer): Promise<PersonOption[]> {
   requireHr(viewer);
   return db()
-    .select({ id: user.id, name: user.name })
+    .select({ ...personChoice, status: staff.status })
     .from(user)
     .innerJoin(staff, eq(staff.userId, user.id))
     .where(inArray(staff.status, ["active", "invited", "deactivated"]))

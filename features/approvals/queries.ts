@@ -5,6 +5,7 @@ import type { Viewer } from "@/lib/authz/viewer";
 import { db } from "@/lib/db/client";
 import { leaveRequests, staff, user } from "@/lib/db/schema";
 import type { IsoDate } from "@/lib/dates/iso";
+import { usesAllowance, type LeaveKind } from "@/lib/leave-kinds";
 import { decideContext, resolveApprover } from "@/features/leave/approver";
 import { findRequest } from "@/features/leave/core";
 import { companyToday } from "@/features/leave/core";
@@ -15,11 +16,14 @@ export type QueueRow = {
   revision: number;
   employeeId: string;
   employeeName: string;
+  kind: LeaveKind;
   startDate: IsoDate;
   endDate: IsoDate;
+  startsAtNoon: boolean;
+  endsAtNoon: boolean;
   workingDays: number;
-  /** Available days once this request is decided: its days are already counted as pending. */
-  availableAfter: number;
+  /** Available days once this request is decided: its days are already counted as pending. Null when the kind does not use the allowance. */
+  availableAfter: number | null;
   /** Teammates with approved leave on overlapping dates (names only). */
   teammatesOff: string[];
   submittedAt: string;
@@ -59,7 +63,7 @@ export async function approvalCount(viewer: Viewer, scope: QueueScope = "mine"):
  */
 export async function approvalQueue(
   viewer: Viewer,
-  { page = 1, scope = "mine" }: { page?: number; scope?: QueueScope } = {},
+  { page = 1, scope = "mine", limit = PAGE_SIZE }: { page?: number; scope?: QueueScope; limit?: number } = {},
 ): Promise<{ rows: QueueRow[]; total: number; page: number; pageSize: number }> {
   const where = and(eq(leaveRequests.status, "pending"), visibleTo(viewer, scope));
 
@@ -76,8 +80,11 @@ export async function approvalQueue(
       revision: leaveRequests.revision,
       employeeId: leaveRequests.employeeId,
       employeeName: user.name,
+      kind: leaveRequests.kind,
       startDate: leaveRequests.startDate,
       endDate: leaveRequests.endDate,
+      startsAtNoon: leaveRequests.startsAtNoon,
+      endsAtNoon: leaveRequests.endsAtNoon,
       workingDays: leaveRequests.workingDays,
       leaveYear: leaveRequests.leaveYear,
       createdAt: leaveRequests.createdAt,
@@ -89,8 +96,8 @@ export async function approvalQueue(
     .innerJoin(user, eq(user.id, leaveRequests.employeeId))
     .where(where)
     .orderBy(asc(leaveRequests.createdAt), asc(leaveRequests.id))
-    .limit(PAGE_SIZE)
-    .offset((Math.max(page, 1) - 1) * PAGE_SIZE);
+    .limit(limit)
+    .offset((Math.max(page, 1) - 1) * limit);
 
   const rows: QueueRow[] = [];
   for (const row of base) {
@@ -103,7 +110,7 @@ export async function approvalQueue(
       JOIN staff s ON s.user_id = a.employee_id
       JOIN "user" u ON u.id = a.employee_id
       WHERE a.employee_id <> ${row.employeeId}
-        AND a.start_date <= ${row.endDate} AND a.end_date >= ${row.startDate}
+        AND leave_span(a.start_date, a.end_date, a.starts_at_noon, a.ends_at_noon) && leave_span(${row.startDate}::date, ${row.endDate}::date, ${row.startsAtNoon}::boolean, ${row.endsAtNoon}::boolean)
         AND (
           (${row.managerId}::text IS NOT NULL AND s.manager_id = ${row.managerId})
           OR (${row.managerId}::text IS NULL AND ${row.departmentId}::uuid IS NOT NULL AND s.department_id = ${row.departmentId}::uuid)
@@ -116,15 +123,18 @@ export async function approvalQueue(
       revision: row.revision,
       employeeId: row.employeeId,
       employeeName: row.employeeName,
+      kind: row.kind,
       startDate: row.startDate as IsoDate,
       endDate: row.endDate as IsoDate,
+      startsAtNoon: row.startsAtNoon,
+      endsAtNoon: row.endsAtNoon,
       workingDays: row.workingDays ?? 0,
-      availableAfter: Number(balance?.available ?? 0),
+      availableAfter: usesAllowance(row.kind) ? Number(balance?.available ?? 0) : null,
       teammatesOff: (off.rows as Array<{ name: string }>).map((r) => r.name),
       submittedAt: row.createdAt,
     });
   }
-  return { rows, total, page, pageSize: PAGE_SIZE };
+  return { rows, total, page, pageSize: limit };
 }
 
 const MISSING = { employeeId: "", status: "", startDate: "" } as const;
@@ -159,8 +169,8 @@ export async function teamOverview(viewer: Viewer, year: number, today: IsoDate)
   if (viewer.role === "employee") return [];
   const result = await db().execute(sql`
     SELECT s.user_id AS id, u.name,
-           COALESCE(b.available, (SELECT default_annual_allowance FROM company_settings WHERE id = 1))::int AS available,
-           COALESCE(b.pending, 0)::int AS pending,
+           COALESCE(b.available, (SELECT part_year_allowance(default_allowance(allowance_history, default_annual_allowance, ${year}), ${year}::int, s.start_date) FROM company_settings WHERE id = 1)) AS available,
+           COALESCE(b.pending, 0) AS pending,
            to_char(n.start_date, 'YYYY-MM-DD') AS next_start, to_char(n.end_date, 'YYYY-MM-DD') AS next_end
     FROM staff s
     JOIN "user" u ON u.id = s.user_id

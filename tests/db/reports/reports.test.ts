@@ -7,6 +7,7 @@ import type { IsoDate } from "../../../lib/dates/iso";
 import { recordLeaveForEmployee } from "../../../features/leave/service";
 import { buildReport, EXPORT_LIMIT, recordExport } from "../../../features/reports/export";
 import { parseRequestFilter, type RequestFilter } from "../../../features/reports/filter";
+import { listBalances } from "../../../features/balances/queries";
 import { listBalanceReport, listCompanyRequests, listMyRequests, listTeamRequests } from "../../../features/reports/queries";
 import { csvStream } from "../../../lib/csv";
 import { seedCompany, seedUserId } from "../../../scripts/seed-synthetic";
@@ -46,7 +47,7 @@ async function csvOf(viewer: typeof hana, name: Parameters<typeof buildReport>[1
   return parseCsv(text);
 }
 
-const DAYS = 5;
+const DAYS = 7;
 const sumDays = (rows: string[][]) => rows.reduce((total, row) => total + Number(row[DAYS]), 0);
 
 describe("company requests and the CSV agree", () => {
@@ -91,15 +92,15 @@ describe("company requests and the CSV agree", () => {
     const pending = await listCompanyRequests(hana, { statuses: ["pending"] });
     expect(pending.rows.every((row) => row.status === "pending")).toBe(true);
     expect(pending.totals.days.approved).toBe(0);
-    const june = await listCompanyRequests(hana, { personId: id("ben"), from: "2027-06-10" as IsoDate, to: "2027-06-20" as IsoDate });
+    const june = await listCompanyRequests(hana, { personIds: [id("ben")], from: "2027-06-10" as IsoDate, to: "2027-06-20" as IsoDate });
     expect(june.rows.map((row) => row.startDate)).toEqual(["2027-06-07"]);
-    const none = await listCompanyRequests(hana, { personId: id("ben"), from: "2027-06-12" as IsoDate, to: "2027-06-20" as IsoDate });
+    const none = await listCompanyRequests(hana, { personIds: [id("ben")], from: "2027-06-12" as IsoDate, to: "2027-06-20" as IsoDate });
     expect(none.total).toBe(0);
   });
 
   it("shows leave HR records for Ana as approved and recorded by Hana", async () => {
     await recordLeaveForEmployee(hana, { employeeId: id("ana"), startDate: "2027-01-11", endDate: "2027-01-12", note: null });
-    const { rows } = await listCompanyRequests(hana, { personId: id("ana"), from: "2027-01-01" as IsoDate, to: "2027-01-31" as IsoDate });
+    const { rows } = await listCompanyRequests(hana, { personIds: [id("ana")], from: "2027-01-01" as IsoDate, to: "2027-01-31" as IsoDate });
     expect(rows).toHaveLength(1);
     expect(rows[0]).toMatchObject({ status: "approved", decidedBy: "Recorded by Hana Tesfaye", workingDays: 2 });
   });
@@ -131,6 +132,15 @@ describe("balances report", () => {
     expect(Number(total[column("Taken")]) + Number(total[column("Upcoming")])).toBe(Number(v.used));
     const rows = await listBalanceReport(hana, 2027, TODAY);
     expect(rows.reduce((sum, row) => sum + row.available, 0)).toBe(Number(v.available));
+  });
+});
+
+describe("people without an allowance of their own", () => {
+  it("are in the balances report with the company default, as on the Balances page", async () => {
+    const page = await listBalances(hana, { year: 2031, page: 1 });
+    const report = await listBalanceReport(hana, 2031, TODAY);
+    expect(report).toHaveLength(page.total);
+    expect(new Set(report.map((row) => row.available))).toEqual(new Set([20]));
   });
 });
 
@@ -168,5 +178,17 @@ describe("recording downloads", () => {
     expect(audit.rows[0]!.after).toEqual({ report: "requests", year: 2027 });
     const count = await state.database.client.query<{ n: string }>("SELECT count(*) n FROM audit_log WHERE action = 'export.downloaded' AND actor_id = $1", [mia.userId]);
     expect(Number(count.rows[0]!.n)).toBe(EXPORT_LIMIT);
+  });
+});
+
+describe("exports for chosen people", () => {
+  it("holds only the people named, and nobody when the names cannot be read", async () => {
+    const people = (csv: string[][]) => csv.slice(1, -1).map((row) => row[0]);
+    expect(people(await csvOf(hana, "balances", `year=2027&person=${id("ben")},${id("ana")}`))).toEqual(["Ana Silva", "Ben Carter"]);
+    expect(people(await csvOf(hana, "balances", "year=2027&person=%27%3B--"))).toEqual([]);
+    expect(people(await csvOf(hana, "balances", "year=2027&person=unknown"))).toEqual([]);
+    expect(people(await csvOf(hana, "balances", "year=2027")).length).toBeGreaterThan(50);
+    expect(new Set(people(await csvOf(hana, "requests", `person=${id("ben")},${id("ana")}`)))).toEqual(new Set(["Ana Silva", "Ben Carter"]));
+    await expect(buildReport(ana, "balances", () => [id("ana")], TODAY)).rejects.toThrow();
   });
 });

@@ -130,10 +130,16 @@ export async function restoreExport(client: ClientBase, exp: CheckedExport): Pro
   try {
     await client.query("SET LOCAL TimeZone = 'UTC'");
     await client.query(
-      `UPDATE company_settings SET company_name = $1, timezone = $2, default_annual_allowance = $3,
+      `UPDATE company_settings SET company_name = $1, timezone = $2, default_annual_allowance = $3, allowance_history = $4, carry_over_limit = $5,
          fallback_approver_id = NULL, version = version + 1, updated_at = now() WHERE id = 1`,
-      [exp.settings.company_name, exp.settings.timezone, exp.settings.default_annual_allowance],
+      [exp.settings.company_name, exp.settings.timezone, exp.settings.default_annual_allowance, JSON.stringify(exp.settings.allowance_history ?? []), exp.settings.carry_over_limit],
     );
+    if (typeof exp.settings.logo === "string") {
+      await client.query(
+        `INSERT INTO company_logo (id, image, version) SELECT 1, image, left(encode(sha256(image), 'hex'), 16) FROM (SELECT decode($1, 'base64') AS image) AS logo`,
+        [exp.settings.logo],
+      );
+    }
     await insertAll(client, "departments", rowsFor(exp, "departments.csv"));
     await client.query(
       `INSERT INTO "user" (id, name, email, email_verified, role, banned, ban_reason)
@@ -143,15 +149,21 @@ export async function restoreExport(client: ClientBase, exp: CheckedExport): Pro
     );
     // One statement: the manager foreign key is checked at its end, so the order of rows does not matter.
     await client.query(
-      `INSERT INTO staff (user_id, job_title, department_id, manager_id, status, invited_at, activated_at, deactivated_at, deactivation_reason)
+      `INSERT INTO staff (user_id, job_title, department_id, manager_id, status, invited_at, activated_at, deactivated_at, deactivation_reason, working_weekdays, start_date)
        SELECT id, title, department_id::uuid, manager_id,
               (CASE WHEN status = 'deactivated' THEN 'deactivated' ELSE 'invited' END)::staff_status,
               CASE WHEN status = 'deactivated' THEN invited_at::timestamptz ELSE now() END,
               CASE WHEN status = 'deactivated' THEN activated_at::timestamptz END,
-              deactivated_at::timestamptz, deactivation_reason
+              deactivated_at::timestamptz, deactivation_reason, working_weekdays, start_date
        FROM json_to_recordset($1) AS x(id text, title text, department_id text, manager_id text, status text,
-         invited_at text, activated_at text, deactivated_at text, deactivation_reason text)`,
+         invited_at text, activated_at text, deactivated_at text, deactivation_reason text, working_weekdays text, start_date date)`,
       [JSON.stringify(staff)],
+    );
+    await client.query(
+      `INSERT INTO staff_pictures (staff_id, image, version, updated_at)
+       SELECT staff_id, decode(image, 'base64'), left(encode(sha256(decode(image, 'base64')), 'hex'), 16), updated_at
+       FROM json_to_recordset($1) AS x(staff_id text, image text, updated_at timestamptz)`,
+      [JSON.stringify(rowsFor(exp, "staff_pictures.csv"))],
     );
     await insertAll(client, "holidays", rowsFor(exp, "holidays.csv"));
     await insertAll(

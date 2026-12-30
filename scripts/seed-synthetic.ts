@@ -163,14 +163,14 @@ async function seedPeople(
       [id, person.name, person.email, person.role, deactivated, deactivated ? "Deactivated" : null],
     );
     await client.query(
-      `INSERT INTO staff (user_id, department_id, status, invited_at, activated_at, deactivated_at, deactivation_reason)
-       VALUES ($1, $2, $3::staff_status, now(), now(), CASE WHEN $3 = 'deactivated' THEN now() END, $4)
+      `INSERT INTO staff (user_id, department_id, status, invited_at, activated_at, deactivated_at, deactivation_reason, job_title)
+       VALUES ($1, $2, $3::staff_status, now(), now(), CASE WHEN $3 = 'deactivated' THEN now() END, $4, $5)
        ON CONFLICT (user_id) DO UPDATE
          SET department_id = EXCLUDED.department_id, status = EXCLUDED.status,
-             deactivation_reason = EXCLUDED.deactivation_reason
-       WHERE (staff.department_id, staff.status, staff.deactivation_reason)
-         IS DISTINCT FROM (EXCLUDED.department_id, EXCLUDED.status, EXCLUDED.deactivation_reason)`,
-      [id, departmentId.get(person.department) ?? null, person.status, deactivated ? "Seeded as deactivated" : null],
+             deactivation_reason = EXCLUDED.deactivation_reason, job_title = COALESCE(staff.job_title, EXCLUDED.job_title)
+       WHERE (staff.department_id, staff.status, staff.deactivation_reason, staff.job_title IS NULL)
+         IS DISTINCT FROM (EXCLUDED.department_id, EXCLUDED.status, EXCLUDED.deactivation_reason, false)`,
+      [id, departmentId.get(person.department) ?? null, person.status, deactivated ? "Seeded as deactivated" : null, person.jobTitle],
     );
     if (passwordHash) {
       await client.query(

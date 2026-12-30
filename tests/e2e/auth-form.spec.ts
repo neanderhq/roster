@@ -7,13 +7,13 @@ const cases = [
   { path: "/sign-in", button: "Sign in", fields: 2 },
   { path: "/forgot-password", button: "Send reset link", fields: 1 },
   { path: "/reset-password?token=fictional-reset-token", button: "Change password", fields: 2 },
-  { path: "/account", button: "Change password", fields: 3 },
+  { path: "/settings/password", button: "Change password", fields: 3 },
 ];
 
 for (const { path, button, fields } of cases) {
   test(`${path.split("?")[0]} keeps form values out of URLs without JavaScript`, async ({ page, baseURL }) => {
     const expectedURL = new URL(path, baseURL);
-    if (path === "/account") {
+    if (path === "/settings/password") {
       const signIn = await page.request.post("/api/auth/sign-in/email", {
         headers: { origin: expectedURL.origin },
         data: { email: "ana@roster.test", password: "Roster-Test-Password-1" },
@@ -23,9 +23,9 @@ for (const { path, button, fields } of cases) {
 
     await page.goto(path);
     await expect(page).toHaveURL(expectedURL.href);
-    // The account loading boundary can stream the form into a hidden segment.
+    // The loading boundary can stream the form into a hidden segment.
     const form = page.locator("form").filter({
-      has: path === "/account"
+      has: path === "/settings/password"
         ? page.locator('input[name="currentPassword"]')
         : page.getByRole("button", { name: button, exact: true }),
     });

@@ -5,9 +5,11 @@ import { getClock } from "@/lib/clock";
 import type { CsvCell } from "@/lib/csv";
 import { withTransaction } from "@/lib/db/tx";
 import { throttleEvents } from "@/lib/db/schema";
+import { halfDayNote } from "@/lib/dates/format";
 import type { IsoDate } from "@/lib/dates/iso";
+import { KIND_LABELS } from "@/lib/leave-kinds";
 import type { Viewer } from "@/lib/authz/viewer";
-import { filterToParams, parseRequestFilter, REQUEST_STATUSES } from "./filter";
+import { filterToParams, parsePeople, parseRequestFilter, REQUEST_STATUSES } from "./filter";
 import { listBalanceReport, listCompanyRequests, listMyRequests, listTeamRequests, type CompanyRequestRow, type RequestList } from "./queries";
 
 export const REPORT_NAMES = ["requests", "balances", "team-requests", "my-history"] as const;
@@ -26,14 +28,17 @@ export type Report = {
   parameters: Record<string, unknown>;
 };
 
-const REQUEST_HEADER = ["Person", "Email", "Department", "Start date", "End date", "Working days", "Status", "Approver or decider", "Last change"];
+// These files go to the person, their manager or HR, who may all know the kind of leave.
+const REQUEST_HEADER = ["Person", "Email", "Department", "Kind", "Start date", "End date", "Half day", "Working days", "Status", "Approver or decider", "Last change"];
 
 const requestRow = (row: CompanyRequestRow): CsvCell[] => [
   row.employeeName,
   row.employeeEmail,
   row.department,
+  KIND_LABELS[row.kind],
   row.startDate,
   row.endDate,
+  halfDayNote(row),
   row.workingDays,
   row.status,
   row.decidedBy,
@@ -47,7 +52,7 @@ function requestReport(list: RequestList, parameters: Record<string, unknown>): 
   return {
     header: REQUEST_HEADER,
     rows: list.rows.map(requestRow),
-    footer: [["TOTAL", "", "", "", "", list.totals.totalDays, byStatus, "", ""]],
+    footer: [["TOTAL", "", "", "", "", "", "", list.totals.totalDays, byStatus, "", ""]],
     parameters,
   };
 }
@@ -67,13 +72,14 @@ export async function buildReport(viewer: Viewer, name: ReportName, get: (key: s
 
   const requested = Number(get("year")[0]);
   const year = Number.isInteger(requested) && requested >= 2000 && requested <= 2100 ? requested : Number(today.slice(0, 4));
-  const rows = await listBalanceReport(viewer, year, today);
+  const people = parsePeople(get);
+  const rows = await listBalanceReport(viewer, year, today, people);
   const sum = (pick: (row: (typeof rows)[number]) => number) => rows.reduce((total, row) => total + pick(row), 0);
   return {
     header: ["Person", "Email", "Department", "Year", "Allowance", "Opening balance", "Adjustments", "Taken", "Upcoming", "Pending", "Available"],
     rows: rows.map((row) => [row.name, row.email, row.department, year, row.allowance, row.opening, row.adjustments, row.taken, row.upcoming, row.pending, row.available]),
     footer: [["TOTAL", "", "", "", sum((r) => r.allowance), sum((r) => r.opening), sum((r) => r.adjustments), sum((r) => r.taken), sum((r) => r.upcoming), sum((r) => r.pending), sum((r) => r.available)]],
-    parameters: { year },
+    parameters: people ? { year, people } : { year },
   };
 }
 

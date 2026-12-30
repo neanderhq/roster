@@ -1,29 +1,29 @@
 "use client";
 
+import { reach } from "@/lib/reach";
 import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { ConfirmDialog } from "@/components/app/confirm-dialog";
 import { ConflictNotice, conflictMessage } from "@/components/app/conflict-notice";
-import { buttonVariants, Button } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import { cancelAction, withdrawAction } from "@/features/approvals/actions";
-import { cn } from "@/lib/utils";
 
 export function RequestActions({
   requestId,
   version,
+  dates,
   datesLabel,
   canEdit,
-  editNeedsApproval,
   canWithdraw,
   canCancel,
 }: {
   requestId: string;
   version: number;
+  dates: { start: string; end: string };
   datesLabel: string;
   canEdit: boolean;
-  editNeedsApproval: boolean;
   canWithdraw: boolean;
   canCancel: boolean;
 }) {
@@ -31,7 +31,7 @@ export function RequestActions({
   const [conflict, setConflict] = useState<string | null>(null);
 
   async function run(action: typeof withdrawAction, done: string) {
-    const result = await action({ requestId, version });
+    const result = await reach(action({ requestId, version, dates }));
     if (result.ok) {
       toast.success(done);
       router.refresh();
@@ -40,13 +40,14 @@ export function RequestActions({
     } else toast.error(result.message);
   }
 
+  if (!canEdit && !canWithdraw && !canCancel && !conflict) return null;
   return (
     <div className="flex flex-col gap-3">
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap justify-end gap-2">
         {canEdit ? (
-          <Link href={`/leave/${requestId}/edit`} className={cn(buttonVariants({ variant: "outline" }))}>
-            Edit{editNeedsApproval ? " (needs approval again)" : ""}
-          </Link>
+          <Button asChild variant="outline">
+            <Link href={`/leave/${requestId}/edit`}>Edit</Link>
+          </Button>
         ) : null}
         {canWithdraw ? (
           <ConfirmDialog
@@ -54,6 +55,7 @@ export function RequestActions({
             title="Withdraw this request?"
             description={`Your request for ${datesLabel} will be withdrawn and its days returned to your balance.`}
             confirmLabel="Withdraw request"
+            pendingLabel="Withdrawing…"
             onConfirm={() => run(withdrawAction, "Request withdrawn")}
           />
         ) : null}
@@ -63,6 +65,7 @@ export function RequestActions({
             title="Cancel this approved leave?"
             description={`Your approved leave for ${datesLabel} will be cancelled and its days returned to your balance.`}
             confirmLabel="Cancel leave"
+            pendingLabel="Cancelling…"
             onConfirm={() => run(cancelAction, "Leave cancelled")}
           />
         ) : null}

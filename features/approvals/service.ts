@@ -22,13 +22,15 @@ import {
   type LeaveStatus,
   type LeaveSummary,
 } from "@/features/leave/core";
-import { notifyCancelledByHr, notifyEmployee } from "@/features/leave/notify";
+import { notifyApprovers, notifyCancelledByHr, notifyEmployee } from "@/features/leave/notify";
 import type { Tx } from "@/lib/db/tx";
 import { approveSchema, cancelSchema, rejectSchema, withdrawSchema } from "./schema";
 
 type Spec = {
   requestId: string;
   version: number;
+  /** The dates the caller saw. When they still hold, an older version number is no reason to refuse. */
+  dates?: { start: string; end: string };
   from: LeaveStatus;
   to: LeaveStatus;
   auditAction: string;
@@ -65,11 +67,12 @@ async function transition(viewer: Viewer, spec: Spec): Promise<LeaveSummary> {
       if (!spec.allowed({ ...first, status: spec.from }, { approver, today })) throw new DomainError("NOT_FOUND", "Not found");
       spec.check?.(first, { today });
 
+      const version = spec.dates?.start === first.startDate && spec.dates.end === first.endDate ? first.version : spec.version;
       await lockEntitlement(tx, first.employeeId, first.leaveYear);
       const [row] = await tx
         .update(leaveRequests)
         .set({ ...spec.set, status: spec.to, version: sql`${leaveRequests.version} + 1`, updatedAt: nowIso() } as never)
-        .where(and(eq(leaveRequests.id, spec.requestId), eq(leaveRequests.status, spec.from), eq(leaveRequests.version, spec.version)))
+        .where(and(eq(leaveRequests.id, spec.requestId), eq(leaveRequests.status, spec.from), eq(leaveRequests.version, version)))
         .returning();
 
       if (!row) {
@@ -141,10 +144,13 @@ export async function withdrawLeave(viewer: Viewer, rawInput: unknown): Promise<
   return transition(viewer, {
     requestId: parsed.data.requestId,
     version: parsed.data.version,
+    dates: parsed.data.dates,
     from: "pending",
     to: "withdrawn",
     auditAction: "leave.withdrawn",
     allowed: (request) => policies.withdraw.check(viewer, request),
+    // Whoever was asked to decide hears that there is nothing left to decide.
+    notify: (tx, row) => notifyApprovers(tx, "request_withdrawn", row, viewer.name),
   });
 }
 
@@ -169,7 +175,7 @@ export async function cancelLeave(viewer: Viewer, rawInput: unknown): Promise<Le
     },
     eventNote: reason,
     auditExtra: reason ? { reason } : undefined,
-    // The requester cancelling their own leave needs no email; HR cancelling tells the employee and their manager.
-    notify: (tx, row) => (row.employeeId === viewer.userId ? Promise.resolve([]) : notifyCancelledByHr(tx, row, viewer.name)),
+    // The requester cancelling tells whoever decides their leave; HR cancelling tells the employee and their manager.
+    notify: (tx, row) => (row.employeeId === viewer.userId ? notifyApprovers(tx, "leave_cancelled", row, viewer.name) : notifyCancelledByHr(tx, row, viewer.name)),
   });
 }

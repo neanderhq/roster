@@ -1,17 +1,15 @@
 import type { ReactNode } from "react";
-import { BrandMark } from "@/components/app/brand";
+import { CompanyProvider } from "@/components/app/company";
+import { PageEnter } from "@/components/house/motion";
+import { loadCompany } from "@/features/settings/queries";
+import { getEnv } from "@/lib/env";
 
-export default function AuthLayout({ children }: { children: ReactNode }) {
+export default async function AuthLayout({ children }: { children: ReactNode }) {
+  // Signing in must work, or say why it does not, even when this cannot be read.
+  const company = getEnv().DATABASE_URL ? await loadCompany().catch(() => null) : null;
   return (
-    <main className="auth-page">
-      <div className="auth-column">
-        <p className="auth-brand">
-          <BrandMark size={44} />
-          <span data-ui="brand-name">Neander Employee Directory &amp; Leave</span>
-        </p>
-        <div className="auth-card">{children}</div>
-        <p className="auth-footer">Your staff directory and leave approvals.</p>
-      </div>
-    </main>
+    <CompanyProvider company={company?.logo ? { name: company.name, logo: company.logo } : null}>
+      <PageEnter page="account">{children}</PageEnter>
+    </CompanyProvider>
   );
 }

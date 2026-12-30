@@ -14,6 +14,7 @@ export type ValidatedImportRow =
   | { rowNumber: number; action: "error"; row: ImportRow | null; errors: RowFieldError[] };
 
 type InternalRow = {
+  values: Record<string, string>;
   rowNumber: number;
   row: ImportRow | null;
   action: "create" | "update" | "unchanged" | "error";
@@ -21,6 +22,22 @@ type InternalRow = {
   diff?: Record<string, { from: unknown; to: unknown }>;
   errors?: RowFieldError[];
 };
+
+const filled = (value: string | undefined) => (value ?? "").trim() !== "";
+
+/**
+ * A column that is not in the file changes nothing: for people already on the list its current
+ * value is filled in. An empty role is filled in too, so nobody is demoted by a blank cell.
+ */
+export function keepMissing(rows: ImportRowInput[], staff: ExistingStaff[]): ImportRowInput[] {
+  const byEmail = new Map(staff.map((person) => [lower(person.email)!, person]));
+  return rows.map((row) => {
+    const person = byEmail.get(lower(row.values.email) ?? "");
+    if (!person) return row;
+    const current = { job_title: person.jobTitle ?? "", department: person.departmentName ?? "", manager_email: managerEmailFor(person, staff) ?? "" };
+    return { ...row, values: { ...current, ...row.values, role: filled(row.values.role) ? row.values.role! : person.role } };
+  });
+}
 
 const lower = (value: string | null | undefined) => value?.trim().toLowerCase() ?? null;
 
@@ -33,9 +50,10 @@ function parsedRows(rows: ImportRowInput[]): InternalRow[] {
   return rows.map(({ rowNumber, values }) => {
     const parsed = importRowSchema.safeParse(values);
     return parsed.success
-      ? { rowNumber, row: parsed.data, action: "create" }
+      ? { rowNumber, values, row: parsed.data, action: "create" }
       : {
           rowNumber,
+          values,
           row: null,
           action: "error",
           errors: parsed.error.issues.map((issue) => ({ field: String(issue.path[0] ?? "row"), message: issue.message })),
@@ -87,7 +105,7 @@ function mergedStaff(staff: ExistingStaff[], rows: InternalRow[]) {
   return { byEmail, byId };
 }
 
-function checkManagerRoles(rows: InternalRow[], merged: Map<string, ExistingStaff>) {
+function checkManagerRoles(rows: InternalRow[], merged: Map<string, ExistingStaff>, byEmail: Map<string, ExistingStaff>) {
   const mergedByEmail = new Map([...merged.values()].map((person) => [lower(person.email)!, person]));
   for (const row of rows) {
     if (row.action === "error" || !row.row?.manager_email) continue;
@@ -96,7 +114,7 @@ function checkManagerRoles(rows: InternalRow[], merged: Map<string, ExistingStaf
       addError(row, "manager_email", "This manager is not in Neander Employee Directory & Leave or the file");
     } else if (manager.role !== "manager" && manager.role !== "hr_admin") {
       addError(row, "manager_email", "A manager must have the manager or HR admin role");
-    } else if (manager.status === "deactivated") {
+    } else if (manager.status === "deactivated" && byEmail.get(row.row.email)?.managerId !== manager.id) {
       addError(row, "manager_email", "A deactivated person cannot be a manager");
     }
   }
@@ -155,17 +173,34 @@ function classify(row: InternalRow, existing: ExistingStaff, staff: ExistingStaf
   if (managerEmailFor(existing, staff) !== row.row.manager_email) {
     diff.manager_email = { from: managerEmailFor(existing, staff), to: row.row.manager_email };
   }
+  if (filled(row.values.annual_allowance) && existing.annualAllowance !== undefined && existing.annualAllowance !== row.row.annual_allowance) {
+    diff.annual_allowance = { from: existing.annualAllowance, to: row.row.annual_allowance };
+  }
+  if (filled(row.values.opening_balance) && existing.openingBalance !== undefined && existing.openingBalance !== row.row.opening_balance) {
+    diff.opening_balance = { from: existing.openingBalance, to: row.row.opening_balance };
+  }
   row.action = Object.keys(diff).length === 0 ? "unchanged" : "update";
   row.diff = diff;
 }
 
-export function validateImportRows(rows: ImportRowInput[], staff: ExistingStaff[]): ValidatedImportRow[] {
+/** Nobody is added to an archived department; the people in it may stay. */
+function checkArchivedDepartments(rows: InternalRow[], archived: ReadonlySet<string>, byEmail: Map<string, ExistingStaff>) {
+  for (const row of rows) {
+    const department = lower(row.row?.department);
+    if (row.action === "error" || !department || !archived.has(department)) continue;
+    if (lower(byEmail.get(row.row!.email)?.departmentName) !== department) addError(row, "department", "This department is archived. Restore it or choose another one");
+  }
+}
+
+/** `archived` holds the names of archived departments, in lower case. */
+export function validateImportRows(rows: ImportRowInput[], staff: ExistingStaff[], archived: ReadonlySet<string> = new Set()): ValidatedImportRow[] {
   const validated = parsedRows(rows);
   checkDuplicateEmails(validated);
   const { byEmail, byId } = mergedStaff(staff, validated);
-  checkManagerRoles(validated, byId);
+  checkManagerRoles(validated, byId, byEmail);
   checkManagerLoops(validated, byId);
   checkHrAdminFloor(validated, staff);
+  checkArchivedDepartments(validated, archived, byEmail);
   classifyRows(validated, byEmail, staff);
   return validated.map(({ rowNumber, row, action, targetStaffId, diff, errors }) =>
     action === "error"

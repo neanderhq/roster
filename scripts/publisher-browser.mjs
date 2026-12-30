@@ -75,6 +75,8 @@ try {
     const page = await browser.newPage();
     await page.goto(origin + '/sign-in');
     await page.getByRole('link', { name: 'Set up Neander Employee Directory & Leave' }).click();
+    await page.waitForURL('**/setup');
+    await page.getByRole('heading', { level: 1, name: 'Set up' }).waitFor();
     await page.getByLabel('Email').fill(publisherEmail);
     await page.getByRole('button', { name: 'Send sign-in link' }).click();
     const status = page.getByRole('status').filter({ hasText: 'receive a sign-in link' });
@@ -95,11 +97,11 @@ try {
       await page.context().clearCookies();
       await page.goto(origin + '/sign-in');
       await page.getByLabel('Email').fill(email);
-      await page.getByLabel('Password').fill(secret);
+      await page.getByLabel('Password', { exact: true }).fill(secret);
       await page.getByRole('button', { name: 'Sign in', exact: true }).click();
       await page.waitForURL((url) => url.pathname !== '/sign-in');
-      await page.goto(origin + '/admin/staff');
-      await page.getByRole('heading', { name: 'Staff' }).waitFor();
+      await page.goto(origin + '/directory');
+      await page.getByRole('heading', { name: 'Directory', level: 1 }).waitFor();
     };
     await signIn(publisherEmail, password);
     await page.getByRole('button', { name: 'Invite person' }).click();

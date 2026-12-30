@@ -10,7 +10,7 @@ overrides:
   minimatch@>=7 <11.0.10: 11.0.10
   source-map-js: 1.2.2
   cross-spawn: ^7.1.0
-  firebase-tools>tar: 8.0.5
+  firebase-tools>tar: 8.1.7
   firebase-tools>@google-cloud/pubsub: 6.4.1
   gaxios>uuid@<11.1.1: 11.1.1
   domutils@<4.0.3: 4.1.2
@@ -5757,10 +5757,6 @@ packages:
   tar-stream@3.3.0:
     resolution: {integrity: sha512-rQZZfW2Q4YDCFJyP8KFDG+gfMzcOHaMYq0gb9jzH2gsK0P5qXVpu+UoKE1qaZcs3/R6QVkJr2228nlZoM1V5PA==}
 
-  tar@8.0.5:
-    resolution: {integrity: sha512-iYroSHv/iVs5Bfy7uXCZVTye64oecqEETP3jvxksDcJlf8E3hreHYyhT+Qu7b+JgniditLaQbk4ZujNAnPEX9w==}
-    engines: {node: '>=22'}
-
   tar@8.1.7:
     resolution: {integrity: sha512-3UV/00hTZUoslA2syKZQlFlQwxNwy40Qcy3YCKBV3dOCkhbseSsF3GtTRXoFAoJXFtfm7QrBM0nkfj0CQED+AQ==}
     engines: {node: '>=22'}
@@ -10104,7 +10100,7 @@ snapshots:
       stream-chain: 4.4.2
       stream-json: 3.9.0
       superstatic: 10.0.0(supports-color@7.2.0)
-      tar: 8.0.5
+      tar: 8.1.7
       tcp-port-used: 1.0.3(supports-color@7.2.0)
       tmp: 0.2.7
       triple-beam: 1.4.1
@@ -12101,10 +12097,7 @@ snapshots:
       - bare-buffer
       - react-native-b4a
 
-  tar@8.0.5: {}
-
-  tar@8.1.7:
-    optional: true
+  tar@8.1.7: {}
 
   tcp-port-used@1.0.3(supports-color@7.2.0):
     dependencies:

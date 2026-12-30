@@ -12,7 +12,7 @@ test("reset a forgotten password, sign in, then change the password from the acc
   await page.goto("/forgot-password");
   await page.getByLabel("Email").fill("dana@roster.test");
   await page.getByRole("button", { name: "Send reset link" }).click();
-  await expect(page.getByRole("status")).toHaveText("If that address belongs to an active account, we've sent a reset link.");
+  await expect(page.getByRole("status")).toHaveText("If that address belongs to an active account, a reset link is on its way. If nothing arrives, tell your HR team.");
 
   // The container uses the in-memory FakeSender; its mailbox is exposed for tests only.
   const mailbox = await request.get("/api/test/mailbox?to=dana@roster.test");
@@ -25,21 +25,24 @@ test("reset a forgotten password, sign in, then change the password from the acc
 
   await page.goto(link!);
   await expect(page).toHaveURL(/\/reset-password\?token=/);
-  await page.getByLabel("New password").fill(NEW_PASSWORD);
-  await page.getByLabel("Confirm password").fill(NEW_PASSWORD);
+  await page.getByLabel("New password", { exact: true }).fill(NEW_PASSWORD);
+  await page.getByLabel("Confirm password", { exact: true }).fill(NEW_PASSWORD);
   await page.getByRole("button", { name: "Change password" }).click();
   await expect(page).toHaveURL(/\/sign-in\?reset=1$/);
 
   await page.getByLabel("Email").fill("dana@roster.test");
-  await page.getByLabel("Password").fill(OLD_PASSWORD);
+  await page.getByLabel("Password", { exact: true }).fill(OLD_PASSWORD);
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page.locator("p[role=alert]")).toHaveText("Email or password is incorrect");
 
-  await page.getByLabel("Password").fill(NEW_PASSWORD);
+  await page.getByLabel("Password", { exact: true }).fill(NEW_PASSWORD);
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Hello, Dana" })).toBeVisible();
 
+  // The old address leads to the profile in Settings.
   await page.goto("/account");
+  await expect(page).toHaveURL(/\/settings\/profile$/);
+  await page.getByRole("navigation", { name: "Settings" }).getByRole("link", { name: "Password" }).click();
   await page.getByLabel("Current password", { exact: true }).fill(NEW_PASSWORD);
   await page.getByLabel("New password", { exact: true }).fill(OLD_PASSWORD);
   await page.getByLabel("Confirm new password", { exact: true }).fill(OLD_PASSWORD);
@@ -51,5 +54,5 @@ test("an unknown email gets the same message", async ({ page }) => {
   await page.goto("/forgot-password");
   await page.getByLabel("Email").fill("nobody@roster.test");
   await page.getByRole("button", { name: "Send reset link" }).click();
-  await expect(page.getByRole("status")).toHaveText("If that address belongs to an active account, we've sent a reset link.");
+  await expect(page.getByRole("status")).toHaveText("If that address belongs to an active account, a reset link is on its way. If nothing arrives, tell your HR team.");
 });

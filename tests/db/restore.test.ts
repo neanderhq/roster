@@ -15,6 +15,7 @@ import { exportToFile } from "../../scripts/export-business-data";
 import { seedCompany, seedUserId } from "../../scripts/seed-synthetic";
 import { generateCompany } from "../fixtures/company";
 import { setupAuthDatabase, state, viewerFor } from "./auth/helpers";
+import { jpeg } from "../support/jpeg";
 import { createTestDatabase, dropTestDatabase, type DirectDatabase } from "./helpers";
 
 let current: Viewer;
@@ -51,6 +52,10 @@ beforeAll(async () => {
   await state.database.client.query(
     `INSERT INTO session (id, expires_at, token, user_id) VALUES ('seed-session', now() + interval '1 day', $1, $2)`,
     [SESSION_TOKEN, seedUserId("hana")],
+  );
+  await state.database.client.query(
+    `INSERT INTO staff_pictures (staff_id, image, version) VALUES ($1, $2::bytea, left(encode(sha256($2::bytea), 'hex'), 16))`,
+    [seedUserId("ana"), jpeg()],
   );
   passwordHash = (await state.database.client.query<{ password: string }>("SELECT password FROM account LIMIT 1")).rows[0]!.password;
   await exportToFile(state.database.url, zipPath, "test");
@@ -110,6 +115,8 @@ describe("restore", () => {
     const summary = await restoreExport(target.client, exp);
     expect(summary["staff.csv"]).toBe(100);
     expect(await verifyAgainstExport(target.client, exp)).toEqual([]);
+    const pictures = "SELECT staff_id, image, version, updated_at FROM staff_pictures";
+    expect((await target.client.query(pictures)).rows).toEqual((await state.database.client.query(pictures)).rows);
     const expected: Record<string, [number, number, number]> = { ana: [18, 0, 4], ben: [11, 5, 3], chen: [17, 3, 0], dana: [20, 0, 0], eli: [16, 0, 4] };
     for (const [key, [available, pending, used]] of Object.entries(expected)) {
       const { rows } = await target.client.query("SELECT available, pending, used FROM v_balance_summary WHERE staff_id = $1 AND year = 2027", [seedUserId(key)]);

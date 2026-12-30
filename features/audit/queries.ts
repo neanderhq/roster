@@ -1,5 +1,8 @@
 import "server-only";
-import { sql, type SQL } from "drizzle-orm";
+import { eq, sql, type SQL } from "drizzle-orm";
+import type { NamedRow } from "@/components/app/choices";
+import { personChoice } from "@/features/directory/choice";
+import { staff, user } from "@/lib/db/schema";
 import { db } from "@/lib/db/client";
 import { policies } from "@/lib/authz/policies";
 import type { Viewer } from "@/lib/authz/viewer";
@@ -79,22 +82,22 @@ export async function listAudit(viewer: Viewer, filter: AuditFilter, page: numbe
   };
 }
 
-export type AuditOptions = { actors: Array<{ id: string; name: string }>; entityTypes: string[]; actions: string[] };
+export type AuditOptions = { actors: NamedRow[]; entityTypes: string[]; actions: string[] };
 
 /** What the filter drop-downs offer: people who acted, and the entity types and actions that exist. */
 export async function loadAuditOptions(viewer: Viewer): Promise<AuditOptions> {
   requireAudit(viewer);
   const [actors, entityTypes, actions] = await Promise.all([
-    db().execute<{ id: string; name: string }>(sql`SELECT DISTINCT u.id, u.name FROM audit_log a JOIN "user" u ON u.id = a.actor_id ORDER BY u.name`),
+    db().select(personChoice).from(staff).innerJoin(user, eq(user.id, staff.userId)).where(sql`EXISTS (SELECT 1 FROM audit_log a WHERE a.actor_id = ${user.id})`).orderBy(user.name),
     db().execute<{ entity_type: string }>(sql`SELECT DISTINCT entity_type FROM audit_log ORDER BY entity_type`),
     db().execute<{ action: string }>(sql`SELECT DISTINCT action FROM audit_log ORDER BY action`),
   ]);
-  return { actors: actors.rows, entityTypes: entityTypes.rows.map((row) => row.entity_type), actions: actions.rows.map((row) => row.action) };
+  return { actors, entityTypes: entityTypes.rows.map((row) => row.entity_type), actions: actions.rows.map((row) => row.action) };
 }
 
 /** Where an audit row's entity lives in the app, if it has a page HR can open. */
 export function entityHref(entityType: string, entityId: string): string | null {
-  if (entityType === "staff") return `/admin/staff/${entityId}`;
+  if (entityType === "staff") return `/directory/${entityId}`;
   if (entityType === "leave_request") return `/leave/${entityId}`;
   if (entityType === "leave_entitlement" || entityType === "balance_adjustment") return null;
   return null;

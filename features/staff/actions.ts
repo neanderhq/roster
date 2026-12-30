@@ -9,19 +9,23 @@ import {
   createDepartment,
   deactivateStaff,
   deleteDepartment,
+  invitationLink,
+  invitationResult,
+  passwordLink,
   inviteStaff,
   reactivateStaff,
   renameDepartment,
   resendInvite,
+  removeInvited,
   revokeInvite,
+  setDepartmentArchived,
   updateStaff,
 } from "./service";
 
 const asSchema = <T extends z.ZodType>(schema: T) => schema as unknown as z.ZodType<z.output<T>, unknown>;
 
 export const inviteStaffAction = authorizedAction(policies.manageStaff, asSchema(inviteInputSchema), async (viewer, input) => {
-  const created = await inviteStaff(viewer, input);
-  return { staffId: created.staffId };
+  return invitationResult(await inviteStaff(viewer, input));
 });
 
 export const updateStaffAction = authorizedAction(policies.manageStaff, asSchema(updateStaffSchema), (viewer, input) =>
@@ -31,12 +35,20 @@ export const updateStaffAction = authorizedAction(policies.manageStaff, asSchema
 const staffIdSchema = z.object({ userId: z.string().min(1) });
 
 export const resendInviteAction = authorizedAction(policies.manageStaff, staffIdSchema, async (viewer, { userId }) => {
-  await resendInvite(viewer, userId);
-  return null;
+  return invitationResult(await resendInvite(viewer, userId));
 });
+
+export const invitationLinkAction = authorizedAction(policies.manageStaff, staffIdSchema, async (viewer, { userId }) => ({ link: await invitationLink(viewer, userId) }));
+
+export const passwordLinkAction = authorizedAction(policies.manageStaff, staffIdSchema, async (viewer, { userId }) => ({ link: await passwordLink(viewer, userId) }));
 
 export const revokeInviteAction = authorizedAction(policies.manageStaff, staffIdSchema, async (viewer, { userId }) => {
   await revokeInvite(viewer, userId);
+  return null;
+});
+
+export const removeInvitedAction = authorizedAction(policies.manageStaff, asSchema(reactivateSchema), async (viewer, input) => {
+  await removeInvited(viewer, input);
   return null;
 });
 
@@ -51,6 +63,11 @@ export const renameDepartmentAction = authorizedAction(
   z.object({ id: z.uuid(), version: z.number().int().min(1), name: z.string() }),
   (viewer, input) => renameDepartment(viewer, input),
 );
+
+export const archiveDepartmentAction = authorizedAction(policies.manageStaff, z.object({ id: z.uuid(), archived: z.boolean() }), async (viewer, input) => {
+  await setDepartmentArchived(viewer, input);
+  return null;
+});
 
 export const deleteDepartmentAction = authorizedAction(
   policies.manageStaff,

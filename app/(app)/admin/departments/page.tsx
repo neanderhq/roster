@@ -1,4 +1,4 @@
-import { PageHeader } from "@/components/app/page-header";
+import { SectionHeader } from "@/components/app/section-header";
 import { loadDepartmentsWithCounts } from "@/features/staff/queries";
 import { authorizePage } from "@/lib/authz/page";
 import { policies } from "@/lib/authz/policies";
@@ -11,7 +11,7 @@ export default async function DepartmentsPage() {
   const departments = await loadDepartmentsWithCounts();
   return (
     <>
-      <PageHeader title="Departments" description="Add, rename or remove departments. A department with people in it cannot be removed." />
+      <SectionHeader title="Departments" description="Add, rename or archive departments. An empty one can also be deleted." />
       <DepartmentManager departments={departments} />
     </>
   );

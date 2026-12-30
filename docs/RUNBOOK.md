@@ -117,7 +117,7 @@ Better Auth owns `user`, `session`, `account`, `verification` and `rate_limit`
 2. From a machine with the owner connection string:
    `pnpm admin:bootstrap --email <address> --name "<name>"`.
 3. Open the printed link within 7 days and choose a password. The link is shown once and sent by no email.
-4. Further people are invited from `/admin/staff` ("Invite person").
+4. Further people are invited from `/directory` ("Invite person").
 
 The script exits with status 1 when an HR admin already exists. To get someone back in,
 use the app (invite again, or the password reset) rather than the script.
@@ -130,14 +130,18 @@ request: sessions are read from the database every time, with no cookie cache.
 
 ## Staff
 
-HR manages people at `/admin/staff` and departments at `/admin/departments`
+HR manages people at `/directory` and departments at `/admin/departments`
 (see `docs/adr/0005-access-and-staff.md`).
 
 - **Changing an email** signs the person out everywhere, ends any password-reset link and
   revokes their open invitation (a new one goes to the new address if they have not joined yet).
 - **Deactivating** needs a reason and a new manager (or none) for every direct report. It ends
-  sessions at once, blocks sign-in and password reset, and keeps all history. Reactivating
+  sessions at once, blocks sign-in and password reset, withdraws waiting requests, cancels approved
+  leave that has not started, and keeps all history. Reactivating does not bring leave back; it
   restores sign-in if the person has a password, otherwise it sends a new invitation.
+- **Start date:** in the year someone starts they get a part of the allowance (see ADR 0014).
+- **Invitations** can expire or be cancelled; the directory says so. "Remove person" deletes someone
+  who never joined and on whom nothing hangs.
 - If HR sees a warning that the ban could not be applied, the person is still locked out
   (`getViewer()` checks `staff.status`); retry from the person's page.
 - The database refuses a loop in reporting lines, a manager who is not a manager or HR
@@ -151,7 +155,7 @@ HR manages people at `/admin/staff` and departments at `/admin/departments`
 
 ## Imports
 
-HR uploads a person list at `/admin/import`:
+HR uploads a person list at `/directory` ("Import people"):
 
 1. Download the CSV template from `/api/imports/template`.
 2. Upload a `.csv` file no larger than 1 MB. A new upload replaces any existing preview.
@@ -189,18 +193,26 @@ HR sets up everything leave needs at `/admin/settings`, `/admin/holidays` and
 
 - **Settings:** company name, time zone (an IANA name from the list), default allowance
   (0-366 days) and the fallback approver. Saves are version-checked.
-- **Holidays:** one row per date. "Paste list" takes `YYYY-MM-DD Name` lines, shows a
-  preview, and adds all lines or none. Removing or moving a holiday will change the working
-  days of existing requests once the leave engine is on; today it changes nothing else.
+- **Holidays:** one row per date, up to the end of next year. "Import" takes a CSV file (date and
+  name; comma, semicolon or tab) or a pasted list, shows what is new, renamed or wrong and how many
+  requests it recounts, and saves all rows or none. It never deletes a holiday.
 - **Balances:** one entitlement per person and year, created from the default allowance the
-  first time anything needs it ("Apply default allowance" creates the missing ones in
-  bulk). Changing an allowance or opening balance, or adding an adjustment, is refused with
+  first time anything needs it. Until then the company default for that year stands in, on
+  every page and in every report. A new default counts from this or the next leave year;
+  earlier years keep theirs (`company_settings.allowance_history`, `lib/allowance.ts`).
+  Changing an allowance or opening balance, or adding an adjustment, is refused with
   "Cancel or adjust leave first" when it would leave the balance below zero.
 - **Adjustments cannot be edited or deleted.** To fix a mistake, add an opposite adjustment
   with a reason. The database refuses `UPDATE` and `DELETE` on adjustments and request events.
 - **Importing allowances:** the CSV import applies `annual_allowance` and `opening_balance`
   through `setEntitlementIn()` (`features/balances/service.ts`) inside the import transaction,
   without a version check, and writes one `balance.entitlement_changed` audit row per person.
+
+## New year
+
+HR opens Balances, "Carry over days". It moves unused days into the next year, up to the limit in
+Settings, after a preview. Run it after the last leave of the old year is decided; running it again
+corrects only what changed. See ADR 0016.
 
 ## Leave requests
 
@@ -219,6 +231,12 @@ The engine (no screens yet; see `docs/adr/0008-leave-engine.md`) is `features/le
   the next revision. Approved leave that has started cannot be edited; HR can cancel it with a
   reason. HR can record leave for someone else (already approved, past dates allowed) but not for
   themselves.
+- **Kinds, half days and working days:** only annual leave uses the allowance; sick, unpaid and
+  parental leave are recorded beside it. HR sets the weekdays someone works in "Edit person"; a
+  change recounts leave that is pending or has not started. See ADR 0013.
+- **Reminders:** the scheduled `POST /api/jobs/outbox` reminds whoever decides a request after 3 days,
+  then every 7 days. The numbers are in `features/leave/reminders.ts`.
+- **Withdrawing or cancelling:** whoever decides the person's leave is told by email.
 - **Holidays:** adding, moving or removing a holiday recounts pending and not-yet-started approved
   requests that cover the date. A request that ends up with 0 working days is withdrawn and the
   employee and approver are emailed. Started or finished leave is never changed. Removing a
@@ -258,9 +276,9 @@ The engine (no screens yet; see `docs/adr/0008-leave-engine.md`) is `features/le
   to 30 in 10 minutes per person; the audit log records each one.
 - **Audit log** (`/admin/audit`): who changed what, newest first. Open a row to see only the
   fields that changed.
-- **Email delivery** (`/admin/email`): counts by status and the failed and dead emails with
+- **Email delivery** (`/admin/email`): counts by status and the emails that failed or were not delivered, with
   masked recipients. "Retry now" sends one again; "Retry all failed" retries every failed one
-  that still has its content. "Payload expired" means the content was already removed and the
+  that still has its content. "Too old to send again" means the content was already removed and the
   email cannot be sent again; ask the person to repeat the action that caused it.
 - **HR dashboard**: pending invitations, failed or dead emails, and negative balances to review.
 

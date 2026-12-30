@@ -1,63 +1,40 @@
 "use client";
 
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import type { ReactNode } from "react";
+import { FilterSelect } from "@/components/app/filters";
 import { SearchInput } from "@/components/app/search-input";
+import { choices, type NamedRow } from "@/components/app/choices";
+import { cn } from "@/lib/utils";
+import { ROLE_OPTIONS } from "./person-form";
 
-type Option = { id: string; name: string };
+type Option = NamedRow;
 
-const selectClass = "h-9 rounded-md border border-input bg-background px-3 text-sm";
+const STATUSES = [
+  { value: "", label: "Active and invited" },
+  { value: "active", label: "Active" },
+  { value: "invited", label: "Invited" },
+  { value: "deactivated", label: "Deactivated" },
+  { value: "all", label: "All statuses" },
+];
 
-export function DirectoryFilters({
-  departments,
-  managers,
-  canIncludeDeactivated,
-}: {
-  departments: Option[];
-  managers: Option[];
-  canIncludeDeactivated: boolean;
-}) {
-  const router = useRouter();
-  const pathname = usePathname();
-  const searchParams = useSearchParams();
+// From here on everything fits in one row. Below it the search ends the second row, on both views, so nothing jumps.
+const beside = "@min-[680px]:ml-auto @min-[680px]:block @min-[680px]:w-72";
+const besideForHr = "@min-[960px]:ml-auto @min-[960px]:block @min-[960px]:w-56 @min-[1040px]:w-72";
 
-  function set(key: string, value: string) {
-    const next = new URLSearchParams(searchParams.toString());
-    if (value) next.set(key, value);
-    else next.delete(key);
-    next.delete("page");
-    const query = next.toString();
-    router.replace(query ? `${pathname}?${query}` : pathname);
-  }
-
+/** The views first, then what narrows them, and the search at the right edge. */
+export function DirectoryFilters({ departments, managers, hr = false, views }: { departments: Option[]; /** Left out for the org chart, which shows managers by itself. */ managers?: Option[]; /** HR also filters the list by role and status. */ hr?: boolean; views: ReactNode }) {
   return (
-    <div className="flex flex-col gap-3 pb-4 sm:flex-row sm:flex-wrap sm:items-center">
-      <SearchInput label="Search directory" placeholder="Search name, email or title" debounceMs={250} />
-      <select aria-label="Department" className={selectClass} value={searchParams.get("dept") ?? ""} onChange={(event) => set("dept", event.target.value)}>
-        <option value="">All departments</option>
-        {departments.map((department) => (
-          <option key={department.id} value={department.id}>
-            {department.name}
-          </option>
-        ))}
-      </select>
-      <select aria-label="Manager" className={selectClass} value={searchParams.get("manager") ?? ""} onChange={(event) => set("manager", event.target.value)}>
-        <option value="">All managers</option>
-        {managers.map((manager) => (
-          <option key={manager.id} value={manager.id}>
-            {manager.name}
-          </option>
-        ))}
-      </select>
-      {canIncludeDeactivated ? (
-        <label className="flex items-center gap-2 text-sm">
-          <input
-            type="checkbox"
-            checked={searchParams.get("includeDeactivated") === "1"}
-            onChange={(event) => set("includeDeactivated", event.target.checked ? "1" : "")}
-          />
-          Include deactivated
-        </label>
-      ) : null}
+    <div className="@container pb-4">
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="max-w-full flex-none max-sm:w-full">{views}</div>
+        <FilterSelect param="dept" label="Department" options={choices("All departments", departments)} />
+        {managers ? <FilterSelect param="manager" label="Manager" options={choices("All managers", managers)} /> : null}
+        {managers && hr ? <FilterSelect param="role" label="Role" options={[{ value: "", label: "All roles" }, ...ROLE_OPTIONS]} /> : null}
+        {managers && hr ? <FilterSelect param="status" label="Status" options={STATUSES} drop="includeDeactivated" /> : null}
+        <div className={cn("w-full", managers ? "sm:ml-auto sm:w-72" : "sm:flex sm:justify-end", hr ? besideForHr : beside)}>
+          <SearchInput label="Search directory" placeholder={managers ? "Name, email or title" : "Name or title"} debounceMs={250} className={hr ? "@min-[960px]:w-full" : "@min-[680px]:w-full"} />
+        </div>
+      </div>
     </div>
   );
 }

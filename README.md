@@ -1,9 +1,9 @@
 # Neander Employee Directory & Leave
 
-Neander Employee Directory & Leave is a staff directory and full-day leave application for one company.
+Neander Employee Directory & Leave is a staff directory and leave application for one company.
 HR administrators manage people, CSV imports, allowances, holidays and recovery;
-managers approve their team's requests; employees request leave and see their own
-balances. Role checks, calendar privacy, append-only history and business-data
+managers approve their team's requests; employees request leave in full or half
+days and see their own balances. Role checks, calendar privacy, append-only history and business-data
 export are enforced on the server and database.
 
 This MIT-licensed template targets **Neander and its managed services**. It keeps

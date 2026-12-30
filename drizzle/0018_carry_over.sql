@@ -1,0 +1,4 @@
+ALTER TABLE "company_settings" ADD COLUMN "carry_over_limit" double precision DEFAULT 5 NOT NULL;--> statement-breakpoint
+ALTER TABLE "leave_entitlements" ADD COLUMN "carried_over" double precision;--> statement-breakpoint
+ALTER TABLE "company_settings" ADD CONSTRAINT "company_settings_carry_over_limit" CHECK ("company_settings"."carry_over_limit" BETWEEN 0 AND 366 AND "company_settings"."carry_over_limit" * 2 = floor("company_settings"."carry_over_limit" * 2));--> statement-breakpoint
+ALTER TABLE "leave_entitlements" ADD CONSTRAINT "leave_entitlements_carried_over" CHECK ("leave_entitlements"."carried_over" BETWEEN 0 AND 366 AND "leave_entitlements"."carried_over" * 2 = floor("leave_entitlements"."carried_over" * 2));

@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type APIRequestContext, type Browser, type Page } from "@playwright/test";
+import { pickDate, settled } from "../support/fields";
 import { Pool } from "pg";
 
 export const PASSWORD = "Roster-Test-Password-1";
@@ -50,23 +51,19 @@ export async function signInPage(browser: Browser, email: string): Promise<Page>
   const page = await context.newPage();
   await page.goto("/sign-in");
   await page.getByLabel("Email").fill(email);
-  await page.getByLabel("Password").fill(PASSWORD);
+  await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Hello");
   return page;
 }
 
 export async function pickDates(page: Page, start: string, end: string) {
-  // Typing before hydration is lost, so repeat until both fields hold the values.
-  await expect(async () => {
-    await page.getByLabel("Start date").fill(start);
-    await page.getByLabel("End date").fill(end);
-    await expect(page.getByLabel("Start date")).toHaveValue(start, { timeout: 500 });
-    await expect(page.getByLabel("End date")).toHaveValue(end, { timeout: 500 });
-  }).toPass();
+  await pickDate(page, "Start date", start);
+  await pickDate(page, "End date", end);
 }
 
 export async function noAxeViolations(page: Page) {
+  await settled(page);
   const results = await new AxeBuilder({ page }).analyze();
   expect(results.violations.map((v) => ({ rule: v.id, targets: v.nodes.map((n) => n.target.join(" ")) }))).toEqual([]);
 }
@@ -85,7 +82,7 @@ export function serverActions(): Map<string, { id: string; page: string }> {
   const actions = new Map<string, { id: string; page: string }>();
   for (const [actionId, entry] of Object.entries(manifest.node)) {
     // "app/(app)/admin/leave/page" -> "/admin/leave"
-    const page = Object.keys(entry.workers)[0]!.replace(/^app/, "").replace(/\/\([^)]+\)/g, "").replace(/\/page$/, "") || "/";
+    const page = Object.keys(entry.workers)[0]!.replace(/^app/, "").replace(/\/@[^/]+/g, "").replace(/\(\.\)/g, "").replace(/\/\([^)]+\)/g, "").replace(/\/page$/, "") || "/";
     actions.set(entry.exportedName, { id: actionId, page });
   }
   return actions;

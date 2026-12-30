@@ -2,11 +2,14 @@ import type { ReactElement } from "react";
 import type { z } from "zod";
 import { InvitationEmail, invitationPayloadSchema } from "./invitation";
 import { LeaveAutoWithdrawnEmail, leaveAutoWithdrawnPayloadSchema } from "./leave-auto-withdrawn";
+import { LeaveCancelledEmail, leaveCancelledPayloadSchema } from "./leave-cancelled";
 import { LeaveCancelledByHrEmail, leaveCancelledByHrPayloadSchema } from "./leave-cancelled-by-hr";
 import { LeaveRecordedEmail, leaveRecordedPayloadSchema } from "./leave-recorded";
 import { RequestApprovedEmail, requestApprovedPayloadSchema } from "./request-approved";
 import { RequestChangedEmail, requestChangedPayloadSchema } from "./request-changed";
 import { RequestRejectedEmail, requestRejectedPayloadSchema } from "./request-rejected";
+import { RequestReminderEmail, requestReminderPayloadSchema } from "./request-reminder";
+import { RequestWithdrawnEmail, requestWithdrawnPayloadSchema } from "./request-withdrawn";
 import { RequestSubmittedEmail, requestSubmittedPayloadSchema } from "./request-submitted";
 import { PasswordChangedEmail, passwordChangedPayloadSchema } from "./password-changed";
 import { PasswordResetEmail, passwordResetPayloadSchema } from "./password-reset";
@@ -63,6 +66,21 @@ export const registry = {
     payloadSchema: requestRejectedPayloadSchema,
     subject: () => "Your leave was not approved",
     component: (payload) => RequestRejectedEmail(payload),
+  }),
+  request_reminder: define({
+    payloadSchema: requestReminderPayloadSchema,
+    subject: (payload) => `Reminder: leave request from ${payload.employeeName}`,
+    component: (payload) => RequestReminderEmail(payload),
+  }),
+  request_withdrawn: define({
+    payloadSchema: requestWithdrawnPayloadSchema,
+    subject: (payload) => `Leave request withdrawn: ${payload.employeeName}`,
+    component: (payload) => RequestWithdrawnEmail(payload),
+  }),
+  leave_cancelled: define({
+    payloadSchema: leaveCancelledPayloadSchema,
+    subject: (payload) => `Approved leave cancelled: ${payload.employeeName}`,
+    component: (payload) => LeaveCancelledEmail(payload),
   }),
   leave_cancelled_by_hr: define({
     payloadSchema: leaveCancelledByHrPayloadSchema,

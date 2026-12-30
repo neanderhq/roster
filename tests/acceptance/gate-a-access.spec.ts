@@ -23,7 +23,9 @@ function pageRegistry(): string[] {
 }
 
 /** Pages any signed-in person may open (their own data, or the open directory). */
-const OPEN = new Set(["/", "/account", "/calendar", "/directory", "/directory/[personId]", "/leave", "/leave/new"]);
+const OPEN = new Set(["/", "/settings/profile", "/settings/password", "/settings/appearance", "/calendar", "/directory", "/directory/[personId]", "/leave", "/leave/new"]);
+/** Addresses that only lead to the profile. */
+const MOVED = ["/account", "/settings"];
 
 let anaApproved: { id: string; version: number };
 let benPending: { id: string; version: number };
@@ -42,7 +44,7 @@ test("Ana, Mia and Hana each see only their own navigation and data", async ({ b
     await expect(page.getByRole("heading", { level: 1 })).toContainText(`Hello, ${name}`);
     const expected = navFor(role).flatMap((section) => section.items.map((item) => item.label));
     const shown = await page.getByRole("navigation", { name: "Main" }).first().getByRole("link").allInnerTexts();
-    expect(shown.map((label) => label.replace(/\s*\d+\s*waiting\s*$/, "").trim()), persona).toEqual(expected);
+    expect(shown.map((label) => label.replace(/\s*\d+\s*$/, "").trim()), persona).toEqual(expected);
     await page.context().close();
   }
 
@@ -51,7 +53,7 @@ test("Ana, Mia and Hana each see only their own navigation and data", async ({ b
   await ana.goto("/");
   const figures = await balance("ana");
   expect(figures).toEqual({ available: 18, pending: 0, used: 4 });
-  await expect(ana.getByText("Available").first()).toBeVisible();
+  await expect(ana.getByRole("button", { name: /^18 days left in 2027/ })).toBeVisible();
   await ana.goto("/leave?tab=approved");
   await expect(ana.getByRole("table")).toContainText("Mar");
   await expect(ana.locator("main")).not.toContainText("Ben Carter");
@@ -76,6 +78,11 @@ async function expectNoAccess(browser: Browser, persona: Persona) {
   const patterns = pageRegistry();
   expect(patterns.length).toBeGreaterThan(15);
 
+  for (const address of MOVED) {
+    const response = await context.request.get(address, { maxRedirects: 0 });
+    expect(response.status(), `${persona} ${address}`).toBe(307);
+    expect(new URL(response.headers().location!, BASE_URL).pathname).toBe("/settings/profile");
+  }
   for (const pattern of patterns) {
     const response = await context.request.get(fill(pattern), { maxRedirects: 0 });
     const body = await response.text();
@@ -115,24 +122,33 @@ async function expectNoAccess(browser: Browser, persona: Persona) {
     recordLeaveAction: { employeeId: id("ana"), startDate: "2027-09-06", endDate: "2027-09-07", note: null },
     addAdjustmentAction: { staffId: id("ana"), year: 2027, deltaDays: 5, reason: "acceptance" },
     setEntitlementAction: { staffId: id("ana"), year: 2027, version: 1, annualAllowance: 30, openingBalance: 0 },
-    applyDefaultAllowanceAction: { year: 2028 },
+    previewCarryOverAction: { from: 2027 },
+    applyCarryOverAction: { from: 2027, stamp: "0".repeat(64) },
+    removeInvitedAction: { userId: id("ana"), version: 1 },
     retryEmailAction: { id: someUuid },
     retryAllFailedAction: {},
     addHolidayAction: { date: "2027-12-24", name: "Acceptance" },
     updateHolidayAction: { id: holiday.id, version: 1, date: holiday.date, name: "Acceptance" },
     deleteHolidayAction: { id: holiday.id },
     previewHolidaysAction: { text: "2027-12-24 Acceptance" },
-    addHolidaysBulkAction: { text: "2027-12-24 Acceptance" },
+    addHolidaysBulkAction: { text: "2027-12-24 Acceptance", expected: { added: 1, renamed: 0 } },
     uploadImportAction: { filename: "people.csv", content: "email,full_name\nnew.person@roster.test,New Person\n" },
     applyImportAction: { batchId: someUuid, sendInvites: false },
     cancelImportAction: { batchId: someUuid },
     updateSettingsAction: { version: settings.version, companyName: "Acceptance", timezone: "UTC", defaultAnnualAllowance: 30, fallbackApproverId: id("hana") },
+    saveLogoAction: { image: "iVBORw0KGgo=" },
+    removeLogoAction: {},
     inviteStaffAction: { name: "Acceptance Person", email: "acceptance.person@roster.test", role: "employee" },
     updateStaffAction: { userId: id("ana"), version: 1, name: "Ana Silva", email: "ana@roster.test", jobTitle: "Owner", departmentId: null, managerId: null, role: "hr_admin" },
     resendInviteAction: { userId: id("ana") },
     revokeInviteAction: { userId: id("ana") },
+    invitationLinkAction: { userId: id("ana") },
+    passwordLinkAction: { userId: id("ana") },
+    savePictureAction: { personId: id("ana"), image: "iVBORw0KGgo=" },
+    removePictureAction: { personId: id("ana") },
     createDepartmentAction: { name: "Acceptance" },
     renameDepartmentAction: { id: department.id, version: 1, name: "Acceptance" },
+    archiveDepartmentAction: { id: department.id, archived: true },
     deleteDepartmentAction: { id: department.id },
     deactivateStaffAction: { userId: id("ana"), version: 1, reason: "acceptance", reassign: [] },
     reactivateStaffAction: { userId: id("max"), version: 1 },
@@ -142,7 +158,7 @@ async function expectNoAccess(browser: Browser, persona: Persona) {
   for (const [name, input] of Object.entries(inputs)) {
     const action = actions.get(name);
     expect(action, `${name} is in the build`).toBeTruthy();
-    const page = action!.page.replace("[requestId]", benPending.id).replace("[userId]", id("ana"));
+    const page = action!.page.replace("[requestId]", benPending.id).replace(/\[(userId|personId)\]/, id("ana"));
     const result = await callAction(context.request, action!, input, page);
     expect(result.ok, `${persona} ${name}`).toBe(false);
     expect(result.code, `${persona} ${name}: ${result.body.slice(0, 200)}`).toBe("NOT_FOUND");
@@ -169,7 +185,7 @@ test("the calendar payload never carries a note, for any role", async ({ browser
   try {
     for (const persona of ["ana", "mia", "hana"] as const) {
       const page = await pageAs(browser, persona);
-      const response = await page.request.get("/calendar?month=2027-03");
+      const response = await page.request.get("/calendar?range=1w&from=2027-03-01");
       const body = await response.text();
       expect(response.status()).toBe(200);
       expect(body, persona).toContain("Ana Silva");
@@ -188,7 +204,7 @@ test("Hana deactivates Omar while he is signed in: next request goes to sign-in,
   const history = await count("SELECT count(*) FROM leave_requests WHERE employee_id = $1", [id("omar")]);
 
   const hana = await pageAs(browser, "hana");
-  await hana.goto(`/admin/staff/${id("omar")}`);
+  await hana.goto(`/directory/${id("omar")}`);
   await hana.getByRole("button", { name: "Deactivate", exact: true }).click();
   await hana.getByLabel("Reason").fill("Left the company");
   await hana.getByRole("button", { name: /^Deactivate Omar/ }).click();

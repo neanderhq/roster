@@ -14,6 +14,7 @@ export type Person = {
   name: string;
   email: string;
   role: Role;
+  jobTitle: string;
   department: string;
   managerKey: string | null;
   status: PersonStatus;
@@ -72,6 +73,16 @@ const HOLIDAYS: Holiday[] = [
   { date: "2027-05-05", name: "Spring Day" },
   { date: "2027-09-27", name: "Harvest Day" },
 ];
+
+/** The first title is for whoever leads a team; the others go round among the team. */
+const JOB_TITLES: Record<(typeof DEPARTMENTS)[number], readonly string[]> = {
+  Engineering: ["Engineering Manager", "Software Engineer", "Senior Software Engineer", "Quality Engineer", "Product Designer"],
+  Operations: ["Operations Manager", "Operations Coordinator", "Logistics Specialist", "Facilities Coordinator"],
+  Sales: ["Sales Manager", "Account Executive", "Sales Development Representative", "Account Manager"],
+  Finance: ["Finance Manager", "Accountant", "Financial Analyst", "Payroll Specialist"],
+  People: ["People Manager", "Recruiter", "People Operations Specialist", "Learning Coordinator"],
+  "Customer Support": ["Support Manager", "Support Specialist", "Senior Support Specialist", "Onboarding Specialist"],
+};
 
 const FIRST_NAMES = [
   "Abel", "Amara", "Bruno", "Chloe", "Dario", "Elena", "Farid", "Greta", "Hiro", "Ines",
@@ -132,6 +143,7 @@ export function generateCompany(seed: number = DEFAULT_SEED): Company {
       name: `${first} ${last}`,
       email: `${first.toLowerCase()}@roster.test`,
       role,
+      jobTitle: "",
       department,
       managerKey,
       status: "active",
@@ -154,6 +166,7 @@ export function generateCompany(seed: number = DEFAULT_SEED): Company {
       name: `${first} ${last}`,
       email: `${first.toLowerCase()}.${last.toLowerCase()}@roster.test`,
       role,
+      jobTitle: "",
       department,
       managerKey,
       status: "active",
@@ -216,6 +229,18 @@ export function generateCompany(seed: number = DEFAULT_SEED): Company {
   // Opening balances: whole days from -2 to +5 for generated people.
   for (const p of people) {
     if (p.key.startsWith("u")) p.openingBalance = Math.floor(random() * 8) - 2;
+  }
+
+  const given = new Map<string, number>();
+  for (const person of people) {
+    const [lead, ...team] = JOB_TITLES[person.department as (typeof DEPARTMENTS)[number]];
+    const count = given.get(person.department) ?? 0;
+    if (person.role === "hr_admin") person.jobTitle = person.managerKey ? "Head of People" : "Chief People Officer";
+    else if (person.role === "manager") person.jobTitle = lead!;
+    else {
+      person.jobTitle = team[count % team.length]!;
+      given.set(person.department, count + 1);
+    }
   }
 
   const holidays = HOLIDAYS.map((h) => ({ ...h }));

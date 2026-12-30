@@ -1,264 +1,194 @@
 "use client";
 
-import Link from "next/link";
-import { useState } from "react";
+import { useRef, useState, type SyntheticEvent } from "react";
 import { useRouter } from "next/navigation";
-import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
+import { MoreHorizontal } from "lucide-react";
+import { PendingLabel } from "@/components/house/motion";
 import { ConfirmDialog } from "@/components/app/confirm-dialog";
-import { EmptyState } from "@/components/app/empty-state";
+import { DateField } from "@/components/app/date-field";
+import { FilterYear } from "@/components/app/filters";
 import { StaleSaveNotice } from "@/components/app/stale-save-notice";
 import { useActionResult } from "@/components/app/use-action-result";
-import {
-  addHolidayAction,
-  addHolidaysBulkAction,
-  deleteHolidayAction,
-  previewHolidaysAction,
-  updateHolidayAction,
-} from "@/features/holidays/actions";
-import type { BulkPreview } from "@/features/holidays/service";
+import { Button } from "@/components/ui/button";
+import { FormDialog } from "@/components/app/form-sheet";
+import { DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { addHolidayAction, deleteHolidayAction, updateHolidayAction } from "@/features/holidays/actions";
+import { formatDay } from "@/lib/dates/format";
 import { weekday, type IsoDate } from "@/lib/dates/iso";
+import { reach } from "@/lib/reach";
+import { HolidayImport } from "./holiday-import";
 
 type Holiday = { id: string; date: string; name: string; version: number };
 
 const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
-const weekdayName = (date: string) => WEEKDAYS[weekday(date as IsoDate)];
+const dayAndMonth = (date: string) => formatDay(date as IsoDate).slice(4);
 
-function Row({ holiday }: { holiday: Holiday }) {
+export function HolidayManager({ year, years, currentYear, holidays }: { year: number; years: number[]; currentYear: number; holidays: Holiday[] }) {
   const router = useRouter();
   const report = useActionResult();
-  const [date, setDate] = useState(holiday.date);
-  const [name, setName] = useState(holiday.name);
-  const [error, setError] = useState<string | null>(null);
-  const [stale, setStale] = useState<Holiday | null>(null);
-  const changed = date !== holiday.date || name.trim() !== holiday.name;
+  const opener = useRef<HTMLElement>(null);
+  const [form, setForm] = useState<{ open: boolean; holiday: Holiday | null; count: number }>({ open: false, holiday: null, count: 0 });
+  const edit = (holiday: Holiday | null) => setForm(({ count }) => ({ open: true, holiday, count: count + 1 }));
+  const [deleting, setDeleting] = useState<Holiday | null>(null);
+  // The question keeps its name while it closes.
+  const [shown, setShown] = useState<Holiday | null>(null);
+  // A menu opened with the mouse never gives its button the focus, so note the press as well.
+  const remember = (event: SyntheticEvent<HTMLElement>) => {
+    opener.current = event.currentTarget;
+  };
+  const giveBack = (event: Event) => {
+    event.preventDefault();
+    if (opener.current?.isConnected) opener.current.focus();
+  };
+
   return (
-    <li className="flex flex-col gap-3 rounded-lg border p-3">
-      {stale ? (
-        <StaleSaveNotice
-          values={[
-            { label: "Date", value: stale.date },
-            { label: "Name", value: stale.name },
-          ]}
-          onReload={() => router.refresh()}
-        />
-      ) : null}
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-        <Label htmlFor={`date-${holiday.id}`} className="sr-only">
-          Date of {holiday.name}
-        </Label>
-        <Input id={`date-${holiday.id}`} type="date" value={date} onChange={(e) => setDate(e.target.value)} className="sm:w-44" aria-invalid={!!error} />
-        <span className="w-24 text-sm text-muted-foreground">{weekdayName(date) ?? ""}</span>
-        <Label htmlFor={`name-${holiday.id}`} className="sr-only">
-          Name of {holiday.name}
-        </Label>
-        <Input id={`name-${holiday.id}`} value={name} maxLength={80} onChange={(e) => setName(e.target.value)} className="sm:max-w-xs" aria-invalid={!!error} />
-        <div className="flex gap-2 sm:ml-auto">
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <FilterYear years={years} current={currentYear} />
+        <div className="flex gap-2">
+          <HolidayImport year={year} />
           <Button
-            variant="outline"
-            disabled={!changed}
-            onClick={async () => {
-              setError(null);
-              const result = await updateHolidayAction({ id: holiday.id, version: holiday.version, date, name });
-              report(result, {
-                success: "Holiday saved",
-                onFieldErrors: (errors) => setError(Object.values(errors)[0]?.[0] ?? "Check the holiday"),
-                onStale: () => {
-                  const current = !result.ok ? (result.details?.current as Holiday | undefined) : undefined;
-                  if (current) setStale({ ...holiday, ...current });
-                },
-                onSuccess: () => router.refresh(),
-              });
-              if (!result.ok && result.code === "DUPLICATE") setError(result.message);
+            onClick={(event) => {
+              opener.current = event.currentTarget;
+              edit(null);
             }}
           >
-            Save
+            Add holiday
           </Button>
-          <ConfirmDialog
-            trigger={<Button variant="outline">Delete</Button>}
-            title={`Delete ${holiday.name}?`}
-            description="Removing a holiday can change existing requests."
-            confirmLabel="Delete holiday"
-            onConfirm={async () => {
-              report(await deleteHolidayAction({ id: holiday.id }), { success: "Holiday deleted", onSuccess: () => router.refresh() });
-            }}
-          />
         </div>
       </div>
-      {error ? (
-        <p role="alert" className="text-sm text-destructive">
-          {error}
-        </p>
-      ) : null}
-    </li>
-  );
-}
+      <div data-panel="">
+        {holidays.length === 0 ? (
+          <p className="px-6 py-10 text-center text-sm text-muted-foreground">No holidays in {year}. Add one, or import a list.</p>
+        ) : (
+          <ul data-panel-list="" aria-label={`Holidays in ${year}`} className="[&>li:first-child]:border-t-0">
+            {holidays.map((holiday) => (
+              <li key={holiday.id}>
+                <span className="grid min-w-0 flex-1 gap-x-4 sm:grid-cols-[5rem_7rem_minmax(0,1fr)]">
+                  <span className="tabular-nums max-sm:order-2 max-sm:text-xs max-sm:text-muted-foreground">
+                    {dayAndMonth(holiday.date)}
+                    <span className="sm:hidden">, {WEEKDAYS[weekday(holiday.date as IsoDate)]}</span>
+                  </span>
+                  <span className="text-muted-foreground max-sm:hidden">{WEEKDAYS[weekday(holiday.date as IsoDate)]}</span>
+                  <span className="font-medium break-words">{holiday.name}</span>
+                </span>
+                <DropdownMenu modal={false}>
+                  <DropdownMenuTrigger asChild>
+                    <Button variant="ghost" size="icon" aria-label={`Actions for ${holiday.name}`} onPointerDown={remember} onFocus={remember}>
+                      <MoreHorizontal aria-hidden="true" />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end">
+                    <DropdownMenuItem onSelect={() => edit(holiday)}>Edit</DropdownMenuItem>
+                    <DropdownMenuItem
+                      variant="destructive"
+                      onSelect={() => {
+                        setShown(holiday);
+                        setDeleting(holiday);
+                      }}
+                    >
+                      Delete
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
 
-function PasteDialog({ year }: { year: number }) {
-  const router = useRouter();
-  const report = useActionResult();
-  const [open, setOpen] = useState(false);
-  const [text, setText] = useState("");
-  const [preview, setPreview] = useState<BulkPreview | null>(null);
-  const [busy, setBusy] = useState(false);
-  const reset = () => {
-    setText("");
-    setPreview(null);
-  };
-  return (
-    <Dialog
-      open={open}
-      onOpenChange={(next) => {
-        setOpen(next);
-        if (!next) reset();
-      }}
-    >
-      <DialogTrigger asChild>
-        <Button variant="outline">Paste list</Button>
-      </DialogTrigger>
-      <DialogContent className="max-w-xl">
-        <DialogHeader>
-          <DialogTitle>Paste holidays for {year}</DialogTitle>
-          <DialogDescription>One holiday per line, as YYYY-MM-DD Name. Nothing is added until every line is valid.</DialogDescription>
-        </DialogHeader>
-        <div className="flex flex-col gap-3">
-          <Label htmlFor="holiday-paste">Holidays</Label>
-          <Textarea
-            id="holiday-paste"
-            rows={8}
-            value={text}
-            onChange={(e) => {
-              setText(e.target.value);
-              setPreview(null);
-            }}
-            placeholder={`${year}-01-07 Christmas`}
-          />
-          {preview ? (
-            <div className="flex flex-col gap-2 text-sm" aria-live="polite">
-              {preview.errors.length > 0 ? (
-                <ul className="flex flex-col gap-1 text-destructive" aria-label="Problems">
-                  {preview.errors.map((error) => (
-                    <li key={`${error.line}-${error.message}`}>
-                      Line {error.line}: {error.message}
-                    </li>
-                  ))}
-                </ul>
-              ) : null}
-              {preview.rows.length > 0 ? (
-                <ul className="flex flex-col gap-1" aria-label="Preview">
-                  {preview.rows.map((row) => (
-                    <li key={row.line}>
-                      {row.date} ({weekdayName(row.date)}) {row.name}
-                    </li>
-                  ))}
-                </ul>
-              ) : null}
-            </div>
-          ) : null}
-        </div>
-        <DialogFooter>
-          <Button
-            variant="outline"
-            disabled={busy || !text.trim()}
-            onClick={async () => {
-              setBusy(true);
-              const result = await previewHolidaysAction({ text });
-              setBusy(false);
-              report(result, { onSuccess: setPreview });
-            }}
-          >
-            Preview
-          </Button>
-          <Button
-            disabled={busy || !preview || preview.errors.length > 0 || preview.rows.length === 0}
-            onClick={async () => {
-              setBusy(true);
-              const result = await addHolidaysBulkAction({ text });
-              setBusy(false);
-              report(result, {
-                success: (data) => `${data.added} holidays added`,
-                onSuccess: () => {
-                  setOpen(false);
-                  reset();
-                  router.refresh();
-                },
-              });
-            }}
-          >
-            {preview && preview.rows.length > 0 ? `Add ${preview.rows.length} holidays` : "Add holidays"}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
-  );
-}
-
-export function HolidayManager({ year, years, holidays }: { year: number; years: number[]; holidays: Holiday[] }) {
-  const router = useRouter();
-  const report = useActionResult();
-  const [date, setDate] = useState("");
-  const [name, setName] = useState("");
-  const [error, setError] = useState<string | null>(null);
-  return (
-    <div className="flex max-w-3xl flex-col gap-6">
-      <nav aria-label="Year" className="flex flex-wrap gap-2">
-        {years.map((value) => (
-          <Link
-            key={value}
-            href={`/admin/holidays?year=${value}`}
-            aria-current={value === year ? "page" : undefined}
-            className={`rounded-md border px-3 py-1 text-sm ${value === year ? "bg-primary text-primary-foreground" : "hover:bg-muted"}`}
-          >
-            {value}
-          </Link>
-        ))}
-      </nav>
-      <form
-        className="flex flex-col gap-2 sm:flex-row sm:items-end"
-        onSubmit={async (event) => {
-          event.preventDefault();
-          setError(null);
-          const result = await addHolidayAction({ date, name });
-          report(result, {
-            success: "Holiday added",
-            onFieldErrors: (errors) => setError(Object.values(errors)[0]?.[0] ?? "Check the holiday"),
-            onSuccess: () => {
-              setDate("");
-              setName("");
-              router.refresh();
-            },
-          });
-          if (!result.ok && result.code === "DUPLICATE") setError(result.message);
+      <HolidayDialog key={form.count} open={form.open} holiday={form.holiday} year={year} lastYear={currentYear + 1} onClose={() => setForm((now) => ({ ...now, open: false }))} onCloseAutoFocus={giveBack} />
+      <ConfirmDialog
+        open={deleting !== null}
+        onOpenChange={(open) => (open ? undefined : setDeleting(null))}
+        onCloseAutoFocus={giveBack}
+        title={`Delete ${shown?.name ?? "holiday"}?`}
+        description="Leave requests on this day are counted again, and can use one day more."
+        confirmLabel="Delete holiday"
+        pendingLabel="Deleting…"
+        onConfirm={async () => {
+          if (deleting) report(await reach(deleteHolidayAction({ id: deleting.id })), { success: "Holiday deleted", onSuccess: () => router.refresh() });
         }}
-      >
-        <div className="flex flex-col gap-2">
-          <Label htmlFor="new-holiday-date">Date</Label>
-          <Input id="new-holiday-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} className="sm:w-44" aria-invalid={!!error} />
-        </div>
-        <div className="flex flex-col gap-2">
-          <Label htmlFor="new-holiday-name">Name</Label>
-          <Input id="new-holiday-name" value={name} maxLength={80} onChange={(e) => setName(e.target.value)} className="sm:w-64" aria-invalid={!!error} />
-        </div>
-        <Button type="submit">Add holiday</Button>
-        <PasteDialog year={year} />
-        {error ? (
-          <p role="alert" className="text-sm text-destructive">
-            {error}
-          </p>
-        ) : null}
-      </form>
-      {holidays.length === 0 ? (
-        <EmptyState title={`No holidays in ${year}`} description="Add a holiday, or paste a list." />
-      ) : (
-        <ul className="flex flex-col gap-2" aria-label={`Holidays in ${year}`}>
-          {holidays.map((holiday) => (
-            <Row key={`${holiday.id}-${holiday.version}`} holiday={holiday} />
-          ))}
-        </ul>
-      )}
+      />
     </div>
+  );
+}
+
+/** A date and a name: the same small window for a new holiday and an existing one. */
+function HolidayDialog({ open, holiday, year, lastYear, onClose, onCloseAutoFocus }: { open: boolean; holiday: Holiday | null; year: number; lastYear: number; onClose: () => void; onCloseAutoFocus: (event: Event) => void }) {
+  const router = useRouter();
+  const report = useActionResult();
+  const [base, setBase] = useState(holiday);
+  const [date, setDate] = useState(holiday?.date ?? "");
+  const [name, setName] = useState(holiday?.name ?? "");
+  const [error, setError] = useState<string | null>(null);
+  const [stale, setStale] = useState<Holiday | null>(null);
+  const [busy, setBusy] = useState(false);
+  const changed = date !== (base?.date ?? "") || name.trim() !== (base?.name ?? "");
+
+  async function save(event: React.FormEvent) {
+    event.preventDefault();
+    if (busy) return;
+    setBusy(true);
+    setError(null);
+    const result = base ? await reach(updateHolidayAction({ id: base.id, version: base.version, date, name })) : await reach(addHolidayAction({ date, name }));
+    setBusy(false);
+    report<unknown>(result, {
+      success: base ? "Holiday saved" : "Holiday added",
+      onFieldErrors: (errors) => setError(Object.values(errors)[0]?.[0] ?? "Check the holiday"),
+      onStale: () => {
+        const current = !result.ok ? (result.details?.current as Omit<Holiday, "id"> | undefined) : undefined;
+        if (current && base) setStale({ id: base.id, ...current });
+      },
+      onSuccess: () => {
+        onClose();
+        if (date.slice(0, 4) !== String(year)) router.replace(`/admin/holidays?year=${date.slice(0, 4)}`, { scroll: false });
+        router.refresh();
+      },
+    });
+  }
+
+  return (
+    <FormDialog open={open} onClose={onClose} className="sm:max-w-md" onCloseAutoFocus={onCloseAutoFocus}>
+        <form onSubmit={save} noValidate className="grid gap-5">
+          <DialogHeader>
+            <DialogTitle>{holiday ? "Edit holiday" : "Add holiday"}</DialogTitle>
+            <DialogDescription>Leave requests on this day are counted again.</DialogDescription>
+          </DialogHeader>
+          {stale ? (
+            <StaleSaveNotice
+              values={[{ label: "Date", value: stale.date }, { label: "Name", value: stale.name }]}
+              onReload={() => {
+                setBase(stale);
+                setDate(stale.date);
+                setName(stale.name);
+                setStale(null);
+              }}
+              onKeep={() => {
+                setBase(stale);
+                setStale(null);
+              }}
+            />
+          ) : null}
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="holiday-date">Date</Label>
+            <DateField id="holiday-date" label="Date" start={`${year}-01-01`} max={`${lastYear}-12-31`} value={date} onChange={setDate} invalid={!!error} />
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="holiday-name">Name</Label>
+            <Input id="holiday-name" value={name} maxLength={80} onChange={(event) => setName(event.target.value)} aria-invalid={!!error} />
+          </div>
+          {error ? <p role="alert" className="text-sm font-medium text-destructive">{error}</p> : null}
+          <DialogFooter>
+            <Button type="button" variant="outline" disabled={busy} onClick={onClose}>Cancel</Button>
+            <Button type="submit" disabled={busy || !date || !name.trim() || !changed}>
+              <PendingLabel busy={busy} label={holiday ? "Save changes" : "Add holiday"} pending="Saving…" />
+            </Button>
+          </DialogFooter>
+        </form>
+    </FormDialog>
   );
 }

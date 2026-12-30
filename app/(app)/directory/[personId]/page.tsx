@@ -1,84 +1,46 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PageHeader } from "@/components/app/page-header";
-import { PersonStatusBadge } from "@/components/app/person-status-badge";
-import { loadDirectoryProfile } from "@/features/directory/queries";
+import { ProfilePicture } from "@/components/app/picture-editor";
+import { RecordName } from "@/components/app/record-name";
+import { Button } from "@/components/ui/button";
 import { authorizePage } from "@/lib/authz/page";
 import { policies } from "@/lib/authz/policies";
-import { loadBalance } from "@/features/balances/queries";
-import { leavePageData } from "@/features/leave/page-data";
-import { recentLeave } from "@/features/leave/queries";
-import { LeavePanel } from "./leave-panel";
+import { EditPerson } from "./edit-person";
+import { editProps, loadProfile, ProfileBody, profileStatus } from "./profile";
 
-export const metadata = { title: "Directory profile" };
+export { profileMetadata as generateMetadata } from "./profile";
 
 export default async function DirectoryPersonPage({ params }: { params: Promise<{ personId: string }> }) {
   const viewer = await authorizePage(policies.viewDirectory);
-  const { personId } = await params;
-  const profile = await loadDirectoryProfile(viewer, personId);
+  const profile = await loadProfile(viewer, (await params).personId);
   if (!profile) notFound();
-  const { person, reports, showLeave } = profile;
-  const { today, year } = await leavePageData();
-  const [balance, recent] = showLeave ? await Promise.all([loadBalance(person.id, year, today), recentLeave(person.id)]) : [null, []];
+  const { person } = profile;
+  const edit = editProps(profile);
   return (
     <>
+      <RecordName name={person.name} />
+      <div className="flex items-start gap-4 max-sm:flex-col">
+        <ProfilePicture id={person.id} name={person.name} side={72} mayChange={policies.changePicture.check(viewer, { personId: person.id })} />
+        <div className="min-w-0 flex-1 max-sm:w-full">
       <PageHeader
         title={person.name}
+        status={profileStatus(profile)}
         description={person.email}
-        action={viewer.role === "hr_admin" ? <PersonStatusBadge status={person.status} /> : undefined}
+        action={
+          <>
+            {person.status === "deactivated" ? null : (
+              <Button asChild variant="outline">
+                <Link href={`/directory?view=chart&person=${person.id}`}>Show in org chart</Link>
+              </Button>
+            )}
+            {edit ? <EditPerson {...edit} /> : null}
+          </>
+        }
       />
-      <div className="flex flex-col gap-8">
-        <section aria-labelledby="work-heading" className="flex max-w-xl flex-col gap-3">
-          <h2 id="work-heading" className="text-base font-semibold">
-            Work
-          </h2>
-          <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <div>
-              <dt className="text-sm text-muted-foreground">Job title</dt>
-              <dd className="text-sm">{person.jobTitle ?? "—"}</dd>
-            </div>
-            <div>
-              <dt className="text-sm text-muted-foreground">Department</dt>
-              <dd className="text-sm">{person.department ?? "—"}</dd>
-            </div>
-            <div>
-              <dt className="text-sm text-muted-foreground">Email</dt>
-              <dd className="break-words text-sm">{person.email}</dd>
-            </div>
-            <div>
-              <dt className="text-sm text-muted-foreground">Manager</dt>
-              <dd className="text-sm">
-                {person.managerId && person.managerName ? (
-                  <Link href={`/directory/${person.managerId}`} className="underline underline-offset-4">
-                    {person.managerName}
-                  </Link>
-                ) : (
-                  "—"
-                )}
-              </dd>
-            </div>
-          </dl>
-        </section>
-        <section aria-labelledby="reports-heading" className="flex max-w-xl flex-col gap-3">
-          <h2 id="reports-heading" className="text-base font-semibold">
-            Direct reports
-          </h2>
-          {reports.length === 0 ? (
-            <p className="text-sm text-muted-foreground">No direct reports</p>
-          ) : (
-            <ul className="flex flex-col gap-0 sm:gap-2">
-              {reports.map((report) => (
-                <li key={report.id} className="flex min-h-11 items-center sm:min-h-0">
-                  <Link href={`/directory/${report.id}`} className="text-sm underline underline-offset-4">
-                    {report.name}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-        {showLeave ? <LeavePanel balance={balance} recent={recent} /> : null}
+        </div>
       </div>
+      <ProfileBody profile={profile} />
     </>
   );
 }

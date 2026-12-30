@@ -6,9 +6,10 @@ import { FakeSender } from "../../lib/email/fake-sender";
 import { drainOutbox, enqueueEmail } from "../../lib/email/outbox";
 import { registry } from "../../lib/email/templates/registry";
 import { withTransaction } from "../../lib/db/tx";
-import { sendPasswordChangedEmail } from "../../lib/auth/recovery";
-import { approveLeave, cancelLeave, rejectLeave } from "../../features/approvals/service";
+import { afterPasswordChange } from "../../lib/auth/recovery";
+import { approveLeave, cancelLeave, rejectLeave, withdrawLeave } from "../../features/approvals/service";
 import { addHoliday } from "../../features/holidays/service";
+import { queueReminders } from "../../features/leave/reminders";
 import { editLeave, recordLeaveForEmployee, submitLeave } from "../../features/leave/service";
 import { inviteStaff } from "../../features/staff/service";
 import { seedCompany, seedUserId as id } from "../../scripts/seed-synthetic";
@@ -51,7 +52,7 @@ describe("F: every email kind", () => {
     const changed = await authRequest("/change-password", { cookie, body: { currentPassword: "Roster-Test-Password-1", newPassword: "Roster-Test-Password-2", revokeOtherSessions: true } });
     expect(changed.status).toBe(200);
     // What the account page's passwordChangedAction does after a successful change.
-    await sendPasswordChangedEmail({ id: id("chen"), email: "chen@roster.test" });
+    await afterPasswordChange({ id: id("chen"), email: "chen@roster.test" });
 
     const submitted = await submitLeave(ben, { startDate: "2027-11-15", endDate: "2027-11-16", note: NOTE, idempotencyKey: randomUUID() });
     await approveLeave(mia, { requestId: submitted.id, version: await version(submitted.id) });
@@ -76,6 +77,20 @@ describe("F: every email kind", () => {
     expect(sentTo("leave_cancelled_by_hr")).toEqual(expect.arrayContaining(["dana@roster.test", "mia@roster.test"]));
     expect(sentTo("leave_auto_withdrawn")).toContain("dana@roster.test");
     expect(sentTo("test")).toEqual(["hana@roster.test"]);
+
+    // What the employee takes back, and a request that waits for days.
+    const withdrawn = await submitLeave(dana, { startDate: "2027-12-06", endDate: "2027-12-06", note: NOTE, idempotencyKey: randomUUID() });
+    await withdrawLeave(dana, { requestId: withdrawn.id, version: await version(withdrawn.id) });
+    const cancelled = await submitLeave(dana, { startDate: "2027-12-07", endDate: "2027-12-07", note: NOTE, idempotencyKey: randomUUID() });
+    await approveLeave(mia, { requestId: cancelled.id, version: await version(cancelled.id) });
+    await cancelLeave(dana, { requestId: cancelled.id, version: await version(cancelled.id), reason: NOTE });
+    await submitLeave(dana, { startDate: "2027-12-08", endDate: "2027-12-08", note: NOTE, idempotencyKey: randomUUID() });
+    now = new Date(now.getTime() + 4 * 24 * 60 * 60_000);
+    await queueReminders();
+    await drainOutbox({ limit: 200, budgetMs: 30_000 });
+    expect(sentTo("request_withdrawn")).toEqual(["mia@roster.test"]);
+    expect(sentTo("leave_cancelled")).toEqual(["mia@roster.test"]);
+    expect(sentTo("request_reminder")).toContain("mia@roster.test");
     expect(new Set(sender.sent.map(({ message }) => message.kind))).toEqual(new Set(Object.keys(registry)));
 
     const origin = new URL(APP_URL).origin;

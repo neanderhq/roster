@@ -10,7 +10,7 @@ export type Column<Row> = {
   /** Sortable columns link to `?sort=key&dir=asc|desc`; the page's loader applies it. */
   sortable?: boolean;
   cell: (row: Row) => ReactNode;
-  /** Shown as the card title below 640 px instead of a labelled line. */
+  /** Shown as the entry's title below 640 px instead of a labelled line. */
   primary?: boolean;
   numeric?: boolean;
 };
@@ -19,7 +19,7 @@ export type SortState = { key: string; dir: "asc" | "desc" };
 
 /**
  * Server-rendered table. Sorting and paging live in the URL. Below 640 px each row becomes
- * a stacked card with the column header as a label.
+ * a stacked entry with the column header as a label.
  */
 export function DataTable<Row>({
   columns,
@@ -40,7 +40,7 @@ export function DataTable<Row>({
 }) {
   return (
     <>
-      <div className="hidden sm:block">
+      <div data-table-frame="" className="hidden overflow-clip sm:block">
         <Table>
           <caption className="sr-only">{caption}</caption>
           <TableHeader>
@@ -51,9 +51,9 @@ export function DataTable<Row>({
                 return (
                   <TableHead key={column.key} className={column.numeric ? "text-right" : undefined} aria-sort={active ? (sort.dir === "asc" ? "ascending" : "descending") : undefined}>
                     {column.sortable ? (
-                      <Link
+                      <Link prefetch={false}
                         href={withParams(path, params, { sort: column.key, dir: nextDir, page: null })}
-                        className="inline-flex items-center gap-1 hover:underline"
+                        className="inline-flex items-center gap-1 rounded transition-colors hover:text-foreground"
                       >
                         {column.header}
                         {active ? sort.dir === "asc" ? <ArrowUp aria-hidden className="size-3" /> : <ArrowDown aria-hidden className="size-3" /> : null}
@@ -77,12 +77,12 @@ export function DataTable<Row>({
           </TableBody>
         </Table>
       </div>
-      <ul className="flex flex-col gap-3 sm:hidden" aria-label={caption}>
+      <ul data-panel="" className="sm:hidden" aria-label={caption}>
         {rows.map((row) => (
-          <li key={rowKey(row)} className="flex flex-col gap-1 rounded-lg border p-4 text-sm">
+          <li key={rowKey(row)} className="flex flex-col gap-1.5 border-t border-(--edge) p-4 text-sm first:border-t-0">
             {columns.map((column) =>
               column.primary ? (
-                <div key={column.key} className="text-base font-medium">
+                <div key={column.key} className="text-sm font-medium">
                   {column.cell(row)}
                 </div>
               ) : (

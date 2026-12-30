@@ -73,6 +73,9 @@ async function capture(browser, origin) {
         font.family.replace(/["']/g, '') === primaryFont && font.status === 'loaded');
     });
     assert.ok(bundledFontLoaded, `${name} did not load the bundled font`);
+    // The highlight behind the current entry is placed by script, a moment after the page shows.
+    await page.waitForFunction(() => [...document.querySelectorAll('[data-slide-track]')].every((track) => 'slideReady' in track.dataset)
+      && document.getAnimations().every((animation) => animation.playState === 'finished'));
     const png = await page.screenshot({ animations: 'disabled', caret: 'hide', scale: 'css' });
     assert.equal(png.readUInt32BE(16), viewport.width, `${name} has the wrong width`);
     assert.equal(png.readUInt32BE(20), viewport.height, `${name} has the wrong height`);
@@ -80,9 +83,8 @@ async function capture(browser, origin) {
     images.set(name, png);
   }
 
-  const balance = page.getByRole('region', { name: 'My leave' });
-  await expect(balance.getByText('Available', { exact: true })).toBeVisible();
-  await expect(balance.getByText('days left in 2027')).toBeVisible();
+  const balance = page.getByRole('region', { name: 'Your leave' });
+  await expect(balance.getByRole('button', { name: /days? left in 2027/ })).toBeVisible();
   await screenshot('cover.png', 'Hello, Hana');
 
   const directory = await page.goto(origin + '/directory');
@@ -90,10 +92,10 @@ async function capture(browser, origin) {
   await expect(page.getByRole('row', { name: /Ana Silva.*ana@roster\.test/ })).toBeInViewport();
   await screenshot('directory.png', 'Directory');
 
-  const calendar = await page.goto(origin + '/calendar?month=2027-03');
+  const calendar = await page.goto(origin + '/calendar?range=1w&from=2027-03-01');
   assert.equal(calendar?.status(), 200);
-  const grid = page.getByRole('region', { name: 'Calendar for March 2027' });
-  await expect(grid.getByRole('img', { name: /Ana Silva: on leave 1–5 Mar/ })).toBeInViewport();
+  const grid = page.getByRole('region', { name: 'Leave from 1 – 7 Mar 2027' });
+  await expect(grid.getByRole('link', { name: /Ana Silva: on leave Mon 1 – Fri 5 Mar/ })).toBeInViewport();
   await screenshot('calendar.png', 'Calendar');
 
   assert.deepEqual(errors, [], 'Unexpected browser errors during gallery capture');
@@ -135,7 +137,8 @@ try {
   });
   appClosed = new Promise((resolve) => app.once('close', resolve));
   await waitReady(origin, () => !app.pid || app.exitCode !== null || app.signalCode !== null || signal.aborted);
-  browser = await chromium.launch();
+  // Redrawn only in part, a rounded corner can differ by one shade from one run to the next.
+  browser = await chromium.launch({ args: ['--disable-partial-raster'] });
   signal.addEventListener('abort', () => void browser.close(), { once: true });
   signal.throwIfAborted();
   await capture(browser, origin);

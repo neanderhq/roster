@@ -1,12 +1,12 @@
 import "server-only";
-import { and, asc, eq, inArray, notExists, sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { writeAudit } from "@/lib/audit";
 import type { Viewer } from "@/lib/authz/viewer";
 import { lockEntitlement, withTransaction, type Tx } from "@/lib/db/tx";
 import { balanceAdjustments, leaveEntitlements, staff } from "@/lib/db/schema";
 import { DomainError } from "@/lib/errors";
 import { requireHr, validationError } from "@/lib/service-helpers";
-import { addAdjustmentSchema, applyDefaultAllowanceSchema, setEntitlementSchema } from "./schema";
+import { addAdjustmentSchema, setEntitlementSchema } from "./schema";
 
 const NEGATIVE = "Cancel or adjust leave first";
 
@@ -46,9 +46,10 @@ export async function setEntitlementIn(
   if (available < 0 && available < locked.available) {
     throw new DomainError("NEGATIVE_BALANCE", NEGATIVE, { annualAllowance: [NEGATIVE] }, { available: locked.available, wouldBe: available });
   }
+  // An opening balance typed in by hand is no longer what carrying over set.
   await tx
     .update(leaveEntitlements)
-    .set({ annualAllowance, openingBalance, version: sql`${leaveEntitlements.version} + 1` })
+    .set({ annualAllowance, openingBalance, ...(openingBalance === locked.opening ? {} : { carriedOver: null }), version: sql`${leaveEntitlements.version} + 1` })
     .where(and(eq(leaveEntitlements.staffId, input.staffId), eq(leaveEntitlements.year, input.year)));
   await writeAudit(tx, {
     actorId: actor.userId,
@@ -66,41 +67,6 @@ export async function setEntitlement(actor: Viewer, rawInput: unknown): Promise<
   const parsed = setEntitlementSchema.safeParse(rawInput);
   if (!parsed.success) throw validationError(parsed.error);
   return withTransaction((tx) => setEntitlementIn(tx, actor, parsed.data));
-}
-
-/** Creates the default entitlement for every active or invited person who has none for `year`. */
-export async function applyDefaultAllowance(actor: Viewer, rawInput: unknown): Promise<{ created: number }> {
-  requireHr(actor);
-  const parsed = applyDefaultAllowanceSchema.safeParse(rawInput);
-  if (!parsed.success) throw validationError(parsed.error);
-  const { year } = parsed.data;
-  return withTransaction(async (tx) => {
-    const missing = await tx
-      .select({ id: staff.userId })
-      .from(staff)
-      .where(
-        and(
-          inArray(staff.status, ["active", "invited"]),
-          notExists(
-            tx
-              .select({ one: sql`1` })
-              .from(leaveEntitlements)
-              .where(and(eq(leaveEntitlements.staffId, staff.userId), eq(leaveEntitlements.year, year))),
-          ),
-        ),
-      )
-      .orderBy(asc(staff.userId));
-    // Ascending staff_id, so two of these running together lock in the same order.
-    for (const person of missing) await lockEntitlement(tx, person.id, year);
-    await writeAudit(tx, {
-      actorId: actor.userId,
-      action: "balance.default_applied",
-      entityType: "leave_entitlement",
-      entityId: String(year),
-      after: { year, created: missing.length },
-    });
-    return { created: missing.length };
-  });
 }
 
 /** Adds an append-only adjustment. Refuses one that would take the balance below zero. */

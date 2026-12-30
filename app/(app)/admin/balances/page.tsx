@@ -1,21 +1,27 @@
 import Link from "next/link";
+import { Users } from "lucide-react";
+import { PersonAvatar } from "@/components/app/person-avatar";
 import { DataTable, parsePage, type Column } from "@/components/app/data-table";
 import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/app/empty-state";
+import { Results } from "@/components/app/view";
 import { PageHeader } from "@/components/app/page-header";
 import { Pagination } from "@/components/app/pagination";
-import { loadBalance, listBalances, type BalanceRow } from "@/features/balances/queries";
+import { firstLeaveYear, loadBalance, listBalances, type BalanceRow } from "@/features/balances/queries";
 import { loadSettings } from "@/features/settings/queries";
+import { departmentFilters } from "@/features/staff/queries";
 import { authorizePage } from "@/lib/authz/page";
 import { policies } from "@/lib/authz/policies";
 import { db } from "@/lib/db/client";
-import { departments, user } from "@/lib/db/schema";
+import { user } from "@/lib/db/schema";
 import { eq } from "drizzle-orm";
 import { today } from "@/lib/dates/today";
+import { leaveYearsFrom, pickYear } from "@/lib/years";
 import { param, withParams, type SearchParams } from "@/lib/url";
+import { carryOverYears } from "@/features/balances/carry-over";
+import { CarryOver } from "./carry-over";
 import { BalanceFilters } from "./balance-filters";
 import { BalanceSheet } from "./balance-sheet";
-import { ApplyDefault } from "./apply-default";
 
 export const metadata = { title: "Balances" };
 
@@ -25,15 +31,16 @@ export default async function BalancesPage({ searchParams }: { searchParams: Pro
   const settings = await loadSettings();
   const todayDate = today(settings.timezone);
   const currentYear = Number(todayDate.slice(0, 4));
-  const requested = Number(param(params, "year"));
-  const year = Number.isInteger(requested) && requested >= 2000 && requested <= 2100 ? requested : currentYear;
+  const year = pickYear(param(params, "year"), currentYear);
   const page = parsePage(params);
   const personId = param(params, "person");
 
-  const [{ rows, total }, departmentOptions, selected] = await Promise.all([
+  const [{ rows, total }, departmentOptions, selected, firstYear, carryYears] = await Promise.all([
     listBalances(viewer, { year, departmentId: param(params, "dept") || undefined, q: param(params, "q")?.trim() || undefined, page }),
-    db().select({ id: departments.id, name: departments.name }).from(departments).orderBy(departments.name),
+    departmentFilters(),
     personId ? loadBalance(personId, year, todayDate) : Promise.resolve(null),
+    firstLeaveYear(),
+    carryOverYears(currentYear),
   ]);
   const selectedPerson = selected && personId ? await personName(personId) : null;
 
@@ -44,9 +51,12 @@ export default async function BalancesPage({ searchParams }: { searchParams: Pro
       header: "Name",
       primary: true,
       cell: (row) => (
-        <Link href={open(row)} className="font-medium underline-offset-4 hover:underline">
-          {row.name}
-        </Link>
+        <span className="flex items-center gap-3">
+          <PersonAvatar id={row.staffId} name={row.name} size="small" />
+          <Link prefetch={false} href={open(row)} className="font-medium underline-offset-4 hover:underline">
+            {row.name}
+          </Link>
+        </span>
       ),
     },
     { key: "department", header: "Department", cell: (row) => row.department ?? "—" },
@@ -59,7 +69,7 @@ export default async function BalancesPage({ searchParams }: { searchParams: Pro
       key: "requests",
       header: "Requests",
       cell: (row) => (
-        <Link href={`/admin/leave?person=${row.staffId}&year=${year}`} className="underline-offset-4 hover:underline">
+        <Link prefetch={false} href={`/admin/leave?person=${row.staffId}&year=${year}`} className="underline-offset-4 hover:underline">
           View requests
         </Link>
       ),
@@ -81,19 +91,20 @@ export default async function BalancesPage({ searchParams }: { searchParams: Pro
       <PageHeader
         title="Balances"
         description={`Allowances, opening balances and adjustments for ${year}.`}
-        action={<ApplyDefault year={year} />}
+        // In the first half of a year, the year before is the one to settle.
+        action={carryYears.length > 0 ? <CarryOver years={carryYears} initial={carryYears.length > 1 && Number(todayDate.slice(5, 7)) > 6 ? currentYear : carryYears[0]!} /> : undefined}
       />
-      <div className="flex flex-col gap-4">
-        <BalanceFilters year={year} departments={departmentOptions} currentYear={currentYear} />
+      <BalanceFilters years={leaveYearsFrom(firstYear, currentYear, year)} departments={departmentOptions} currentYear={currentYear} />
+      <Results>
         {rows.length === 0 ? (
-          <EmptyState title="No one matches" description="Try a different search or department." />
+          <EmptyState icon={Users} title="No one matches" description="Try a different search or department." />
         ) : (
           <>
             <DataTable columns={columns} rows={rows} rowKey={(row) => row.staffId} path="/admin/balances" params={params} caption={`Balances for ${year}`} />
             <Pagination path="/admin/balances" params={params} page={page} total={total} />
           </>
         )}
-      </div>
+      </Results>
       {selected && selectedPerson ? (
         <BalanceSheet balance={selected} name={selectedPerson} closeHref={withParams("/admin/balances", params, { person: null })} />
       ) : null}

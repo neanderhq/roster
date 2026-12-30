@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { performance } from "node:perf_hooks";
-import { DIRECTORY_SORT_KEYS, loadDirectoryProfile, searchDirectory } from "../../features/directory/queries";
+import { DIRECTORY_SORT_KEYS, loadDirectoryProfile, loadOrg, searchDirectory } from "../../features/directory/queries";
 import { inviteStaff } from "../../features/staff/service";
 import { seedUserId, setupAuthDatabase, state, viewerFor } from "./auth/helpers";
 
@@ -57,11 +57,11 @@ describe("searchDirectory", () => {
     expect(DIRECTORY_SORT_KEYS).toEqual(["name", "department", "title"]);
   });
 
-  it("hides deactivated people from employees, and shows them to HR with the toggle", async () => {
+  it("hides deactivated people from employees, and shows them to HR on request", async () => {
     const excluded = await search("Max");
     expect(excluded.rows).toEqual([]);
 
-    const included = await searchDirectory(hana, { q: "Max", includeDeactivated: true, sort: { key: "name", dir: "asc" }, page: 1 });
+    const included = await searchDirectory(hana, { q: "Max", status: "all", sort: { key: "name", dir: "asc" }, page: 1 });
     expect(included.rows.map((row) => row.name)).toEqual(["Max Rivera"]);
     expect(included.rows[0]).toMatchObject({ status: "deactivated" });
   });
@@ -86,9 +86,37 @@ describe("searchDirectory", () => {
         title: null,
         department: null,
         manager: "Mia Okafor",
+        role: "employee",
         status: "invited",
+        invitation: "open",
       },
     ]);
+  });
+});
+
+describe("what only HR can filter by", () => {
+  const by = { key: "name", dir: "asc" } as const;
+
+  it("narrows by role and status for HR", async () => {
+    const managers = await searchDirectory(hana, { role: "manager", sort: by, page: 1 });
+    expect(managers.rows.length).toBeGreaterThan(0);
+    expect(managers.rows.every((row) => "role" in row && row.role === "manager")).toBe(true);
+    const left = await searchDirectory(hana, { status: "deactivated", sort: by, page: 1 });
+    expect(left.rows.map((row) => row.name)).toContain("Max Rivera");
+    expect(left.rows.every((row) => "status" in row && row.status === "deactivated")).toBe(true);
+  });
+
+  it("ignores both for everyone else, and never sends them a role or a status", async () => {
+    const plain = await searchDirectory(ana, { sort: by, page: 1 });
+    const asked = await searchDirectory(ana, { role: "hr_admin", status: "all", sort: by, page: 1 });
+    expect(asked).toEqual(plain);
+    expect(asked.rows.every((row) => !("role" in row) && !("status" in row))).toBe(true);
+  });
+
+  it("narrows by manager for everyone", async () => {
+    const team = await searchDirectory(ana, { managerId: seedUserId("mia"), sort: by, page: 1 });
+    expect(team.rows.length).toBeGreaterThan(0);
+    expect(team.rows.every((row) => row.manager === "Mia Okafor")).toBe(true);
   });
 });
 
@@ -126,5 +154,24 @@ describe("performance", () => {
     const sorted = [...timings].sort((a, b) => a - b);
     const p95 = sorted[Math.ceil(0.95 * sorted.length) - 1]!;
     expect(p95).toBeLessThan(300);
+  });
+});
+
+describe("the org chart", () => {
+  it("holds the people the viewer finds in the directory, and nothing else about them", async () => {
+    const people = await loadOrg(ana);
+    const { rows } = await state.database.client.query("SELECT count(*)::int AS n FROM staff WHERE status = 'active'");
+    expect(people).toHaveLength(rows[0].n);
+    expect(people.find((person) => person.id === seedUserId("max"))).toBeUndefined();
+    expect(people.find((person) => person.id === seedUserId("ben"))?.managerId).toBe(seedUserId("mia"));
+    expect(Object.keys(people[0]!).sort()).toEqual(["department", "departmentId", "id", "managerId", "name", "title"]);
+  });
+
+  it("says when nobody has a title, so the list can leave the column out", async () => {
+    expect((await search("")).hasTitles).toBe(true);
+    await state.database.client.query("CREATE TEMP TABLE kept_titles AS SELECT user_id, job_title FROM staff");
+    await state.database.client.query("UPDATE staff SET job_title = NULL");
+    expect((await search("")).hasTitles).toBe(false);
+    await state.database.client.query("UPDATE staff s SET job_title = k.job_title FROM kept_titles k WHERE k.user_id = s.user_id");
   });
 });

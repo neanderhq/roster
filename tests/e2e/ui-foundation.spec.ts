@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
+import { settled } from "../support/fields";
 
 const devUi = process.env.E2E_DEV_UI;
 
@@ -9,6 +10,7 @@ test.describe("gallery with ENABLE_DEV_UI=1", () => {
   test("axe finds no violations", async ({ page }) => {
     await page.goto("/dev/ui");
     await expect(page.getByRole("heading", { level: 1, name: "UI gallery" })).toBeVisible();
+    await settled(page);
     const results = await new AxeBuilder({ page }).analyze();
     const summary = results.violations.map((violation) => ({
       rule: violation.id,

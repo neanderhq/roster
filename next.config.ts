@@ -27,10 +27,16 @@ const config: NextConfig = {
   // The managed runtime patches the native SDK before the server starts.
   serverExternalPackages: ["@aws-sdk/client-scheduler"],
   experimental: {
+    // A page visited in the last minutes shows at once; components/app/view.tsx refreshes it behind.
+    staleTimes: { dynamic: 300 },
     serverActions: {
       bodySizeLimit: "1mb",
       ...(appHost ? { allowedOrigins: [appHost] } : {}),
     },
+  },
+  // Addresses that only lead to the profile.
+  async redirects() {
+    return ["/settings", "/account"].map((source) => ({ source, destination: "/settings/profile", permanent: false }));
   },
   async headers() {
     return [

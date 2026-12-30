@@ -7,7 +7,7 @@ import { db } from "../db/client";
 import * as schema from "../db/schema";
 import { getEnv, requireAppUrl, requireAuthSecret } from "../env";
 import { ac, roles } from "./permissions";
-import { sendPasswordChangedEmail, sendResetPasswordEmail } from "./recovery";
+import { afterPasswordChange, RESET_LINK_SECONDS, sendResetPasswordEmail } from "./recovery";
 
 function build() {
   const appUrl = requireAppUrl();
@@ -23,9 +23,9 @@ function build() {
       minPasswordLength: 12,
       maxPasswordLength: 128,
       revokeSessionsOnPasswordReset: true,
-      resetPasswordTokenExpiresIn: 3600,
+      resetPasswordTokenExpiresIn: RESET_LINK_SECONDS,
       sendResetPassword: sendResetPasswordEmail,
-      onPasswordReset: async ({ user }) => sendPasswordChangedEmail(user),
+      onPasswordReset: async ({ user }) => afterPasswordChange(user),
     },
     session: {
       expiresIn: 60 * 60 * 24 * 7,

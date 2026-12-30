@@ -1,7 +1,8 @@
-import { PageHeader } from "@/components/app/page-header";
+import { SectionHeader } from "@/components/app/section-header";
 import { listHolidays, listHolidayYears } from "@/features/holidays/queries";
 import { authorizePage } from "@/lib/authz/page";
 import { policies } from "@/lib/authz/policies";
+import { leaveYearsFrom, pickYear } from "@/lib/years";
 import { param, type SearchParams } from "@/lib/url";
 import { today } from "@/lib/dates/today";
 import { loadSettings } from "@/features/settings/queries";
@@ -14,14 +15,13 @@ export default async function HolidaysPage({ searchParams }: { searchParams: Pro
   const query = await searchParams;
   const settings = await loadSettings();
   const currentYear = Number(today(settings.timezone).slice(0, 4));
-  const requested = Number(param(query, "year"));
-  const year = Number.isInteger(requested) && requested >= 2000 && requested <= 2100 ? requested : currentYear;
+  const year = pickYear(param(query, "year"), currentYear);
   const [holidays, withHolidays] = await Promise.all([listHolidays(year), listHolidayYears()]);
-  const years = [...new Set([...withHolidays, currentYear, currentYear + 1, year])].sort((a, b) => a - b);
+  const years = leaveYearsFrom(withHolidays.length ? Math.min(...withHolidays) : null, currentYear, year);
   return (
     <>
-      <PageHeader title="Holidays" description="Company holidays are not counted as working days in leave requests." />
-      <HolidayManager year={year} years={years} holidays={holidays} />
+      <SectionHeader title="Holidays" description="Company holidays are not counted as working days in leave requests." />
+      <HolidayManager year={year} years={years} currentYear={currentYear} holidays={holidays} />
     </>
   );
 }

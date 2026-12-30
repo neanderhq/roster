@@ -1,17 +1,35 @@
 import "server-only";
-import { and, asc, count, desc, eq, ilike, or, sql, type SQL } from "drizzle-orm";
+import { and, count, desc, eq, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
-import { PAGE_SIZE } from "@/components/app/pagination";
-import { ROLES } from "@/lib/auth/permissions";
+import { getClock } from "@/lib/clock";
+import { personChoice } from "@/features/directory/choice";
 import { db } from "@/lib/db/client";
+import { deliverySql } from "@/lib/email/state";
 import { auditLog, departments, invitations, staff, user } from "@/lib/db/schema";
 
+/** Departments to choose from in a form: archived ones only when `keep` names it, because the person is in it. */
+export async function departmentChoices(keep?: string | null) {
+  const rows = await db().select({ id: departments.id, name: departments.name, archivedAt: departments.archivedAt }).from(departments).orderBy(departments.name);
+  return rows.filter((row) => !row.archivedAt || row.id === keep).map(({ id, name, archivedAt }) => ({ id, name: archivedAt ? `${name} (archived)` : name }));
+}
+
+/** Departments to filter by: archived ones last, and only while someone is in them. */
+export async function departmentFilters() {
+  const rows = await db()
+    .select({ id: departments.id, name: departments.name, archivedAt: departments.archivedAt, people: count(staff.userId) })
+    .from(departments)
+    .leftJoin(staff, eq(staff.departmentId, departments.id))
+    .groupBy(departments.id)
+    .orderBy(sql`${departments.archivedAt} IS NOT NULL`, departments.name);
+  return rows.filter((row) => !row.archivedAt || row.people > 0).map(({ id, name, archivedAt }) => ({ id, name: archivedAt ? `${name} (archived)` : name }));
+}
+
 /** Choices for the invite form. Callers must already have authorized the viewer. */
-export async function loadInviteOptions() {
+export async function loadInviteOptions(departmentId?: string | null) {
   const [allDepartments, people] = await Promise.all([
-    db().select({ id: departments.id, name: departments.name }).from(departments).orderBy(departments.name),
+    departmentChoices(departmentId),
     db()
-      .select({ id: user.id, name: user.name, role: user.role })
+      .select({ ...personChoice, role: user.role })
       .from(staff)
       .innerJoin(user, eq(user.id, staff.userId))
       .where(eq(staff.status, "active"))
@@ -24,81 +42,8 @@ export async function loadInviteOptions() {
 }
 
 // ---------------------------------------------------------------------------------------
-// Staff list and detail (callers have already passed the `manageStaff` policy)
+// One person for HR (callers have already passed the `manageStaff` policy)
 // ---------------------------------------------------------------------------------------
-
-
-export const STAFF_SORT_KEYS = ["name", "email", "title", "department", "manager", "role", "status"] as const;
-const STATUSES = ["invited", "active", "deactivated"] as const;
-
-export type StaffListParams = {
-  q?: string;
-  status?: string;
-  role?: string;
-  departmentId?: string;
-  sort: { key: string; dir: "asc" | "desc" };
-  page: number;
-};
-
-export async function listStaff(params: StaffListParams) {
-  const manager = alias(user, "manager_user");
-  const conditions: SQL[] = [];
-  if (params.q) {
-    const pattern = `%${params.q.replace(/[\\%_]/g, "\\$&")}%`;
-    conditions.push(or(ilike(user.name, pattern), ilike(user.email, pattern), ilike(staff.jobTitle, pattern))!);
-  }
-  if (params.status && (STATUSES as readonly string[]).includes(params.status)) {
-    conditions.push(eq(staff.status, params.status as (typeof STATUSES)[number]));
-  }
-  if (params.role && (ROLES as readonly string[]).includes(params.role)) conditions.push(eq(user.role, params.role));
-  if (params.departmentId && /^[0-9a-f-]{36}$/i.test(params.departmentId)) conditions.push(eq(staff.departmentId, params.departmentId));
-  const where = conditions.length > 0 ? and(...conditions) : undefined;
-
-  const sortColumns = {
-    name: user.name,
-    email: user.email,
-    title: staff.jobTitle,
-    department: departments.name,
-    manager: manager.name,
-    role: user.role,
-    status: staff.status,
-  } as const;
-  const column = sortColumns[params.sort.key as keyof typeof sortColumns] ?? user.name;
-  const order = params.sort.dir === "desc" ? desc(column) : asc(column);
-
-  const base = () =>
-    db()
-      .select({
-        id: staff.userId,
-        name: user.name,
-        email: user.email,
-        title: staff.jobTitle,
-        departmentId: staff.departmentId,
-        department: departments.name,
-        managerId: staff.managerId,
-        manager: manager.name,
-        role: user.role,
-        status: staff.status,
-      })
-      .from(staff)
-      .innerJoin(user, eq(user.id, staff.userId))
-      .leftJoin(departments, eq(departments.id, staff.departmentId))
-      .leftJoin(manager, eq(manager.id, staff.managerId))
-      .where(where);
-
-  const [rows, [total]] = await Promise.all([
-    base()
-      .orderBy(order, asc(user.name), asc(staff.userId))
-      .limit(PAGE_SIZE)
-      .offset((params.page - 1) * PAGE_SIZE),
-    db()
-      .select({ value: count() })
-      .from(staff)
-      .innerJoin(user, eq(user.id, staff.userId))
-      .where(where),
-  ]);
-  return { rows, total: total?.value ?? 0 };
-}
 
 export async function loadStaffMember(userId: string) {
   const manager = alias(user, "manager_user");
@@ -114,8 +59,11 @@ export async function loadStaffMember(userId: string) {
       manager: manager.name,
       status: staff.status,
       version: staff.version,
+      invitation: invitationState(),
       deactivatedAt: staff.deactivatedAt,
       deactivationReason: staff.deactivationReason,
+      workingWeekdays: staff.workingWeekdays,
+      startDate: staff.startDate,
     })
     .from(staff)
     .innerJoin(user, eq(user.id, staff.userId))
@@ -125,9 +73,16 @@ export async function loadStaffMember(userId: string) {
   return row ?? null;
 }
 
+export type InvitationState = "open" | "expired" | "cancelled";
+
+/** How the newest invitation of someone who has not joined stands. For a query that has `staff`. */
+export const invitationState = () => sql<InvitationState | null>`CASE WHEN ${staff.status} = 'invited' THEN COALESCE((
+  SELECT CASE WHEN i.revoked_at IS NOT NULL THEN 'cancelled' WHEN i.expires_at <= ${getClock().now().toISOString()}::timestamptz THEN 'expired' ELSE 'open' END
+  FROM invitations i WHERE i.staff_id = ${staff.userId} ORDER BY (i.revoked_at IS NULL) DESC, i.created_at DESC, i.id LIMIT 1), 'cancelled') END`;
+
 export async function loadOpenInvitation(userId: string) {
   const [row] = await db()
-    .select({ id: invitations.id, expiresAt: invitations.expiresAt, createdAt: invitations.createdAt })
+    .select({ id: invitations.id, expiresAt: invitations.expiresAt, createdAt: invitations.createdAt, delivery: deliverySql(sql`${invitations.id}`) })
     .from(invitations)
     .where(and(eq(invitations.staffId, userId), sql`${invitations.acceptedAt} IS NULL AND ${invitations.revokedAt} IS NULL`))
     .limit(1);
@@ -154,7 +109,7 @@ export async function loadStaffActivity(userId: string, limit = 25) {
 /** Managers and HR admins a person can report to (never the person themself, never deactivated). */
 export async function loadManagerChoices(excludeUserId?: string) {
   const people = await db()
-    .select({ id: user.id, name: user.name, role: user.role })
+    .select({ ...personChoice, role: user.role })
     .from(staff)
     .innerJoin(user, eq(user.id, staff.userId))
     .where(and(sql`${staff.status} <> 'deactivated'`, sql`${user.role} IN ('manager', 'hr_admin')`))
@@ -164,7 +119,7 @@ export async function loadManagerChoices(excludeUserId?: string) {
 
 export async function loadDepartmentsWithCounts() {
   return db()
-    .select({ id: departments.id, name: departments.name, version: departments.version, people: count(staff.userId) })
+    .select({ id: departments.id, name: departments.name, version: departments.version, archived: sql<boolean>`${departments.archivedAt} IS NOT NULL`, people: count(staff.userId) })
     .from(departments)
     .leftJoin(staff, eq(staff.departmentId, departments.id))
     .groupBy(departments.id)

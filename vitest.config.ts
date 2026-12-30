@@ -8,6 +8,7 @@ export default defineConfig({
     alias: {
       "@": root("."),
       // `server-only` throws outside the Next.js server bundle; tests are server code.
+      "next/cache": root("tests/stubs/next-cache.ts"),
       "server-only": root("tests/stubs/server-only.ts"),
     },
   },

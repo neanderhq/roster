@@ -1,16 +1,27 @@
 import "server-only";
-import { and, eq, isNull, sql } from "drizzle-orm";
+import { and, eq, inArray, isNull, lt, sql } from "drizzle-orm";
 import { z } from "zod";
 import { getAuth } from "@/lib/auth/server";
-import { hashToken, newToken } from "@/lib/auth/tokens";
+import { createResetToken, endResetLinks } from "@/lib/auth/recovery";
+import { hashToken, invitationToken } from "@/lib/auth/tokens";
 import { writeAudit } from "@/lib/audit";
 import { getClock } from "@/lib/clock";
 import { withTransaction, type Tx } from "@/lib/db/tx";
-import { account, departments, invitations, session, staff, throttleEvents, user, verification } from "@/lib/db/schema";
+import { account, balanceAdjustments, companySettings, departments, invitations, leaveEntitlements, leaveRequests, session, staff, throttleEvents, user, verification } from "@/lib/db/schema";
 import { appLink } from "@/lib/email/links";
-import { drainAfterCommit, enqueueEmail } from "@/lib/email/outbox";
+import { dropQueuedEmail, drainAfterCommit, enqueueEmail } from "@/lib/email/outbox";
+import { deliverySql, emailIsOff, invitationKey, type Delivery } from "@/lib/email/state";
+import { getEnv } from "@/lib/env";
 import { DomainError, mapPgError } from "@/lib/errors";
 import { logger } from "@/lib/logger";
+import { lockHolidays } from "@/features/leave/approver";
+import { loadEmployment } from "@/features/leave/core";
+import { closeLeaverLeave } from "@/features/leave/leaver";
+import { setEntitlementIn } from "@/features/balances/service";
+import { defaultFor, partYear } from "@/lib/allowance";
+import { formatDay } from "@/lib/dates/format";
+import type { IsoDate } from "@/lib/dates/iso";
+import { onWorkingDaysChanged } from "@/features/leave/holiday-hook";
 import type { Viewer } from "@/lib/authz/viewer";
 import {
   deactivateSchema,
@@ -43,19 +54,20 @@ function validationError(error: z.ZodError): DomainError {
 }
 
 export async function insertInvitation(tx: Tx, staffId: string, invitedBy: string | null) {
-  const token = newToken();
+  const id = crypto.randomUUID();
+  const token = invitationToken(id, getEnv().BETTER_AUTH_SECRET);
   const now = getClock().now();
-  const [row] = await tx
+  await tx
     .insert(invitations)
     .values({
+      id,
       staffId,
       tokenHash: hashToken(token),
       invitedBy,
       expiresAt: addDays(now, INVITE_TTL_DAYS),
       createdAt: now,
-    })
-    .returning({ id: invitations.id });
-  return { token, invitationId: row!.id };
+    });
+  return { token, invitationId: id };
 }
 
 export async function enqueueInvitationEmail(
@@ -66,7 +78,7 @@ export async function enqueueInvitationEmail(
     kind: "invitation",
     to,
     payload: { inviter, link: appLink(`/invite/${token}`) },
-    idempotencyKey: `invite:${invitationId}`,
+    idempotencyKey: invitationKey(invitationId),
   });
 }
 
@@ -98,6 +110,8 @@ export async function createInvite(
     }
   }
 
+  await requireOpenDepartment(tx, input.departmentId);
+
   const userId = crypto.randomUUID();
   const now = getClock().now();
   await tx.insert(user).values({
@@ -116,6 +130,8 @@ export async function createInvite(
     departmentId: input.departmentId ?? null,
     managerId: input.managerId ?? null,
     jobTitle: input.jobTitle || null,
+    ...(input.workingWeekdays ? { workingWeekdays: input.workingWeekdays } : {}),
+    startDate: input.startDate ?? null,
   });
   const { token, invitationId } = await insertInvitation(tx, userId, actor?.userId ?? null);
   const emailId = sendEmail
@@ -133,8 +149,11 @@ export async function createInvite(
   return { staffId: userId, invitationId, token, emailId };
 }
 
+const emailTaken = () => new DomainError("DUPLICATE", "Someone on the staff list already uses this email", { email: ["Someone on the staff list already uses this email"] });
+
 export async function inviteStaff(actor: Viewer, input: InviteInput): Promise<CreatedInvite> {
   const created = await withTransaction((tx) => createInvite(tx, actor, input)).catch((error: unknown) => {
+    if (mapPgError(error)?.code === "DUPLICATE") throw emailTaken();
     throw mapPgError(error) ?? error;
   });
   await drainAfterCommit([created.emailId]);
@@ -151,6 +170,51 @@ async function openInvitation(tx: Tx, staffId: string) {
   return row;
 }
 
+/** The link stops working, and an email with it that has not gone out yet never does. */
+async function closeInvitation(tx: Tx, id: string) {
+  await tx.update(invitations).set({ revokedAt: getClock().now() }).where(eq(invitations.id, id));
+  await dropQueuedEmail(tx, invitationKey(id));
+}
+
+export type InvitationResult = { staffId: string; name: string; delivery: Delivery };
+
+/** What HR is told after inviting: whether the email really went out. */
+export async function invitationResult(created: CreatedInvite): Promise<InvitationResult> {
+  const [row] = await withTransaction((tx) =>
+    tx.select({ name: user.name, delivery: deliverySql(sql`${created.invitationId}`) }).from(user).where(eq(user.id, created.staffId)).limit(1),
+  );
+  return { staffId: created.staffId, name: row?.name ?? "", delivery: row?.delivery ?? "unsent" };
+}
+
+/**
+ * The working link of an invitation whose email did not go out, for HR to send themself. An invitation
+ * made before links could be shown again is replaced by one with a new link. Never logged.
+ */
+export async function invitationLink(actor: Viewer, staffId: string): Promise<string> {
+  requireHr(actor);
+  return withTransaction(async (tx) => {
+    const open = await openInvitation(tx, staffId);
+    const now = getClock().now();
+    const [row] = open
+      ? await tx
+          .select({ tokenHash: invitations.tokenHash, expiresAt: invitations.expiresAt, status: staff.status, delivery: deliverySql(sql`${invitations.id}`) })
+          .from(invitations)
+          .innerJoin(staff, eq(staff.userId, invitations.staffId))
+          .where(eq(invitations.id, open.id))
+      : [];
+    if (!open || !row || row.status !== "invited" || row.expiresAt <= now) throw new DomainError("CONFLICT", "This invitation no longer works. Make a new one.");
+    if (row.delivery === "sent") throw new DomainError("CONFLICT", "The invitation was sent by email. Resend it if it did not arrive.");
+    let invitationId = open.id;
+    let token = invitationToken(open.id, getEnv().BETTER_AUTH_SECRET);
+    if (hashToken(token) !== row.tokenHash) {
+      await closeInvitation(tx, open.id);
+      ({ token, invitationId } = await insertInvitation(tx, staffId, actor.userId));
+    }
+    await writeAudit(tx, { actorId: actor.userId, action: "staff.invite_link_copied", entityType: "staff", entityId: staffId, after: { invitationId } });
+    return appLink(`/invite/${token}`);
+  });
+}
+
 /** Revokes the open invitation and sends a fresh one. */
 export async function resendInvite(actor: Viewer, staffId: string): Promise<CreatedInvite> {
   const created = await withTransaction(async (tx) => {
@@ -163,7 +227,7 @@ export async function resendInvite(actor: Viewer, staffId: string): Promise<Crea
       .limit(1);
     if (!person || person.status !== "invited") throw new DomainError("NOT_FOUND", "No pending invitation");
     const open = await openInvitation(tx, staffId);
-    if (open) await tx.update(invitations).set({ revokedAt: getClock().now() }).where(eq(invitations.id, open.id));
+    if (open) await closeInvitation(tx, open.id);
     const { token, invitationId } = await insertInvitation(tx, staffId, actor.userId);
     const emailId = await enqueueInvitationEmail(tx, { to: person.email, inviter: actor.name, token, invitationId });
     await writeAudit(tx, {
@@ -184,7 +248,7 @@ export async function revokeInvite(actor: Viewer, staffId: string): Promise<void
     requireHr(actor);
     const open = await openInvitation(tx, staffId);
     if (!open) throw new DomainError("NOT_FOUND", "No pending invitation");
-    await tx.update(invitations).set({ revokedAt: getClock().now() }).where(eq(invitations.id, open.id));
+    await closeInvitation(tx, open.id);
     await writeAudit(tx, {
       actorId: actor.userId,
       action: "staff.invite_revoked",
@@ -192,6 +256,35 @@ export async function revokeInvite(actor: Viewer, staffId: string): Promise<void
       entityId: staffId,
       after: { invitationId: open.id },
     });
+  });
+}
+
+/**
+ * Takes someone who never accepted their invitation off the staff list, for good. Refused once
+ * anything hangs on them: a password, people who report to them, leave or a balance change.
+ */
+export async function removeInvited(actor: Viewer, input: { userId: string; version: number }): Promise<void> {
+  requireHr(actor);
+  await withTransaction(async (tx) => {
+    const current = await lockPerson(tx, input.userId);
+    if (!current) throw new DomainError("NOT_FOUND", "Not found");
+    if (current.version !== input.version) throw new DomainError("STALE", "Someone else changed this person");
+    const [credential] = await tx.select({ id: account.id }).from(account).where(eq(account.userId, input.userId)).limit(1);
+    const [report] = await tx.select({ id: staff.userId }).from(staff).where(eq(staff.managerId, input.userId)).limit(1);
+    const [leave] = await tx.select({ id: leaveRequests.id }).from(leaveRequests).where(eq(leaveRequests.employeeId, input.userId)).limit(1);
+    const [adjustment] = await tx.select({ id: balanceAdjustments.id }).from(balanceAdjustments).where(eq(balanceAdjustments.staffId, input.userId)).limit(1);
+    if (current.status !== "invited" || credential) throw new DomainError("INVALID", `${current.name} has joined already. Deactivate them instead.`);
+    if (report) throw new DomainError("INVALID", `People report to ${current.name}. Give them another manager first.`);
+    if (leave || adjustment) throw new DomainError("INVALID", `${current.name} has leave or a balance change on record. Deactivate them instead.`);
+    // Written first: the row stays readable after the person is gone.
+    await writeAudit(tx, { actorId: actor.userId, action: "staff.removed", entityType: "staff", entityId: input.userId, before: { name: current.name, role: current.role, status: "invited" } });
+    await tx.delete(leaveEntitlements).where(eq(leaveEntitlements.staffId, input.userId));
+    const removed = await tx.delete(invitations).where(eq(invitations.staffId, input.userId)).returning({ id: invitations.id });
+    for (const { id } of removed) await dropQueuedEmail(tx, invitationKey(id));
+    await tx.delete(verification).where(eq(verification.value, input.userId));
+    await tx.delete(session).where(eq(session.userId, input.userId));
+    await tx.delete(staff).where(eq(staff.userId, input.userId));
+    await tx.delete(user).where(eq(user.id, input.userId));
   });
 }
 
@@ -308,6 +401,8 @@ export async function acceptInvitation({
     if (!isUsable(row, now)) return null;
     await activateStaffPassword(tx, row.staff_id, passwordHash, now);
     await tx.update(invitations).set({ acceptedAt: now }).where(eq(invitations.id, row.id));
+    // They joined with a copied link: the email with the same one has nothing left to say.
+    await dropQueuedEmail(tx, invitationKey(row.id));
     await writeAudit(tx, {
       actorId: row.staff_id,
       action: "staff.activated",
@@ -332,6 +427,8 @@ export type EditableStaff = {
   departmentId: string | null;
   managerId: string | null;
   role: string;
+  workingWeekdays: string;
+  startDate: string | null;
 };
 
 async function lockPerson(tx: Tx, userId: string) {
@@ -343,6 +440,8 @@ async function lockPerson(tx: Tx, userId: string) {
       jobTitle: staff.jobTitle,
       departmentId: staff.departmentId,
       managerId: staff.managerId,
+      workingWeekdays: staff.workingWeekdays,
+      startDate: staff.startDate,
       status: staff.status,
       version: staff.version,
     })
@@ -357,6 +456,7 @@ async function lockPerson(tx: Tx, userId: string) {
 /** Turns a trigger failure into a message that names the person involved. */
 function explainStaffError(error: unknown, subject: string): never {
   const mapped = mapPgError(error);
+  if (mapped?.code === "DUPLICATE") throw emailTaken();
   if (mapped?.code === "MANAGER_LOOP") {
     throw new DomainError("MANAGER_LOOP", `This would make ${subject} manage someone who manages ${subject}.`, {
       managerId: ["Choose someone who does not report to this person"],
@@ -370,7 +470,35 @@ function explainStaffError(error: unknown, subject: string): never {
   throw mapped ?? error;
 }
 
-const EDITABLE_KEYS = ["name", "email", "jobTitle", "departmentId", "managerId", "role"] as const;
+const EDITABLE_KEYS = ["name", "email", "jobTitle", "departmentId", "managerId", "role", "workingWeekdays", "startDate"] as const;
+
+/**
+ * An allowance that still is what the old start date gave follows the new one. One that HR set
+ * by hand stays. Refused when leave lies before the new first day, or when days are missing.
+ */
+async function onStartDateChanged(tx: Tx, actor: Viewer, staffId: string, before: string | null, after: string | null): Promise<void> {
+  const refuse = (message: string) => new DomainError("INVALID", message, { startDate: [message] });
+  if (after) {
+    const [earlier] = await tx
+      .select({ start: leaveRequests.startDate })
+      .from(leaveRequests)
+      .where(and(eq(leaveRequests.employeeId, staffId), inArray(leaveRequests.status, ["pending", "approved"]), lt(leaveRequests.startDate, after)))
+      .orderBy(leaveRequests.startDate)
+      .limit(1);
+    if (earlier) throw refuse(`There is leave before this day, from ${formatDay(earlier.start as IsoDate)} ${earlier.start.slice(0, 4)}`);
+  }
+  const [settings] = await tx.select({ defaultAnnualAllowance: companySettings.defaultAnnualAllowance, allowanceHistory: companySettings.allowanceHistory }).from(companySettings).limit(1);
+  const rows = await tx.select({ year: leaveEntitlements.year, days: leaveEntitlements.annualAllowance }).from(leaveEntitlements).where(eq(leaveEntitlements.staffId, staffId)).orderBy(leaveEntitlements.year);
+  for (const { year, days } of rows) {
+    const usual = defaultFor(settings!, year);
+    const next = partYear(usual, year, after);
+    if (days !== partYear(usual, year, before) || days === next) continue;
+    await setEntitlementIn(tx, actor, { staffId, year, annualAllowance: next }).catch((error: unknown) => {
+      if (error instanceof DomainError && error.code === "NEGATIVE_BALANCE") throw refuse(`The allowance for ${year} would be ${next}, and more days are already taken or planned`);
+      throw error;
+    });
+  }
+}
 
 export async function updateStaff(actor: Viewer, rawInput: unknown): Promise<{ version: number; emailChanged: boolean }> {
   requireHr(actor);
@@ -379,7 +507,13 @@ export async function updateStaff(actor: Viewer, rawInput: unknown): Promise<{ v
   const input = parsed.data;
 
   let emailId: string | null = null;
+  let recounted: string[] = [];
   const outcome = await withTransaction(async (tx) => {
+    emailId = null;
+    recounted = [];
+    // Requests take the holiday lock before they touch the person, so a change that reaches leave must too.
+    const employment = await loadEmployment(tx, input.userId);
+    if ((input.workingWeekdays ?? employment.weekdays) !== employment.weekdays || (input.startDate !== undefined && input.startDate !== employment.startDate)) await lockHolidays(tx, "exclusive");
     const current = await lockPerson(tx, input.userId);
     if (!current) throw new DomainError("NOT_FOUND", "Not found");
     if (current.version !== input.version) {
@@ -387,6 +521,7 @@ export async function updateStaff(actor: Viewer, rawInput: unknown): Promise<{ v
         current: { ...pick(current), version: current.version },
       });
     }
+    if (input.departmentId !== current.departmentId) await requireOpenDepartment(tx, input.departmentId);
     const before = pick(current);
     const after: EditableStaff = {
       name: input.name,
@@ -395,6 +530,8 @@ export async function updateStaff(actor: Viewer, rawInput: unknown): Promise<{ v
       departmentId: input.departmentId,
       managerId: input.managerId,
       role: input.role,
+      workingWeekdays: input.workingWeekdays ?? current.workingWeekdays,
+      startDate: input.startDate === undefined ? current.startDate : input.startDate,
     };
     const changed = EDITABLE_KEYS.filter((key) => before[key] !== after[key]);
     if (changed.length === 0) return { version: current.version, emailChanged: false };
@@ -411,6 +548,8 @@ export async function updateStaff(actor: Viewer, rawInput: unknown): Promise<{ v
           jobTitle: after.jobTitle,
           departmentId: after.departmentId,
           managerId: after.managerId,
+          workingWeekdays: after.workingWeekdays,
+          startDate: after.startDate,
           version: sql`${staff.version} + 1`,
         })
         .where(and(eq(staff.userId, input.userId), eq(staff.version, input.version)))
@@ -420,7 +559,7 @@ export async function updateStaff(actor: Viewer, rawInput: unknown): Promise<{ v
       const emailChanged = before.email !== after.email;
       if (emailChanged) {
         const open = await openInvitation(tx, input.userId);
-        if (open) await tx.update(invitations).set({ revokedAt: now }).where(eq(invitations.id, open.id));
+        if (open) await closeInvitation(tx, open.id);
         // Reset links are tied to the old address; sessions must start again with the new one.
         await tx.delete(verification).where(eq(verification.value, input.userId));
         await tx.delete(session).where(eq(session.userId, input.userId));
@@ -442,13 +581,15 @@ export async function updateStaff(actor: Viewer, rawInput: unknown): Promise<{ v
         before: Object.fromEntries(changed.map((key) => [key, before[key]])),
         after: Object.fromEntries(changed.map((key) => [key, after[key]])),
       });
+      if (before.startDate !== after.startDate) await onStartDateChanged(tx, actor, input.userId, before.startDate, after.startDate);
+      if (before.workingWeekdays !== after.workingWeekdays) recounted = await onWorkingDaysChanged(tx, input.userId, actor.userId);
       return { version: updated.version, emailChanged };
     } catch (error) {
       if (error instanceof DomainError) throw error;
       return explainStaffError(error, before.name);
     }
   });
-  await drainAfterCommit([emailId]);
+  await drainAfterCommit([emailId, ...recounted]);
   return outcome;
 }
 
@@ -459,8 +600,29 @@ function pick(row: EditableStaff): EditableStaff {
     jobTitle: row.jobTitle,
     departmentId: row.departmentId,
     managerId: row.managerId,
+    workingWeekdays: row.workingWeekdays,
+    startDate: row.startDate,
     role: row.role,
   };
+}
+
+/** Nobody is added to an archived department. */
+export async function requireOpenDepartment(tx: Tx, id: string | null | undefined): Promise<void> {
+  if (!id) return;
+  const [row] = await tx.select({ archivedAt: departments.archivedAt }).from(departments).where(eq(departments.id, id)).limit(1).for("share");
+  if (row?.archivedAt) throw new DomainError("INVALID", "This department is archived", { departmentId: ["This department is archived. Choose another one"] });
+}
+
+/** Archives a department or brings it back. Repeating it changes nothing. */
+export async function setDepartmentArchived(actor: Viewer, input: { id: string; archived: boolean }): Promise<void> {
+  requireHr(actor);
+  await withTransaction(async (tx) => {
+    const [current] = await tx.select().from(departments).where(eq(departments.id, input.id)).limit(1).for("update");
+    if (!current) throw new DomainError("NOT_FOUND", "Not found");
+    if ((current.archivedAt !== null) === input.archived) return;
+    await tx.update(departments).set({ archivedAt: input.archived ? getClock().now().toISOString() : null, version: sql`${departments.version} + 1` }).where(eq(departments.id, input.id));
+    await writeAudit(tx, { actorId: actor.userId, action: input.archived ? "department.archived" : "department.restored", entityType: "department", entityId: input.id, before: { name: current.name, archived: !input.archived }, after: { name: current.name, archived: input.archived } });
+  });
 }
 
 export async function createDepartment(actor: Viewer, name: string): Promise<{ id: string }> {
@@ -583,13 +745,17 @@ async function setBan(userId: string, ban: { reason: string } | null, requestHea
   }
 }
 
-export async function deactivateStaff(actor: Viewer, rawInput: unknown, requestHeaders?: Headers): Promise<AccessResult> {
+export async function deactivateStaff(actor: Viewer, rawInput: unknown, requestHeaders?: Headers): Promise<AccessResult & { closedLeave: number }> {
   requireHr(actor);
   const parsed = deactivateSchema.safeParse(rawInput);
   if (!parsed.success) throw validationError(parsed.error);
   const input = parsed.data;
 
-  const version = await withTransaction(async (tx) => {
+  let outbox: string[] = [];
+  const { version, closedLeave } = await withTransaction(async (tx) => {
+    outbox = [];
+    // Nobody can send or decide a request while their leave is being closed.
+    await lockHolidays(tx, "exclusive");
     const current = await lockPerson(tx, input.userId);
     if (!current) throw new DomainError("NOT_FOUND", "Not found");
     if (current.version !== input.version) {
@@ -634,17 +800,20 @@ export async function deactivateStaff(actor: Viewer, rawInput: unknown, requestH
         .where(eq(staff.userId, input.userId))
         .returning({ version: staff.version });
       const open = await openInvitation(tx, input.userId);
-      if (open) await tx.update(invitations).set({ revokedAt: now }).where(eq(invitations.id, open.id));
+      if (open) await closeInvitation(tx, open.id);
+      await endResetLinks(tx, input.userId);
       await tx.delete(session).where(eq(session.userId, input.userId));
+      const leave = await closeLeaverLeave(tx, input.userId, actor);
+      outbox = leave.outbox;
       await writeAudit(tx, {
         actorId: actor.userId,
         action: "staff.deactivated",
         entityType: "staff",
         entityId: input.userId,
         before: { status: current.status },
-        after: { status: "deactivated", reason: input.reason, reassigned: input.reassign },
+        after: { status: "deactivated", reason: input.reason, reassigned: input.reassign, closedLeave: leave.closed },
       });
-      return updated!.version;
+      return { version: updated!.version, closedLeave: leave.closed };
     } catch (error) {
       if (error instanceof DomainError) throw error;
       const mapped = mapPgError(error);
@@ -654,8 +823,29 @@ export async function deactivateStaff(actor: Viewer, rawInput: unknown, requestH
       throw mapped ?? error;
     }
   });
+  await drainAfterCommit(outbox);
   const warning = await setBan(input.userId, { reason: input.reason }, requestHeaders);
-  return { version, warning };
+  return { version, warning, closedLeave };
+}
+
+/**
+ * While email is off, "Forgot password?" cannot reach anyone, so HR passes on the link instead. The password
+ * stays as it is until the person uses it. HR admins can do this for each other, as they can already change
+ * anyone's access; for themselves there is "Change password", which asks for the current one. Never logged.
+ */
+export async function passwordLink(actor: Viewer, staffId: string): Promise<string> {
+  requireHr(actor);
+  if (!emailIsOff()) throw new DomainError("INVALID", "Email is set up. They can use \"Forgot password?\" on the sign-in page.");
+  if (actor.userId === staffId) throw new DomainError("INVALID", "Change your own password from your account.");
+  return withTransaction(async (tx) => {
+    const person = await lockPerson(tx, staffId);
+    if (!person) throw new DomainError("NOT_FOUND", "Not found");
+    const [credential] = await tx.select({ id: account.id }).from(account).where(and(eq(account.userId, staffId), eq(account.providerId, "credential"))).limit(1);
+    if (person.status !== "active" || !credential) throw new DomainError("INVALID", `${person.name} has no password to reset`);
+    const token = await createResetToken(tx, staffId);
+    await writeAudit(tx, { actorId: actor.userId, action: "staff.password_link_made", entityType: "staff", entityId: staffId });
+    return appLink("/reset-password", { token });
+  });
 }
 
 export async function reactivateStaff(actor: Viewer, rawInput: unknown, requestHeaders?: Headers): Promise<AccessResult & { invited: boolean }> {

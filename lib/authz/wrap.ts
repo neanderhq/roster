@@ -1,4 +1,5 @@
 import "server-only";
+import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { getEnv } from "../env";
 import { DomainError, toFailure, type Result } from "../errors";
@@ -36,12 +37,15 @@ type ContextFor<C> = [C] extends [void]
  * Wraps a Server Action: maintenance check, signed-in user, Zod parse, policy, handler,
  * error mapping. A failed policy is indistinguishable from a missing record (NOT_FOUND).
  * `context` supplies the policy's data (for example the relationship to the target person).
+ *
+ * Every page the browser keeps in memory is dropped after a change, so no page, count or version number
+ * is shown as it was before. An action that only looks something up says `reads`.
  */
 export function authorizedAction<I, O, C = void>(
   policy: Policy<C>,
   schema: z.ZodType<I, unknown>,
   handler: (viewer: Viewer, input: I) => Promise<O>,
-  options?: ContextFor<C>,
+  options?: ContextFor<C> & { reads?: true },
 ): (raw: unknown) => Promise<Result<O>> {
   const action = async (raw: unknown): Promise<Result<O>> => {
     if (getEnv().MAINTENANCE_MODE === "1") {
@@ -53,7 +57,9 @@ export function authorizedAction<I, O, C = void>(
     try {
       const context = options?.context ? await (options.context as (v: Viewer, i: I) => C | Promise<C>)(viewer, parsed.data) : (undefined as C);
       if (!policy.check(viewer, context)) return NOT_FOUND;
-      return { ok: true, data: await handler(viewer, parsed.data) };
+      const data = await handler(viewer, parsed.data);
+      if (!options?.reads) revalidatePath("/", "layout");
+      return { ok: true, data };
     } catch (error) {
       if (error instanceof DomainError) {
         return { ok: false, code: error.code, message: error.message, fieldErrors: error.fieldErrors, details: error.details };

@@ -92,12 +92,12 @@ export function Gallery() {
           </State>
           <State label="Loading (press to try)">
             <Button onClick={fakeSave} disabled={loading} aria-busy={loading}>
-              {loading && <Loader2 aria-hidden className="animate-spin" />}
+              {loading && <Loader2 aria-hidden data-loader="spin" />}
               {loading ? "Saving…" : "Save changes"}
             </Button>
           </State>
           <State label="Hover and keyboard focus">
-            <p className="text-sm">Hover or Tab onto any control: focus shows a 2 px grey ring.</p>
+            <p className="text-sm">Hover or Tab onto any control: fields get a darker edge, buttons a line underneath.</p>
           </State>
         </div>
       </Section>
@@ -314,7 +314,7 @@ export function Gallery() {
           selected={range}
           onSelect={setRange}
           weekStartsOn={1}
-          className="rounded-lg border"
+          className="rounded-lg border border-(--edge)"
         />
       </Section>
     </main>
