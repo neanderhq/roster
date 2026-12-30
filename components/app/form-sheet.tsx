@@ -5,12 +5,14 @@ import { useSearchParams } from "next/navigation";
 import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { DialogContent } from "@/components/ui/dialog";
+import { useView } from "@/components/app/view";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 
 /** A drawer with its own address: `?open=name`. Opening it asks the server for nothing. */
 export function useAddressedDrawer(name: string): [boolean, (open: boolean) => void] {
   const params = useSearchParams();
-  const open = params.get("open") === name;
+  const { covered } = useView();
+  const open = params.get("open") === name && !covered;
   const set = (next: boolean) => {
     const url = new URL(location.href);
     if (next) url.searchParams.set("open", name);
@@ -79,26 +81,32 @@ export function FormSheet({
           {typeof children === "function" ? children(close, leave) : children}
         </Content>
       </Sheet>
-      <AlertDialog open={asking} onOpenChange={setAsking}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Discard what you entered?</AlertDialogTitle>
-            <AlertDialogDescription>It has not been saved.</AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Keep editing</AlertDialogCancel>
-            <Button
-              variant="destructive"
-              onClick={() => {
-                setAsking(false);
-                leave();
-              }}
-            >
-              Discard
-            </Button>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <DiscardQuestion
+        open={asking}
+        onOpenChange={setAsking}
+        onDiscard={() => {
+          setAsking(false);
+          leave();
+        }}
+      />
     </>
+  );
+}
+
+/** Asked before anything typed or picked is lost. */
+export function DiscardQuestion({ open, onOpenChange, onDiscard }: { open: boolean; onOpenChange: (open: boolean) => void; onDiscard: () => void }) {
+  return (
+    <AlertDialog open={open} onOpenChange={onOpenChange}>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>Discard what you entered?</AlertDialogTitle>
+          <AlertDialogDescription>It has not been saved.</AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>Keep editing</AlertDialogCancel>
+          <Button variant="destructive" onClick={onDiscard}>Discard</Button>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
   );
 }

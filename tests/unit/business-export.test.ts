@@ -13,6 +13,7 @@ describe("business export files", () => {
     expect(EXPORT_FILES.map((file) => file.name)).toEqual([
       "departments.csv",
       "staff.csv",
+      "staff_pictures.csv",
       "holidays.csv",
       "entitlements.csv",
       "balance_adjustments.csv",

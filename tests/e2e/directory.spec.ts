@@ -55,10 +55,10 @@ test("search, filters, pagination and profiles", async ({ page }) => {
   await expect(page.getByRole("row", { name: /Ben Carter/ })).toBeVisible();
 
   await page.getByRole("link", { name: "Ben Carter" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Ben Carter" })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Mia Okafor" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Leave" })).toBeVisible();
-  await expect(page.getByRole("term").filter({ hasText: "available" })).toBeVisible();
+  const ben = page.getByRole("dialog", { name: "Ben Carter" });
+  await expect(ben.getByRole("link", { name: "Mia Okafor" })).toBeVisible();
+  await expect(ben.getByRole("heading", { name: "Leave" })).toBeVisible();
+  await expect(ben.getByRole("term").filter({ hasText: "available" })).toBeVisible();
 });
 
 test("empty search and deactivated visibility", async ({ browser, page }) => {
@@ -164,7 +164,7 @@ test("the org chart opens teams, finds people and works with the keyboard", asyn
   await page.keyboard.press("ArrowRight");
   await expect(tree.getByRole("treeitem", { name: /^Ana Silva/ })).toBeFocused();
   await page.keyboard.press("Enter");
-  await expect(page.getByRole("heading", { level: 1, name: "Ana Silva" })).toBeVisible();
+  await expect(page.getByRole("dialog", { name: "Ana Silva" })).toBeVisible();
 
   await page.getByRole("link", { name: "Show in org chart" }).click();
   await expect(tree.getByRole("treeitem", { name: /^Ana Silva/ })).toHaveAttribute("aria-selected", "true");

@@ -2,9 +2,9 @@
 
 import { useState, type CSSProperties } from "react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useView } from "@/components/app/view";
 import { TreePalm } from "lucide-react";
-import { InitialsAvatar } from "@/components/house/initials-avatar";
+import { PersonAvatar } from "@/components/app/person-avatar";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import type { Absence, CalendarView } from "@/features/calendar/queries";
@@ -55,9 +55,9 @@ export function Timeline({ view, today, title }: { view: CalendarView; today: Is
               <tr key={person.id}>
                 <th scope="row">
                   <span className="flex min-w-0 items-center gap-3">
-                    <span className="max-sm:hidden"><InitialsAvatar id={person.id} name={person.name} size="small" /></span>
+                    <span className="max-sm:hidden"><PersonAvatar id={person.id} name={person.name} size="small" /></span>
                     <span className="min-w-0">
-                      <span className="block truncate" title={person.name}>{person.name}</span>
+                      <Link href={`/directory/${person.id}`} scroll={false} prefetch={false} className="block truncate underline-offset-4 hover:underline" title={person.name}>{person.name}</Link>
                       {person.department ? <span className="block truncate text-xs leading-4 font-normal text-muted-foreground">{person.department}</span> : null}
                     </span>
                   </span>
@@ -90,7 +90,7 @@ export function Timeline({ view, today, title }: { view: CalendarView; today: Is
 
 /** One leave across its days. An end outside the days shown stays open. */
 function Bar({ name, absence, counts, first, last }: { name: string; absence: Absence; /** For each day shown, whether it is a working day. */ counts: boolean[]; first: IsoDate; last: IsoDate }) {
-  const params = new URLSearchParams(useSearchParams().toString());
+  const params = new URLSearchParams(useView().page.search);
   const dates = formatLeave({ ...absence, startDate: absence.start, endDate: absence.end });
   const days = `${absence.workingDays} working ${absence.workingDays === 1 ? "day" : "days"}`;
   const label = `${name}: on leave ${dates}, ${days}`;

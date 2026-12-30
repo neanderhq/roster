@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { InitialsAvatar } from "@/components/house/initials-avatar";
+import { PersonAvatar } from "@/components/app/person-avatar";
 import { formatDates } from "@/components/balance-breakdown";
 import { KIND_LABELS } from "@/lib/leave-kinds";
 import type { QueueRow } from "@/features/approvals/queries";
@@ -13,7 +13,7 @@ export function WaitingRequest({ row }: { row: QueueRow }) {
   return (
     <li className="relative flex flex-col gap-3 border-t border-(--edge) px-5 py-4 transition-colors first:border-t-0 has-[a:hover]:bg-accent/60 max-sm:px-4">
       <div className="flex flex-wrap items-center gap-3">
-        <InitialsAvatar id={row.employeeId} name={row.employeeName} />
+        <PersonAvatar id={row.employeeId} name={row.employeeName} />
         <div className="min-w-0 flex-1 text-sm">
           <Link href={`/?request=${row.id}`} scroll={false} prefetch={false} className="block truncate font-medium after:absolute after:inset-0">
             {row.employeeName}

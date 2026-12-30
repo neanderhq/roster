@@ -45,6 +45,11 @@ export const EXPORT_FILES: readonly ExportFile[] = [
           ORDER BY u.email`,
   },
   {
+    name: "staff_pictures.csv",
+    table: "staff_pictures",
+    sql: `SELECT staff_id, translate(encode(image, 'base64'), E'\\n', '') AS image, updated_at::text AS updated_at FROM staff_pictures ORDER BY staff_id`,
+  },
+  {
     name: "holidays.csv",
     table: "holidays",
     sql: `SELECT date::text AS date, name FROM holidays ORDER BY date`,

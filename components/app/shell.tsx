@@ -5,6 +5,7 @@ import { useSelectedLayoutSegments } from "next/navigation";
 import { Suspense, useRef, useState, type ReactNode } from "react";
 import { CalendarDays, ClipboardList, Contact, House, Scale, Settings, Stamp, TreePalm, type LucideIcon } from "lucide-react";
 import { BrandIcon, PRODUCT_NAME } from "@/components/app/brand";
+import { usePicture } from "@/components/app/person-avatar";
 import { PageSkeleton } from "@/components/app/page-skeleton";
 import { RecordNameProvider, useRecordName } from "@/components/app/record-name";
 import { SkipLink } from "@/components/app/skip-link";
@@ -45,8 +46,8 @@ export function Shell(props: Props) {
   return (
     <RecordNameProvider>
       <Suspense>
-        <KeepWarm />
         <ViewProvider>
+          <KeepWarm />
           <Frame {...props} />
         </ViewProvider>
       </Suspense>
@@ -58,6 +59,7 @@ function Frame({ company, sections, settings, waiting, account, notice, drawer, 
   // The page in the content area. An open drawer changes the address, but not the page behind it.
   const pathname = `/${useSelectedLayoutSegments().filter((segment) => !segment.startsWith("(")).join("/")}`;
   const record = useRecordName();
+  const picture = usePicture(account.id);
   const signOutForm = useRef<HTMLFormElement>(null);
   const [signingOut, setSigningOut] = useState(false);
 
@@ -91,6 +93,7 @@ function Frame({ company, sections, settings, waiting, account, notice, drawer, 
         manage={settings.length > 0 ? [{ href: SETTINGS_HOME, label: "Settings", icon: Settings }] : undefined}
         account={{
           ...account,
+          image: picture,
           page: { href: "/account", label: "Your account" },
           signingOut,
           signOut: () => {

@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { PageHeader } from "@/components/app/page-header";
 import { BalanceBreakdown, formatDates } from "@/components/balance-breakdown";
-import { InitialsAvatar } from "@/components/house/initials-avatar";
+import { PersonAvatar } from "@/components/app/person-avatar";
 import { Button } from "@/components/ui/button";
 import { approvalQueue } from "@/features/approvals/queries";
 import { loadBalance } from "@/features/balances/queries";
@@ -170,8 +170,8 @@ function Away({ title, rows }: { title: string; rows: TeamAbsence[] }) {
       <ul>
         {rows.slice(0, SHOWN).map((row) => (
           <li key={absenceKey(row)} className="relative -mx-2 flex items-center gap-3 rounded-lg px-2 py-1.5 text-sm transition-colors hover:bg-accent/60">
-            <InitialsAvatar id={row.employeeId} name={row.name} size="small" />
-            <Link href={`/directory/${row.employeeId}`} className="min-w-0 flex-1 truncate font-medium after:absolute after:inset-0">{row.name}</Link>
+            <PersonAvatar id={row.employeeId} name={row.name} size="small" />
+            <Link scroll={false} href={`/directory/${row.employeeId}`} className="min-w-0 flex-1 truncate font-medium after:absolute after:inset-0">{row.name}</Link>
             <span className="text-muted-foreground">{formatDates(row, false)}</span>
           </li>
         ))}

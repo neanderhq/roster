@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { InitialsAvatar } from "@/components/house/initials-avatar";
+import { PersonAvatar } from "@/components/app/person-avatar";
 import { DataTable, parsePage, type Column } from "@/components/app/data-table";
 import { choices, statusChoices } from "@/components/app/choices";
 import { Results } from "@/components/app/view";
@@ -56,9 +56,9 @@ export default async function CompanyLeavePage({ searchParams }: { searchParams:
       primary: true,
       cell: (row) => (
         <span className="flex items-center gap-3">
-          <InitialsAvatar id={row.employeeId} name={row.employeeName} size="small" />
+          <PersonAvatar id={row.employeeId} name={row.employeeName} size="small" />
           <span className="flex min-w-0 flex-col">
-            <Link prefetch={false} href={`/admin/balances?person=${row.employeeId}${filter.year ? `&year=${filter.year}` : ""}`} className="font-medium underline-offset-4 hover:underline">
+            <Link prefetch={false} scroll={false} href={`/directory/${row.employeeId}`} className="font-medium underline-offset-4 hover:underline">
               {row.employeeName}
             </Link>
             <span className="text-xs font-normal text-muted-foreground">{row.department ?? "No department"}</span>

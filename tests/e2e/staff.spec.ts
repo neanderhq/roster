@@ -21,16 +21,15 @@ test("HR edits Ana's title and manager, and the change shows in the list", async
   await signIn(page, "hana@roster.test");
   await page.goto("/directory?q=Ana%20Silva");
   await page.getByRole("link", { name: "Ana Silva" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Ana Silva" })).toBeVisible();
-
-  await page.getByRole("button", { name: "Edit", exact: true }).click();
+  const profile = page.getByRole("dialog", { name: "Ana Silva" });
+  await profile.getByRole("button", { name: "Edit", exact: true }).click();
   const drawer = page.getByRole("dialog", { name: "Edit person" });
   await drawer.getByLabel("Job title").fill("Lead Analyst");
   await choose(drawer, "Manager", "Chen Wei");
   await drawer.getByRole("button", { name: "Save changes" }).click();
   await expect(page.getByText("Saved")).toBeVisible();
   await expect(drawer).toBeHidden();
-  await expect(page.locator("main")).toContainText("Lead Analyst");
+  await expect(profile).toContainText("Lead Analyst");
 
   await page.goto("/directory?q=Ana%20Silva");
   const row = page.getByRole("row", { name: /Ana Silva/ });
@@ -156,16 +155,16 @@ test("HR invites a July joiner, cancels the invitation and removes the person", 
 
   await page.getByRole("button", { name: "Cancel invitation" }).click();
   const question = page.getByRole("alertdialog", { name: "Cancel July Joiner's invitation?" });
-  await expect(question.getByRole("button")).toHaveText(["Keep invitation", "Cancel invitation"]);
+  await expect(question.getByRole("button")).toHaveText([/^Keep invitation/, /^Cancel invitation/]);
   await question.getByRole("button", { name: "Cancel invitation" }).click();
   await expect(page.getByText("The invitation was cancelled.")).toBeVisible();
-  await expect(page.locator("main").getByText("Invitation cancelled")).toBeVisible();
+  await expect(page.getByRole("dialog", { name: "July Joiner" }).getByText("Invitation cancelled").first()).toBeVisible();
   await settled(page);
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 
   await page.getByRole("button", { name: "Remove person" }).click();
   await page.getByRole("button", { name: "Remove July Joiner" }).click();
-  await expect(page).toHaveURL(/\/directory$/);
+  await expect(page).toHaveURL(/\/directory\?q=July/);
   await page.getByLabel("Search directory").fill("July Joiner");
   await expect(page.getByRole("link", { name: "July Joiner" })).toHaveCount(0);
 });

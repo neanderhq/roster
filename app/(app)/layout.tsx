@@ -1,16 +1,19 @@
 import type { ReactNode } from "react";
 import { PRODUCT_NAME } from "@/components/app/brand";
+import { PicturesProvider } from "@/components/app/person-avatar";
 import { Shell } from "@/components/app/shell";
 import { approvalCount } from "@/features/approvals/queries";
 import { navFor, ROLE_LABELS, settingsFor } from "@/features/nav";
+import { loadPictures } from "@/features/pictures/service";
 import { loadCompany } from "@/features/settings/queries";
 import { requireUser } from "@/lib/authz/viewer";
 import { getEnv } from "@/lib/env";
 
 export default async function AppLayout({ children, drawer }: { children: ReactNode; drawer: ReactNode }) {
   const viewer = await requireUser();
-  const [waiting, company] = await Promise.all([approvalCount(viewer), loadCompany()]);
+  const [waiting, company, pictures] = await Promise.all([approvalCount(viewer), loadCompany(), loadPictures(viewer)]);
   return (
+    <PicturesProvider pictures={pictures}>
     <Shell
       company={company}
       sections={navFor(viewer.role)}
@@ -28,5 +31,6 @@ export default async function AppLayout({ children, drawer }: { children: ReactN
     >
       {children}
     </Shell>
+    </PicturesProvider>
   );
 }

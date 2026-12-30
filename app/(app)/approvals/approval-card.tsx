@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { InitialsAvatar } from "@/components/house/initials-avatar";
+import { PersonAvatar } from "@/components/app/person-avatar";
 import { formatDates } from "@/components/balance-breakdown";
 import { Badge } from "@/components/ui/badge";
 import { useDecision } from "./decision";
@@ -18,10 +18,10 @@ export function ApprovalCard({ row }: { row: QueueRow }) {
     <li className="border-t border-(--edge) first:border-t-0">
       <article aria-label={`Leave request from ${row.employeeName}`} className="flex flex-col gap-3 px-6 py-5">
         <div className="flex flex-wrap items-start gap-3">
-          <InitialsAvatar id={row.employeeId} name={row.employeeName} />
+          <PersonAvatar id={row.employeeId} name={row.employeeName} />
           <div className="min-w-0 flex-1">
             <p className="flex flex-wrap items-center gap-2 font-medium">
-              {row.employeeName}
+              <Link prefetch={false} scroll={false} href={`/directory/${row.employeeId}`} className="underline-offset-4 hover:underline">{row.employeeName}</Link>
               {row.revision > 1 ? <Badge variant="secondary">Changed</Badge> : null}
             </p>
             <p className="text-sm">

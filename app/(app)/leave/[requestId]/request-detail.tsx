@@ -1,4 +1,5 @@
-import { InitialsAvatar } from "@/components/house/initials-avatar";
+import Link from "next/link";
+import { PersonAvatar } from "@/components/app/person-avatar";
 import { LeaveDays } from "@/components/app/leave-days";
 import { Fact, Facts } from "@/components/app/panel";
 import { loadBalance } from "@/features/balances/queries";
@@ -47,6 +48,14 @@ export async function RequestSummary({ detail, viewerId, today }: { detail: Leav
   return (
     <>
       <Facts row>
+        {own ? null : (
+          <Fact label="Person">
+            <Link href={`/directory/${detail.employeeId}`} scroll={false} prefetch={false} className="inline-flex items-center gap-2 font-medium underline-offset-4 hover:underline">
+              <PersonAvatar id={detail.employeeId} name={detail.employeeName} size="tiny" />
+              {detail.employeeName}
+            </Link>
+          </Fact>
+        )}
         <Fact label="Dates">
           {formatLongRange(detail.startDate, detail.endDate)} {detail.startDate.slice(0, 4)}
           {halfDayNote(detail) ? <span className="block text-muted-foreground">{capital(halfDayNote(detail))}</span> : null}
@@ -103,7 +112,7 @@ export function RequestActivity({ detail, timezone }: { detail: LeaveDetail; tim
     <ol data-panel-list="">
       {detail.events.map((event, index) => (
         <li key={event.id}>
-          <InitialsAvatar id={event.actorId} name={event.actorName} size="small" />
+          <PersonAvatar id={event.actorId} name={event.actorName} size="small" />
           <div className="min-w-0 flex-1">
             <p>
               <span className="font-medium">{event.actorName ?? "Neander Employee Directory & Leave"}</span> {describe(event, detail.events[index - 1])}

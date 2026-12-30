@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, startTransition, use, useEffect, useMemo, useOptimistic, useRef, useState, useTransition, type ReactNode } from "react";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useRouter, useSearchParams, useSelectedLayoutSegments } from "next/navigation";
 import { PrefetchKind } from "next/dist/client/components/router-reducer/router-reducer-types";
 import { RowsSkeleton } from "@/components/app/rows-skeleton";
 import { lastChange } from "@/lib/reach";
@@ -17,6 +17,10 @@ type View = {
   clicked: string | null;
   coming: string | null;
   leaveFor: (href: string) => void;
+  /** A drawer with its own address lies over the page. */
+  covered: boolean;
+  /** The page in the content area and its search, also while a drawer changes the address. */
+  page: { path: string; search: string };
   target: Target | null;
   params: URLSearchParams;
   openTab: (href: string) => void;
@@ -27,8 +31,14 @@ const ViewContext = createContext<View | null>(null);
 
 export function ViewProvider({ children }: { children: ReactNode }) {
   const router = useRouter();
-  const pathname = usePathname();
-  const search = useSearchParams().toString();
+  const address = usePathname();
+  const query = useSearchParams().toString();
+  const path = `/${useSelectedLayoutSegments().filter((segment) => !segment.startsWith("(")).join("/")}`;
+  const covered = decodeURIComponent(path) !== decodeURIComponent(address);
+  // The filters and tabs of the page behind keep what they show while a drawer has the address.
+  const [page, setPage] = useState({ path, search: covered ? "" : query });
+  if (page.path !== path || (!covered && page.search !== query)) setPage({ path, search: covered ? "" : query });
+  const { path: pathname, search } = page;
   const [, start] = useTransition();
   const [target, setTarget] = useOptimistic<Target | null>(null);
 
@@ -53,6 +63,8 @@ export function ViewProvider({ children }: { children: ReactNode }) {
       clicked,
       coming,
       leaveFor,
+      covered,
+      page,
       target,
       params: new URLSearchParams(shown),
       openTab: (href) =>
@@ -73,7 +85,7 @@ export function ViewProvider({ children }: { children: ReactNode }) {
         });
       },
     };
-  }, [clicked, coming, target, pathname, search, router, setTarget]);
+  }, [clicked, coming, covered, page, target, pathname, search, router, setTarget]);
 
   return <ViewContext value={view}>{children}</ViewContext>;
 }
@@ -107,10 +119,13 @@ export function KeepWarm() {
   const router = useRouter();
   const pathname = usePathname();
   const search = useSearchParams().toString();
+  const { covered } = useView();
   const here = search ? `${pathname}?${search}` : pathname;
   const visited = useRef(new Map<string, number>());
 
   useEffect(() => {
+    // A drawer belongs to the page behind it, so its address is not a page to keep.
+    if (covered) return;
     const pages = visited.current;
     const before = pages.get(here);
     pages.delete(here);
@@ -128,7 +143,7 @@ export function KeepWarm() {
       keep(here);
     }, 300);
     return () => clearTimeout(timer);
-  }, [here, router]);
+  }, [here, covered, router]);
 
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | undefined;

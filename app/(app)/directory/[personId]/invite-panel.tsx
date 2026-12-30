@@ -3,6 +3,7 @@
 import { reach } from "@/lib/reach";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
+import { useProfileDrawer } from "./profile-drawer";
 import { Panel, PanelBody } from "@/components/app/panel";
 import { ConfirmDialog } from "@/components/app/confirm-dialog";
 import { useActionResult } from "@/components/app/use-action-result";
@@ -12,6 +13,7 @@ import { removeInvitedAction, resendInviteAction, revokeInviteAction } from "@/f
 export function InvitePanel({ userId, name, version, state, expires }: { userId: string; name: string; version: number; state: "open" | "expired" | "cancelled"; /** The day the newest link stops or stopped working. */ expires: string | null }) {
   const router = useRouter();
   const report = useActionResult();
+  const drawer = useProfileDrawer();
   const open = state === "open";
   const text = {
     open: `${name} has not accepted yet. The link works until ${expires}.`,
@@ -51,7 +53,7 @@ export function InvitePanel({ userId, name, version, state, expires }: { userId:
             confirmLabel={`Remove ${name}`}
             pendingLabel="Removing…"
             onConfirm={async () => {
-              report(await reach(removeInvitedAction({ userId, version })), { success: `${name} removed`, onSuccess: () => router.replace("/directory") });
+              report(await reach(removeInvitedAction({ userId, version })), { success: `${name} removed`, onSuccess: () => (drawer ? drawer.finish() : router.replace("/directory")) });
             }}
           />
         </div>

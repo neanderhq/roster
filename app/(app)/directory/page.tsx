@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Users } from "lucide-react";
-import { InitialsAvatar } from "@/components/house/initials-avatar";
+import { PersonAvatar } from "@/components/app/person-avatar";
 import { DataTable, parsePage, parseSort, type Column } from "@/components/app/data-table";
 import { EmptyState } from "@/components/app/empty-state";
 import { Results } from "@/components/app/view";
@@ -90,8 +90,8 @@ export default async function DirectoryPage({ searchParams }: { searchParams: Pr
       primary: true,
       cell: (row) => (
         <span className="flex items-center gap-3">
-          <InitialsAvatar id={row.id} name={row.name} size="small" />
-          <Link prefetch={false} href={`/directory/${row.id}`} className="font-medium underline-offset-4 hover:underline">
+          <PersonAvatar id={row.id} name={row.name} size="small" />
+          <Link prefetch={false} scroll={false} href={`/directory/${row.id}`} className="font-medium underline-offset-4 hover:underline">
             {row.name}
           </Link>
         </span>

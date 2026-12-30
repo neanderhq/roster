@@ -1,10 +1,8 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PageHeader } from "@/components/app/page-header";
 import { Panel, PanelBody } from "@/components/app/panel";
 import { RecordName } from "@/components/app/record-name";
 import { StatusBadge } from "@/components/status-badge";
-import { Button } from "@/components/ui/button";
 import { leavePageData } from "@/features/leave/page-data";
 import { loadLeaveDetail } from "@/features/leave/queries";
 import { authorizePage } from "@/lib/authz/page";
@@ -22,7 +20,6 @@ export default async function LeaveDetailPage({ params }: { params: Promise<{ re
   if (!detail) notFound();
   const { today, timezone } = await leavePageData();
 
-  const own = detail.employeeId === viewer.userId;
   const datesLabel = formatLeave(detail);
 
   return (
@@ -33,14 +30,7 @@ export default async function LeaveDetailPage({ params }: { params: Promise<{ re
         status={<StatusBadge status={detail.status} />}
         description={`${detail.employeeName} · ${KIND_LABELS[detail.kind]} · ${plural(detail.workingDays, "working day")} · ${detail.startDate.slice(0, 4)}`}
         action={
-          <>
-            {own ? null : (
-              <Button asChild variant="outline">
-                <Link href={`/directory/${detail.employeeId}`}>View {detail.employeeName}</Link>
-              </Button>
-            )}
-            {requestButtons(detail, viewer.userId, today)}
-          </>
+          requestButtons(detail, viewer.userId, today)
         }
       />
       <div className="flex flex-col gap-6">

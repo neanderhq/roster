@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Users } from "lucide-react";
-import { InitialsAvatar } from "@/components/house/initials-avatar";
+import { PersonAvatar } from "@/components/app/person-avatar";
 import { DataTable, parsePage, type Column } from "@/components/app/data-table";
 import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/app/empty-state";
@@ -48,7 +48,7 @@ export default async function BalancesPage({ searchParams }: { searchParams: Pro
       primary: true,
       cell: (row) => (
         <span className="flex items-center gap-3">
-          <InitialsAvatar id={row.staffId} name={row.name} size="small" />
+          <PersonAvatar id={row.staffId} name={row.name} size="small" />
           <Link prefetch={false} href={open(row)} className="font-medium underline-offset-4 hover:underline">
             {row.name}
           </Link>

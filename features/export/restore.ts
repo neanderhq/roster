@@ -159,6 +159,12 @@ export async function restoreExport(client: ClientBase, exp: CheckedExport): Pro
          invited_at text, activated_at text, deactivated_at text, deactivation_reason text, working_weekdays text, start_date date)`,
       [JSON.stringify(staff)],
     );
+    await client.query(
+      `INSERT INTO staff_pictures (staff_id, image, version, updated_at)
+       SELECT staff_id, decode(image, 'base64'), left(encode(sha256(decode(image, 'base64')), 'hex'), 16), updated_at
+       FROM json_to_recordset($1) AS x(staff_id text, image text, updated_at timestamptz)`,
+      [JSON.stringify(rowsFor(exp, "staff_pictures.csv"))],
+    );
     await insertAll(client, "holidays", rowsFor(exp, "holidays.csv"));
     await insertAll(
       client,

@@ -1,5 +1,6 @@
 export * from "./company-settings";
 export * from "./company-logo";
+export * from "./staff-pictures";
 export * from "./departments";
 export * from "./audit-log";
 export * from "./email-outbox";

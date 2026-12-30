@@ -22,13 +22,13 @@ export function EditPerson(props: { userId: string; version: number; defaults: S
     <>
       <Button onClick={() => setOpen(true)}>Edit</Button>
       <FormSheet open={open} onClose={() => setOpen(false)} title="Edit person" description={props.defaults.name}>
-        <Editor {...props} onSaved={() => setOpen(false)} />
+        <PersonEditor {...props} onSaved={() => setOpen(false)} />
       </FormSheet>
     </>
   );
 }
 
-function Editor({ userId, version, defaults, departments, managers, onSaved }: Parameters<typeof EditPerson>[0] & { onSaved: () => void }) {
+export function PersonEditor({ userId, version, defaults, departments, managers, onSaved }: Parameters<typeof EditPerson>[0] & { onSaved: () => void }) {
   const router = useRouter();
   const report = useActionResult();
   // What the form is compared with and saved over. Newer when someone else saved this person meanwhile.

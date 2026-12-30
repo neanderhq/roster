@@ -18,6 +18,9 @@ export const policies = {
   viewDirectory: policy("viewDirectory", () => true),
   viewDeactivatedStaff: policy("viewDeactivatedStaff", isHr),
 
+  /** One's own picture, or anyone's for HR. A manager does not change a report's. */
+  changePicture: policy<{ personId: string }>("changePicture", (viewer, { personId }) => personId === viewer.userId || isHr(viewer)),
+
   viewLeave: policy<PersonContext>("viewLeave", (viewer, { relation }) => {
     if (isHr(viewer) || relation === "self") return true;
     return viewer.role === "manager" && relation === "direct_report";

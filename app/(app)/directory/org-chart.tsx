@@ -4,7 +4,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEve
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ChevronDown, ChevronLeft, ChevronRight, Users } from "lucide-react";
-import { InitialsAvatar } from "@/components/house/initials-avatar";
+import { PersonAvatar } from "@/components/app/person-avatar";
 import { EmptyState } from "@/components/app/empty-state";
 import { Button } from "@/components/ui/button";
 import { above, buildOrg, findPeople, type OrgPerson } from "@/features/directory/org";
@@ -139,7 +139,7 @@ export function OrgChart({ people, term, person, departmentId }: { people: OrgPe
       ArrowRight: () => (expanded === "false" ? toggle(id, true) : expanded === "true" ? go(all[index + 1]) : undefined),
       ArrowLeft: () => (expanded === "true" ? toggle(id, false) : go(org.parent.has(id) ? item(org.parent.get(id)!) : null)),
       " ": () => (expanded ? toggle(id) : undefined),
-      Enter: () => router.push(`/directory/${id}`),
+      Enter: () => router.push(`/directory/${id}`, { scroll: false }),
     };
     let action = keys[event.key];
     if (!action && event.key.length === 1) {
@@ -216,9 +216,9 @@ export function OrgChart({ people, term, person, departmentId }: { people: OrgPe
         }}
       >
         <div data-org-card="" data-quiet={quiet(id) || undefined} data-marked={marked.has(id) || undefined}>
-          <InitialsAvatar id={id} name={entry.name} size="small" />
+          <PersonAvatar id={id} name={entry.name} size="small" />
           <div className="min-w-0 flex-1">
-            <Link href={`/directory/${id}`} prefetch={false} tabIndex={-1} draggable={false} data-org-name="" title={entry.name}>{entry.name}</Link>
+            <Link href={`/directory/${id}`} scroll={false} prefetch={false} tabIndex={-1} draggable={false} data-org-name="" title={entry.name}>{entry.name}</Link>
             {entry.title ? <p title={entry.title}>{entry.title}</p> : null}
             {entry.department ? <p title={entry.department}>{entry.department}</p> : null}
           </div>
