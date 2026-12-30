@@ -33,7 +33,11 @@ test("sign in, keep the session on reload, sign out", async ({ page }) => {
   await page.reload();
   await expect(page.getByRole("heading", { level: 1, name: "Hello, Ana" })).toBeVisible();
 
-  await page.getByRole("button", { name: "Sign out" }).click();
+  // Nothing stands beside the person's row: signing out is the last entry of its menu.
+  await expect(page.getByRole("button", { name: "Sign out" })).toHaveCount(0);
+  await page.getByRole("button", { name: /^User menu for/ }).click();
+  await expect(page.getByRole("menuitem").last()).toHaveText("Sign out");
+  await page.getByRole("menuitem", { name: "Sign out" }).click();
   await expect(page).toHaveURL(/\/sign-in$/);
   await page.goto("/");
   await expect(page).toHaveURL(/\/sign-in$/);
