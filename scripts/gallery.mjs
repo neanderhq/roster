@@ -73,6 +73,9 @@ async function capture(browser, origin) {
         font.family.replace(/["']/g, '') === primaryFont && font.status === 'loaded');
     });
     assert.ok(bundledFontLoaded, `${name} did not load the bundled font`);
+    // The highlight behind the current entry is placed by script, a moment after the page shows.
+    await page.waitForFunction(() => [...document.querySelectorAll('[data-slide-track]')].every((track) => 'slideReady' in track.dataset)
+      && document.getAnimations().every((animation) => animation.playState === 'finished'));
     const png = await page.screenshot({ animations: 'disabled', caret: 'hide', scale: 'css' });
     assert.equal(png.readUInt32BE(16), viewport.width, `${name} has the wrong width`);
     assert.equal(png.readUInt32BE(20), viewport.height, `${name} has the wrong height`);
@@ -134,7 +137,8 @@ try {
   });
   appClosed = new Promise((resolve) => app.once('close', resolve));
   await waitReady(origin, () => !app.pid || app.exitCode !== null || app.signalCode !== null || signal.aborted);
-  browser = await chromium.launch();
+  // Redrawn only in part, a rounded corner can differ by one shade from one run to the next.
+  browser = await chromium.launch({ args: ['--disable-partial-raster'] });
   signal.addEventListener('abort', () => void browser.close(), { once: true });
   signal.throwIfAborted();
   await capture(browser, origin);
