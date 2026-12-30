@@ -59,7 +59,7 @@ try {
     await page.setViewportSize(viewport);
     await page.waitForLoadState('networkidle');
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
-    const targets = await page.locator('nav[aria-label="Month"] a, [role="search"] [role="combobox"]').evaluateAll(nodes =>
+    const targets = await page.locator('nav[aria-label="Days shown"] a, [role="search"] [role="combobox"]').evaluateAll(nodes =>
       nodes.map(node => ({ width: node.getBoundingClientRect().width, height: node.getBoundingClientRect().height })));
     assert.ok(targets.length >= 4);
     assert.ok(targets.every(target => target.width >= 44 && target.height >= 44), JSON.stringify(targets));

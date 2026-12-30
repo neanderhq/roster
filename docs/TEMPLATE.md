@@ -44,7 +44,7 @@ and browser qualification must pass on the new image before release.
 - Loopback origins cannot receive AWS callbacks, and private cloud previews
   require viewer authorization. Callback acceptance is qualified on a published
   HTTPS app with its job bearer authentication.
-- Leave is full-day and one-company. No partial-day, payroll or multi-company
+- Leave is counted in full and half days, for one company and one country. No hourly leave, payroll or multi-company
   administration is advertised. Business restore intentionally excludes
   credentials and sessions, requiring invitations to restore access.
 - Browser emulation is not actual-phone testing. No physical-phone,

@@ -6,20 +6,21 @@ description: |
   **Keep your team directory and leave approvals together.**
 
   Neander Employee Directory & Leave gives HR administrators, managers and employees a shared staff directory,
-  full-day leave requests, approval history and a privacy-aware team calendar.
-  Configure allowances and holidays, import staff from CSV, reconcile balances,
-  and export or restore business data.
+  leave requests in full or half days, approval history and a privacy-aware team calendar.
+  Configure allowances and holidays, carry unused days into the next year, import staff
+  and holidays from CSV, reconcile balances, and export or restore business data.
 
   Set up the first HR administrator with the email used to publish in Neander.
   Email uses Neander-managed SES with an authenticated scheduled outbox retry.
   Real delivery and scheduling require provisioned managed bindings; local fixtures
   demonstrate application behavior only.
 category: HR & Leave
-best_for: Small companies coordinating people and full-day leave
+best_for: Small companies coordinating people and leave
 features:
-  - Role-based staff directory and CSV import
-  - Leave requests, approval history and balances
-  - Holidays and private team calendar
+  - Role-based staff directory with org chart, pictures and CSV import
+  - Leave requests in full or half days, approval history and balances
+  - Start dates, leavers and carry-over of unused days
+  - Holiday import and private team calendar
   - Transactional email outbox and audit history
   - Business-data export and recovery
 included:
