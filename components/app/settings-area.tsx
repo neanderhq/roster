@@ -21,14 +21,14 @@ const ICONS: Record<string, LucideIcon> = {
 };
 
 /**
- * The frame of Settings: its title, and one list of sections beside the page, or a row above it on a
- * phone. Any other address shows its page alone. `at` is the address of the page inside.
+ * The frame of Settings: its title, and one list of sections beside the page, or a row above it up to
+ * 1100 px wide, where a table beside the list would be cut off. Any other address shows its page alone. `at` is the address of the page inside.
  */
 export function SettingsArea({ groups, at, children }: { groups: NavSection[]; at: string; children: ReactNode }) {
   const sections = groups.flatMap((group) => group.items);
   const { clicked, coming, leaveFor } = useView();
   const nav = useRef<HTMLElement>(null);
-  // On a phone the row scrolls sideways: bring the current section into sight.
+  // The row scrolls sideways: bring the current section into sight.
   useEffect(() => {
     const row = nav.current;
     const link = row?.querySelector<HTMLElement>('[aria-current="page"]');
@@ -37,20 +37,20 @@ export function SettingsArea({ groups, at, children }: { groups: NavSection[]; a
   if (!sections.some((item) => item.href === at)) return children;
   const current = sections.some((item) => item.href === clicked) ? clicked : at;
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)] gap-x-10 gap-y-6 lg:grid-cols-[200px_minmax(0,1fr)]">
-      <h1 className="text-2xl leading-8 font-semibold tracking-[-.025em] lg:col-span-2">Settings</h1>
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-x-10 gap-y-6 min-[1101px]:grid-cols-[200px_minmax(0,1fr)]">
+      <h1 className="text-2xl leading-8 font-semibold tracking-[-.025em] min-[1101px]:col-span-2">Settings</h1>
       {/* The gliding highlight makes the list its own frame, so what sticks is a box around it. */}
-      <div className="min-w-0 self-start lg:sticky lg:top-[77px]">
+      <div className="min-w-0 self-start min-[1101px]:sticky min-[1101px]:top-[77px]">
         <nav
           ref={nav}
           aria-label="Settings"
           data-slide-track=""
-          className="flex gap-0.5 max-lg:-mx-4 max-lg:overflow-x-auto max-lg:px-4 max-lg:pb-1 lg:flex-col lg:gap-5"
+          className="flex gap-0.5 max-[1100px]:-mx-4 max-[1100px]:overflow-x-auto max-[1100px]:px-4 max-[1100px]:pb-1 min-[1101px]:flex-col min-[1101px]:gap-5"
         >
           <SlideMark className="rounded-lg bg-(--nav-active)" />
           {groups.map((group) => (
-            <div key={group.label} role="group" aria-label={group.label} className="flex flex-none gap-0.5 lg:flex-col">
-              <p aria-hidden="true" className="px-3 pb-1 text-xs leading-5 font-medium text-muted-foreground max-lg:hidden">{group.label}</p>
+            <div key={group.label} role="group" aria-label={group.label} className="flex flex-none gap-0.5 min-[1101px]:flex-col">
+              <p aria-hidden="true" className="px-3 pb-1 text-xs leading-5 font-medium text-muted-foreground max-[1100px]:hidden">{group.label}</p>
               {group.items.map((item) => {
                 const Icon = ICONS[item.href] ?? Settings2;
                 return (
@@ -59,7 +59,7 @@ export function SettingsArea({ groups, at, children }: { groups: NavSection[]; a
                     href={item.href}
                     onNavigate={() => leaveFor(item.href)}
                     aria-current={item.href === current ? "page" : undefined}
-                    className="flex h-9 flex-none items-center gap-2.5 rounded-lg px-3 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground aria-[current=page]:bg-(--nav-active) aria-[current=page]:text-foreground max-lg:h-11"
+                    className="flex h-9 flex-none items-center gap-2.5 rounded-lg px-3 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground aria-[current=page]:bg-(--nav-active) aria-[current=page]:text-foreground max-[1100px]:h-11"
                   >
                     <Icon aria-hidden="true" className="size-4 flex-none" />
                     {item.label}

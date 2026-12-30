@@ -25,7 +25,7 @@ function Changes({ row }: { row: AuditRow }) {
       <summary className="cursor-pointer text-sm underline-offset-4 hover:underline">
         {keys.length} {keys.length === 1 ? "field" : "fields"}
       </summary>
-      <dl className="mt-2 flex flex-col gap-1 text-xs" aria-label={`Changes made by ${row.action}`}>
+      <dl className="mt-2 flex max-w-64 flex-col gap-1 text-xs" aria-label={`Changes made by ${row.action}`}>
         {keys.map((key) => (
           <div key={key} className="flex flex-wrap gap-x-2">
             <dt className="font-medium">{key}</dt>
@@ -48,22 +48,32 @@ export default async function AuditPage({ searchParams }: { searchParams: Promis
   const page = parsePage(params);
   const [{ rows, total }, options] = await Promise.all([listAudit(viewer, filter, page, timezone), loadAuditOptions(viewer)]);
 
+  // Two lines per cell, so the changes stay in sight beside the list of settings.
   const columns: Column<AuditRow>[] = [
-    { key: "when", header: "When", primary: true, cell: (row) => formatInstant(row.at, timezone) },
-    { key: "actor", header: "Who", cell: (row) => row.actorName ?? (row.actorId ? "Former user" : "System") },
-    { key: "action", header: "Action", cell: (row) => <code className="text-xs">{row.action}</code> },
     {
-      key: "entity",
-      header: "Entity",
+      key: "when",
+      header: "When and who",
+      primary: true,
+      cell: (row) => (
+        <>
+          {formatInstant(row.at, timezone)}
+          <span className="block font-normal text-muted-foreground">{row.actorName ?? (row.actorId ? "Former user" : "System")}</span>
+        </>
+      ),
+    },
+    {
+      key: "action",
+      header: "Action",
       cell: (row) => {
         const href = entityHref(row.entityType, row.entityId);
         const label = `${row.entityType.replaceAll("_", " ")} ${row.entityId.slice(0, 8)}`;
-        return href ? (
-          <Link prefetch={false} href={href} className="underline-offset-4 hover:underline">
-            {label}
-          </Link>
-        ) : (
-          label
+        return (
+          <>
+            <code className="text-xs">{row.action}</code>
+            <span className="block text-muted-foreground">
+              {href ? <Link prefetch={false} href={href} className="underline-offset-4 hover:underline">{label}</Link> : label}
+            </span>
+          </>
         );
       },
     },

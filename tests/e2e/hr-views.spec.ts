@@ -251,6 +251,28 @@ test("the new pages pass axe and fit at 390 px", async ({ page }) => {
   }
 });
 
+test("the settings beside the side panel keep every control in sight on medium-wide windows", async ({ page }) => {
+  await signIn(page, "hugo@roster.test");
+  for (const path of ["/admin/audit", "/admin/email", "/admin/holidays", "/admin/departments"]) {
+    for (const width of [768, 901, 1024, 1100, 1101]) {
+      await page.setViewportSize({ width, height: 850 });
+      await page.goto(path);
+      await settled(page);
+      const hidden = await page.locator("main").evaluate((main) => [...main.querySelectorAll("td, summary, td button, li button")]
+        .filter((one) => one.checkVisibility())
+        .filter((one) => {
+          const edge = one.closest("[data-table-frame], [data-panel]")?.getBoundingClientRect().right ?? innerWidth;
+          return one.getBoundingClientRect().right > Math.min(edge, innerWidth) + 1;
+        }).map((one) => one.textContent));
+      expect(hidden, `${path} at ${width}`).toEqual([]);
+      const list = (await page.getByRole("navigation", { name: "Settings" }).boundingBox())!;
+      const current = (await page.getByRole("navigation", { name: "Settings" }).locator('[aria-current="page"]').boundingBox())!;
+      expect(list.height < 80).toBe(width <= 1100);
+      expect(current.x >= list.x - 1 && current.x + current.width <= list.x + list.width + 1).toBe(true);
+    }
+  }
+});
+
 test("HR ticks several statuses in one list, by keyboard and from an older address", async ({ page }) => {
   await signIn(page, "hugo@roster.test");
   await page.goto("/admin/leave?status=pending&status=approved");
