@@ -56,7 +56,8 @@ export function ThemeChoice() {
           <input type="radio" name="theme" value={value} checked={theme === value} onChange={() => chooseTheme(value)} />
           <Icon aria-hidden="true" />
           <strong>{label}</strong>
-          <span>{note}</span>
+          {/* Plain muted grey is too faint on the chosen card. */}
+          <span className="text-[color-mix(in_srgb,var(--muted-foreground)_80%,var(--foreground))]!">{note}</span>
           <CircleCheck data-choice-check="" aria-hidden="true" />
         </label>
       ))}

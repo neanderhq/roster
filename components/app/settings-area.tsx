@@ -39,34 +39,37 @@ export function SettingsArea({ groups, at, children }: { groups: NavSection[]; a
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-x-10 gap-y-6 lg:grid-cols-[200px_minmax(0,1fr)]">
       <h1 className="text-2xl leading-8 font-semibold tracking-[-.025em] lg:col-span-2">Settings</h1>
-      <nav
-        ref={nav}
-        aria-label="Settings"
-        data-slide-track=""
-        className="flex gap-0.5 self-start max-lg:-mx-4 max-lg:overflow-x-auto max-lg:px-4 max-lg:pb-1 lg:sticky lg:top-[77px] lg:flex-col lg:gap-5"
-      >
-        <SlideMark className="rounded-lg bg-(--nav-active)" />
-        {groups.map((group) => (
-          <div key={group.label} role="group" aria-label={group.label} className="flex flex-none gap-0.5 lg:flex-col">
-            <p aria-hidden="true" className="px-3 pb-1 text-xs leading-5 font-medium text-muted-foreground max-lg:hidden">{group.label}</p>
-            {group.items.map((item) => {
-              const Icon = ICONS[item.href] ?? Settings2;
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  onNavigate={() => leaveFor(item.href)}
-                  aria-current={item.href === current ? "page" : undefined}
-                  className="flex h-9 flex-none items-center gap-2.5 rounded-lg px-3 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground aria-[current=page]:bg-(--nav-active) aria-[current=page]:text-foreground max-lg:h-11"
-                >
-                  <Icon aria-hidden="true" className="size-4 flex-none" />
-                  {item.label}
-                </Link>
-              );
-            })}
-          </div>
-        ))}
-      </nav>
+      {/* The gliding highlight makes the list its own frame, so what sticks is a box around it. */}
+      <div className="min-w-0 self-start lg:sticky lg:top-[77px]">
+        <nav
+          ref={nav}
+          aria-label="Settings"
+          data-slide-track=""
+          className="flex gap-0.5 max-lg:-mx-4 max-lg:overflow-x-auto max-lg:px-4 max-lg:pb-1 lg:flex-col lg:gap-5"
+        >
+          <SlideMark className="rounded-lg bg-(--nav-active)" />
+          {groups.map((group) => (
+            <div key={group.label} role="group" aria-label={group.label} className="flex flex-none gap-0.5 lg:flex-col">
+              <p aria-hidden="true" className="px-3 pb-1 text-xs leading-5 font-medium text-muted-foreground max-lg:hidden">{group.label}</p>
+              {group.items.map((item) => {
+                const Icon = ICONS[item.href] ?? Settings2;
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    onNavigate={() => leaveFor(item.href)}
+                    aria-current={item.href === current ? "page" : undefined}
+                    className="flex h-9 flex-none items-center gap-2.5 rounded-lg px-3 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground aria-[current=page]:bg-(--nav-active) aria-[current=page]:text-foreground max-lg:h-11"
+                  >
+                    <Icon aria-hidden="true" className="size-4 flex-none" />
+                    {item.label}
+                  </Link>
+                );
+              })}
+            </div>
+          ))}
+        </nav>
+      </div>
       <div className="min-w-0">
         {coming && coming !== at ? <PageSkeleton path={coming} /> : <PageEnter page={at}>{children}</PageEnter>}
       </div>

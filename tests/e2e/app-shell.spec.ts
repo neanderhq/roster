@@ -75,6 +75,14 @@ test("HR reaches every set-up page from Settings", async ({ page }) => {
   await sections.filter({ hasText: "Holidays" }).click();
   await expect(page.getByRole("heading", { level: 2, name: "Holidays" })).toBeVisible();
   await expect(page.getByRole("heading", { level: 1, name: "Settings" })).toBeVisible();
+  // The list starts level with its section and stays in view while that one scrolls.
+  await settled(page);
+  const list = page.getByRole("navigation", { name: "Settings" });
+  const top = async () => (await list.boundingBox())!.y;
+  expect(Math.abs((await top()) - (await page.getByRole("heading", { level: 2, name: "Holidays" }).boundingBox())!.y)).toBeLessThan(4);
+  await page.setViewportSize({ width: 1280, height: 420 });
+  await page.evaluate(() => scrollTo(0, 400));
+  await expect.poll(top).toBe(77);
   await expect(page.getByRole("navigation", { name: "Breadcrumb" })).toContainText("Settings");
 });
 
