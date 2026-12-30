@@ -6,7 +6,7 @@ import { Suspense, useRef, useState, type ReactNode } from "react";
 import { CalendarDays, ClipboardList, Contact, House, Scale, Settings, Stamp, TreePalm, type LucideIcon } from "lucide-react";
 import { BrandIcon, PRODUCT_NAME } from "@/components/app/brand";
 import { usePicture } from "@/components/app/person-avatar";
-import { PageSkeleton } from "@/components/app/page-skeleton";
+import { PageLoader } from "@/components/app/page-loader";
 import { RecordNameProvider, useRecordName } from "@/components/app/record-name";
 import { SettingsArea } from "@/components/app/settings-area";
 import { SkipLink } from "@/components/app/skip-link";
@@ -65,7 +65,7 @@ function Frame({ company, sections, settings, waiting, account, notice, drawer, 
   const signOutForm = useRef<HTMLFormElement>(null);
   const [signingOut, setSigningOut] = useState(false);
 
-  // The highlight answers a click at once; a slow page shows its own shape until it has loaded.
+  // The highlight answers a click at once; a slow page shows the logo until it has loaded.
   const { clicked, coming, leaveFor } = useView();
   const pages = settings.flatMap((group) => group.items);
   const isSetting = (path: string) => pages.some((item) => within(path, item.href));
@@ -113,7 +113,7 @@ function Frame({ company, sections, settings, waiting, account, notice, drawer, 
           {notice}
           {/* The settings sections share one page, so the list beside them stays still. */}
           {loading ? (
-            <SettingsArea groups={settings} at={loading}><PageSkeleton path={loading} /></SettingsArea>
+            <SettingsArea groups={settings} at={loading}><PageLoader path={loading} /></SettingsArea>
           ) : (
             <PageEnter page={setting ? SETTINGS_HOME : pathname}><SettingsArea groups={settings} at={pathname}>{children}</SettingsArea></PageEnter>
           )}

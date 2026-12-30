@@ -13,7 +13,7 @@ import { cn } from "@/lib/utils";
  */
 type Target = { href: string; kind: "tab" | "filter" };
 type View = {
-  /** The destination just clicked, and the same once it takes long enough to show its loading shape. */
+  /** The destination just clicked, and the same once it takes long enough to show the loading logo. */
   clicked: string | null;
   coming: string | null;
   leaveFor: (href: string) => void;

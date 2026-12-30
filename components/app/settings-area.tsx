@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, type ReactNode } from "react";
 import { Building2, CalendarDays, CircleUserRound, FileDown, History, KeyRound, Mail, Settings2, SunMoon, type LucideIcon } from "lucide-react";
-import { PageSkeleton } from "@/components/app/page-skeleton";
+import { PageLoader } from "@/components/app/page-loader";
 import { useView } from "@/components/app/view";
 import { PageEnter, SlideMark } from "@/components/house/motion";
 import type { NavSection } from "@/features/nav";
@@ -45,12 +45,12 @@ export function SettingsArea({ groups, at, children }: { groups: NavSection[]; a
           ref={nav}
           aria-label="Settings"
           data-slide-track=""
-          className="flex gap-0.5 max-[1100px]:-mx-4 max-[1100px]:-my-1 max-[1100px]:overflow-x-auto max-[1100px]:overflow-y-hidden max-[1100px]:px-4 max-[1100px]:py-1 max-[1100px]:[scrollbar-width:none] min-[1101px]:flex-col min-[1101px]:gap-5"
+          className="flex gap-0.5 max-[1101px]:-mx-4 max-[1101px]:-my-1 max-[1101px]:overflow-x-auto max-[1101px]:overflow-y-hidden max-[1101px]:px-4 max-[1101px]:py-1 max-[1101px]:[scrollbar-width:none] min-[1101px]:flex-col min-[1101px]:gap-5"
         >
           <SlideMark className="rounded-lg bg-(--nav-active)" />
           {groups.map((group) => (
             <div key={group.label} role="group" aria-label={group.label} className="flex flex-none gap-0.5 min-[1101px]:flex-col">
-              <p aria-hidden="true" className="px-3 pb-1 text-xs leading-5 font-medium text-muted-foreground max-[1100px]:hidden">{group.label}</p>
+              <p aria-hidden="true" className="px-3 pb-1 text-xs leading-5 font-medium text-muted-foreground max-[1101px]:hidden">{group.label}</p>
               {group.items.map((item) => {
                 const Icon = ICONS[item.href] ?? Settings2;
                 return (
@@ -59,7 +59,7 @@ export function SettingsArea({ groups, at, children }: { groups: NavSection[]; a
                     href={item.href}
                     onNavigate={() => leaveFor(item.href)}
                     aria-current={item.href === current ? "page" : undefined}
-                    className="flex h-9 flex-none items-center gap-2.5 rounded-lg px-3 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground aria-[current=page]:bg-(--nav-active) aria-[current=page]:text-foreground max-[1100px]:h-11"
+                    className="flex h-9 flex-none items-center gap-2.5 rounded-lg px-3 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground aria-[current=page]:bg-(--nav-active) aria-[current=page]:text-foreground max-[1101px]:h-11"
                   >
                     <Icon aria-hidden="true" className="size-4 flex-none" />
                     {item.label}
@@ -70,8 +70,8 @@ export function SettingsArea({ groups, at, children }: { groups: NavSection[]; a
           ))}
         </nav>
       </div>
-      <div className="min-w-0">
-        {coming && coming !== at ? <PageSkeleton path={coming} /> : <PageEnter page={at}>{children}</PageEnter>}
+      <div className="min-w-0 [--loader-height:50dvh]">
+        {coming && coming !== at ? <PageLoader path={coming} /> : <PageEnter page={at}>{children}</PageEnter>}
       </div>
     </div>
   );

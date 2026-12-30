@@ -27,7 +27,7 @@ export async function pickDate(scope: Page | Locator, label: string, day: string
   await expect(calendar).toBeHidden();
 }
 
-/** Waits until the page has replaced its loading shape and nothing fades or slides any more, so colours are measured as people see them. */
+/** Waits until the page has replaced its loading logo and nothing fades or slides any more, so colours are measured as people see them. */
 export async function settled(page: Page) {
   await page.waitForFunction(() =>
     !document.querySelector("[data-page-loader]") && document.getAnimations().every((animation) => animation.playState === "finished" || animation.effect?.getTiming().iterations === Infinity),

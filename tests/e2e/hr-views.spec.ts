@@ -295,6 +295,33 @@ test("the directory keeps its views, filters and search in the same places on bo
   }
 });
 
+test("a slow page shows one beating logo, and it stands still for people who want no motion", async ({ page }) => {
+  await signIn(page, "hana@roster.test");
+  await page.goto("/");
+  await settled(page);
+  for (const motion of ["no-preference", "reduce"] as const) {
+    await page.emulateMedia({ reducedMotion: motion });
+    let open = () => {};
+    const gate = new Promise<void>((done) => { open = done; });
+    const target = motion === "reduce" ? "Calendar" : "Balances";
+    // The answers wait at the gate, so the page stays on its way.
+    await page.route("**/*_rsc=*", async (route) => { await gate; await route.continue().catch(() => {}); });
+    await page.getByRole("navigation").getByRole("link", { name: target, exact: true }).first().click();
+    const heart = page.locator("[data-heart]");
+    await expect(heart).toHaveCount(1);
+    await expect(heart).toBeVisible();
+    await expect(page.getByRole("status").filter({ hasText: `Loading ${target}` })).toHaveCount(1);
+    await expect(page.getByRole("link", { name: "Directory", exact: true }).first()).toBeVisible();
+    const beats = await heart.evaluate((el) => el.getAnimations({ subtree: true }).length);
+    expect(beats, motion).toBe(motion === "reduce" ? 0 : 3);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
+    open();
+    await expect(page.getByRole("heading", { level: 1, name: target })).toBeVisible();
+    await expect(heart).toHaveCount(0);
+    await page.unroute("**/*_rsc=*");
+  }
+});
+
 test("rows of tabs never scroll up and down and show no scroll bar", async ({ page }) => {
   await signIn(page, "hugo@roster.test");
   for (const width of [390, 768, 1440]) {

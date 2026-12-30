@@ -34,7 +34,8 @@ for (const kind of ["mouse", "touch"] as const) {
       await expect(profile).toBeVisible();
 
       // The window of the picture is the top layer, so only that one closes.
-      await profile.getByRole("button", { name: /picture of Ben Carter/ }).click();
+      // A file that cannot be used says so in that window.
+      await profile.getByLabel("Picture file for Ben Carter").setInputFiles({ name: "me.png", mimeType: "image/png", buffer: Buffer.from("no") });
       const picture = page.getByRole("dialog", { name: "Profile picture" });
       await expect(picture).toBeVisible();
       await page.waitForTimeout(400);

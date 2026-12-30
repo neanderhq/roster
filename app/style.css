@@ -8,6 +8,7 @@
  */
 :root {
   --product-mark: #9a3412; /* the logo circle, the one color this app chooses */
+  --heart-color: var(--product-mark); /* the rings of the loading logo */
 
   --status-pending-bg: #fff1d5;
   --status-pending-fg: #794705;
@@ -21,6 +22,7 @@
   --status-neutral-fg: #39434f;
 }
 .dark {
+  --heart-color: #d4d4d4;
   --status-pending-bg: #38290c;
   --status-pending-fg: #f4cb82;
   --status-approved-bg: #12301f;

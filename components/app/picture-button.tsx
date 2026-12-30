@@ -11,7 +11,6 @@ export function PictureButton({ label, tip, busy = false, className, onClick, ch
   return (
     <button
       type="button"
-      aria-label={label}
       title={tip}
       aria-busy={busy || undefined}
       aria-disabled={busy || undefined}
@@ -19,7 +18,9 @@ export function PictureButton({ label, tip, busy = false, className, onClick, ch
       onClick={(event) => (busy ? event.preventDefault() : onClick?.(event))}
       {...props}
     >
-      {children}
+      {/* Hidden text and no aria-label: the name then also counts for initials written in the picture. */}
+      <span className="sr-only">{label}</span>
+      <span aria-hidden="true" className="contents">{children}</span>
       <span
         aria-hidden="true"
         data-picture-layer=""
