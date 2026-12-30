@@ -10,7 +10,8 @@ import { FilterYear } from "@/components/app/filters";
 import { StaleSaveNotice } from "@/components/app/stale-save-notice";
 import { useActionResult } from "@/components/app/use-action-result";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { FormDialog } from "@/components/app/form-sheet";
+import { DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -151,8 +152,7 @@ function HolidayDialog({ open, holiday, year, lastYear, onClose, onCloseAutoFocu
   }
 
   return (
-    <Dialog open={open} onOpenChange={(next) => (next || busy ? undefined : onClose())}>
-      <DialogContent className="sm:max-w-md" onCloseAutoFocus={onCloseAutoFocus}>
+    <FormDialog open={open} onClose={onClose} className="sm:max-w-md" onCloseAutoFocus={onCloseAutoFocus}>
         <form onSubmit={save} noValidate className="grid gap-5">
           <DialogHeader>
             <DialogTitle>{holiday ? "Edit holiday" : "Add holiday"}</DialogTitle>
@@ -189,7 +189,6 @@ function HolidayDialog({ open, holiday, year, lastYear, onClose, onCloseAutoFocu
             </Button>
           </DialogFooter>
         </form>
-      </DialogContent>
-    </Dialog>
+    </FormDialog>
   );
 }

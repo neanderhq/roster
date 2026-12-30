@@ -1,5 +1,7 @@
+import { randomUUID } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { loadOwnRequests, loadOwnTeam, pendingInvitations } from "../../features/home/queries";
+import { submitLeave } from "../../features/leave/service";
 import { inviteStaff, revokeInvite } from "../../features/staff/service";
 import { seedUserId, setupAuthDatabase, state, viewerFor } from "./auth/helpers";
 
@@ -27,6 +29,7 @@ describe("the dashboard", () => {
 
   it("names who decides a waiting request and since when, and the newest answer", async () => {
     const id = seedUserId("ben");
+    await submitLeave(viewerFor("ben", "employee", "Ben Carter"), { startDate: "2027-09-06", endDate: "2027-09-07", idempotencyKey: randomUUID() });
     const before = await loadOwnRequests(id);
     expect(before.waiting.length).toBeGreaterThan(0);
     expect(before.approver).toBe("Mia Okafor");
@@ -42,7 +45,7 @@ describe("the dashboard", () => {
   });
 
   it("lists open and run-out invitations for HR only, not cancelled ones", async () => {
-    const invite = (name: string) => inviteStaff(hana, { name, email: `${name.toLowerCase()}@roster.test`, role: "employee", jobTitle: "", departmentId: "", managerId: "" } as never);
+    const invite = (name: string) => inviteStaff(hana, { name, email: `${name.toLowerCase()}@roster.test`, role: "employee" });
     const [first, second, third] = [await invite("Pia"), await invite("Quinn"), await invite("Rae")];
     await sql("UPDATE invitations SET created_at = now() - interval '9 days', expires_at = now() - interval '2 days' WHERE staff_id = $1", [second!.staffId]);
     await revokeInvite(hana, third!.staffId);

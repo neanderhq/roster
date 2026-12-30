@@ -68,7 +68,8 @@ export function ProfilePicture({ id, name, side = 64, mayChange }: { id: string;
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <button type="button" aria-label={label} title={has ? "Change picture" : "Add a picture"} className="relative flex-none rounded-full outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
+        <button type="button" title={has ? "Change picture" : "Add a picture"} className="relative flex-none rounded-full outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
+          <span className="sr-only">{label}</span>
           <PersonAvatar id={id} name={name} side={side} />
           <span aria-hidden="true" className="absolute -right-1 -bottom-1 grid size-6 place-items-center rounded-full border border-(--edge) bg-background text-muted-foreground">
             <Camera className="size-3.5" />

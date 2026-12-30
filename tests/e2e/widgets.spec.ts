@@ -23,6 +23,7 @@ const noOverflow = async (page: Page) => expect(await page.evaluate(() => docume
 test("an employee's dashboard is made of widgets, one column on a phone", async ({ page }) => {
   await signIn(page, "eli@roster.test");
   for (const name of ["Leave balance", "Next leave", "Next holiday", "Who's away", "Your requests", "Your team"]) await expect(page.getByRole("region", { name })).toBeVisible();
+  await settled(page);
   const boxes = await Promise.all(["Leave balance", "Next leave", "Next holiday"].map((name) => page.getByRole("region", { name }).boundingBox()));
   expect(new Set(boxes.map((box) => Math.round(box!.y))).size).toBe(1);
   expect(new Set(boxes.map((box) => Math.round(box!.height))).size).toBe(1);
@@ -61,8 +62,9 @@ test("HR approves on the left and has their own leave at the right, and sends an
   await page.goto("/");
   const invitations = page.getByRole("region", { name: /^Pending invitations/ });
   await expect(invitations).toContainText("Winnie Dahl");
+  await settled(page);
   const [approve, own] = [await page.getByRole("region", { name: /^Approve leave/ }).boundingBox(), await page.getByRole("region", { name: "Your leave" }).boundingBox()];
-  expect(Math.round(approve!.y)).toBe(Math.round(own!.y));
+  expect(Math.abs(approve!.y - own!.y)).toBeLessThanOrEqual(1);
   expect(own!.x).toBeGreaterThan(approve!.x + approve!.width);
   await noAxeViolations(page);
   await invitations.getByRole("button", { name: "Send again to Winnie Dahl" }).click();
@@ -86,9 +88,11 @@ test("the calendar has one row of controls where they fit and two where they do 
   await page.setViewportSize({ width: 1920, height: 1000 });
   await page.goto("/calendar?range=2w&from=2026-12-28");
   await expect(page.getByRole("heading", { level: 2, name: /away/ })).toBeVisible();
+  await settled(page);
   expect(Math.abs((await middle(today)) - (await middle(search)))).toBeLessThanOrEqual(1);
   expect(Math.abs((await middle(today)) - (await middle(range)))).toBeLessThanOrEqual(1);
   await page.setViewportSize({ width: 1280, height: 900 });
+  await settled(page);
   expect(Math.abs((await middle(today)) - (await middle(range)))).toBeLessThanOrEqual(1);
   expect(await middle(search)).toBeGreaterThan(await middle(today));
   expect(Math.abs((await middle(search)) - (await middle(page.getByRole("heading", { level: 2, name: /away/ }))))).toBeLessThanOrEqual(1);

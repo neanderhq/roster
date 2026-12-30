@@ -1,10 +1,10 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useState, type ComponentProps, type ReactNode } from "react";
 import { useSearchParams } from "next/navigation";
 import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
-import { DialogContent } from "@/components/ui/dialog";
+import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { useView } from "@/components/app/view";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 
@@ -87,6 +87,28 @@ export function FormSheet({
         onDiscard={() => {
           setAsking(false);
           leave();
+        }}
+      />
+    </>
+  );
+}
+
+/** A small window with its own form. Closing it from outside asks first when something was typed. */
+export function FormDialog({ open, onClose, children, ...content }: { open: boolean; onClose: () => void } & ComponentProps<typeof DialogContent>) {
+  const [asking, setAsking] = useState(false);
+  const [state, setState] = useState({ open, dirty: false });
+  if (state.open !== open) setState({ open, dirty: false });
+  return (
+    <>
+      <Dialog open={open} onOpenChange={(next) => (next ? undefined : state.dirty ? setAsking(true) : onClose())}>
+        <DialogContent {...content} onInput={() => setState({ open, dirty: true })}>{children}</DialogContent>
+      </Dialog>
+      <DiscardQuestion
+        open={asking}
+        onOpenChange={setAsking}
+        onDiscard={() => {
+          setAsking(false);
+          onClose();
         }}
       />
     </>

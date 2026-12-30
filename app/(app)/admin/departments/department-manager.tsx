@@ -10,7 +10,8 @@ import { useActionResult } from "@/components/app/use-action-result";
 import { GroupAvatar } from "@/components/house/group-avatar";
 import { PendingLabel } from "@/components/house/motion";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { FormDialog } from "@/components/app/form-sheet";
+import { DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -160,8 +161,7 @@ function RenameDialog({ open, department, onClose, onCloseAutoFocus }: { open: b
   }
 
   return (
-    <Dialog open={open} onOpenChange={(next) => (next || busy ? undefined : onClose())}>
-      <DialogContent className="sm:max-w-md" onCloseAutoFocus={onCloseAutoFocus} aria-describedby={undefined}>
+    <FormDialog open={open} onClose={onClose} className="sm:max-w-md" onCloseAutoFocus={onCloseAutoFocus} aria-describedby={undefined}>
         <form onSubmit={save} noValidate className="grid gap-5">
           <DialogHeader>
             <DialogTitle>Rename department</DialogTitle>
@@ -192,7 +192,6 @@ function RenameDialog({ open, department, onClose, onCloseAutoFocus }: { open: b
             </Button>
           </DialogFooter>
         </form>
-      </DialogContent>
-    </Dialog>
+    </FormDialog>
   );
 }

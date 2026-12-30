@@ -110,7 +110,7 @@ describe("reminders", () => {
     expect(await mine()).toBe(1);
     expect(await mine()).toBe(1);
     await drain();
-    const mail = reminders().find((item) => item.message.to === "mia@roster.test")!;
+    const mail = reminders().find((item) => item.message.to === "mia@roster.test" && item.message.subject.includes("Ana Silva"))!;
     expect(mail.message.subject).toBe("Reminder: leave request from Ana Silva");
     at("2027-02-11T08:59:00.000Z");
     expect(await mine()).toBe(1);

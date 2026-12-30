@@ -59,6 +59,7 @@ export function HolidayImport({ year }: { year: number }) {
       return;
     }
     report(result, { success: ({ added, renamed }) => (added ? `${holidays(added)} added` : `${renamed} ${renamed === 1 ? "name" : "names"} changed`) });
+    setText("");
     setOpen(false);
     if (result.data.year !== year) router.replace(`/admin/holidays?year=${result.data.year}`, { scroll: false });
     router.refresh();
@@ -70,10 +71,7 @@ export function HolidayImport({ year }: { year: number }) {
       onOpenChange={(next) => {
         if (busy === "save") return;
         setOpen(next);
-        if (next) {
-          setText("");
-          startOver();
-        }
+        if (next) startOver();
       }}
     >
       <DialogTrigger asChild>

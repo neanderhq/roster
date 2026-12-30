@@ -1,6 +1,7 @@
 "use client"
 
 import * as React from "react"
+import { closeUnlessWorking, dismissal } from "@/lib/dismiss"
 import { cn } from "@/lib/utils"
 import { XIcon } from "lucide-react"
 import { Dialog as SheetPrimitive } from "radix-ui"
@@ -19,7 +20,7 @@ function SheetClose({ ...props }: React.ComponentProps<typeof SheetPrimitive.Clo
   return <SheetPrimitive.Close data-slot="sheet-close" {...props} />
 }
 
-function SheetContent({ className, children, ...props }: React.ComponentProps<typeof SheetPrimitive.Content>) {
+function SheetContent({ className, children, onInteractOutside, onEscapeKeyDown, ...props }: React.ComponentProps<typeof SheetPrimitive.Content>) {
   return (
     <SheetPrimitive.Portal>
       <SheetPrimitive.Overlay data-slot="sheet-overlay" data-motion="overlay" className="fixed inset-0 z-50 bg-black/50" />
@@ -28,10 +29,11 @@ function SheetContent({ className, children, ...props }: React.ComponentProps<ty
         data-drawer=""
         data-motion="drawer"
         className={cn("fixed z-50 bg-popover shadow-lg outline-none sm:w-[min(calc(100vw-24px),560px)]!", className)}
+        {...dismissal({ onInteractOutside, onEscapeKeyDown })}
         {...props}
       >
         {children}
-        <SheetPrimitive.Close className="absolute top-3 right-3 grid size-9 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-accent hover:text-foreground max-md:size-11 [&_svg]:size-4">
+        <SheetPrimitive.Close onClick={closeUnlessWorking} className="absolute top-3 right-3 grid size-9 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-accent hover:text-foreground max-md:size-11 [&_svg]:size-4">
           <XIcon aria-hidden="true" />
           <span className="sr-only">Close</span>
         </SheetPrimitive.Close>

@@ -1,6 +1,7 @@
 "use client"
 
 import * as React from "react"
+import { closeUnlessWorking, dismissal } from "@/lib/dismiss"
 import { cn } from "@/lib/utils"
 import { XIcon } from "lucide-react"
 import { Dialog as DialogPrimitive } from "radix-ui"
@@ -52,6 +53,8 @@ function DialogContent({
   className,
   children,
   showCloseButton = true,
+  onInteractOutside,
+  onEscapeKeyDown,
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Content> & {
   showCloseButton?: boolean
@@ -66,12 +69,14 @@ function DialogContent({
           "fixed inset-0 z-50 m-auto grid h-fit max-h-[calc(100dvh-2rem)] w-full max-w-[calc(100%-2rem)] overflow-y-auto gap-4 border bg-popover p-6 shadow-lg outline-none sm:max-w-lg",
           className
         )}
+        {...dismissal({ onInteractOutside, onEscapeKeyDown })}
         {...props}
       >
         {children}
         {showCloseButton && (
           <DialogPrimitive.Close
             data-slot="dialog-close"
+            onClick={closeUnlessWorking}
             className="absolute top-3.5 right-3.5 grid size-9 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-accent hover:text-foreground max-md:size-11 [&_svg]:size-4"
           >
             <XIcon />

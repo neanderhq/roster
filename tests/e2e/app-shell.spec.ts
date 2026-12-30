@@ -89,7 +89,7 @@ test("moving around changes only the content, never the document or the shell", 
 
   for (const name of ["My leave", "Directory", "Balances", "Settings"]) {
     await page.locator("[data-app-sidebar]").getByRole("link", { name, exact: true }).click();
-    await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: name === "Settings" ? "General" : name })).toBeVisible();
     await expect(kept).toHaveCount(count);
   }
   await page.locator("[data-app-sidebar]").getByRole("link", { name: "My leave", exact: true }).click();
