@@ -12,7 +12,7 @@ export default async function ForgotPasswordPage() {
   await connection();
   if (emailIsOff()) {
     return (
-      <AuthPage title="Forgot your password?" description="Email is not set up in this app, so it cannot send you a link to choose a new one. Tell your HR team.">
+      <AuthPage title="Forgot your password?" description="Email is not set up in this app, so it cannot send you a link to choose a new one. Ask your HR team: they can give you one.">
         <Button asChild>
           <Link href="/sign-in">Back to sign in</Link>
         </Button>

@@ -6,7 +6,7 @@ import { FakeSender } from "../../lib/email/fake-sender";
 import { drainOutbox, enqueueEmail } from "../../lib/email/outbox";
 import { registry } from "../../lib/email/templates/registry";
 import { withTransaction } from "../../lib/db/tx";
-import { sendPasswordChangedEmail } from "../../lib/auth/recovery";
+import { afterPasswordChange } from "../../lib/auth/recovery";
 import { approveLeave, cancelLeave, rejectLeave } from "../../features/approvals/service";
 import { addHoliday } from "../../features/holidays/service";
 import { editLeave, recordLeaveForEmployee, submitLeave } from "../../features/leave/service";
@@ -51,7 +51,7 @@ describe("F: every email kind", () => {
     const changed = await authRequest("/change-password", { cookie, body: { currentPassword: "Roster-Test-Password-1", newPassword: "Roster-Test-Password-2", revokeOtherSessions: true } });
     expect(changed.status).toBe(200);
     // What the account page's passwordChangedAction does after a successful change.
-    await sendPasswordChangedEmail({ id: id("chen"), email: "chen@roster.test" });
+    await afterPasswordChange({ id: id("chen"), email: "chen@roster.test" });
 
     const submitted = await submitLeave(ben, { startDate: "2027-11-15", endDate: "2027-11-16", note: NOTE, idempotencyKey: randomUUID() });
     await approveLeave(mia, { requestId: submitted.id, version: await version(submitted.id) });

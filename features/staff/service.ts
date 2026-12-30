@@ -2,6 +2,7 @@ import "server-only";
 import { and, eq, inArray, isNull, lt, sql } from "drizzle-orm";
 import { z } from "zod";
 import { getAuth } from "@/lib/auth/server";
+import { createResetToken, endResetLinks } from "@/lib/auth/recovery";
 import { hashToken, invitationToken } from "@/lib/auth/tokens";
 import { writeAudit } from "@/lib/audit";
 import { getClock } from "@/lib/clock";
@@ -9,7 +10,7 @@ import { withTransaction, type Tx } from "@/lib/db/tx";
 import { account, balanceAdjustments, companySettings, departments, invitations, leaveEntitlements, leaveRequests, session, staff, throttleEvents, user, verification } from "@/lib/db/schema";
 import { appLink } from "@/lib/email/links";
 import { dropQueuedEmail, drainAfterCommit, enqueueEmail } from "@/lib/email/outbox";
-import { deliverySql, invitationKey, type Delivery } from "@/lib/email/state";
+import { deliverySql, emailIsOff, invitationKey, type Delivery } from "@/lib/email/state";
 import { getEnv } from "@/lib/env";
 import { DomainError, mapPgError } from "@/lib/errors";
 import { logger } from "@/lib/logger";
@@ -778,6 +779,7 @@ export async function deactivateStaff(actor: Viewer, rawInput: unknown, requestH
         .returning({ version: staff.version });
       const open = await openInvitation(tx, input.userId);
       if (open) await closeInvitation(tx, open.id);
+      await endResetLinks(tx, input.userId);
       await tx.delete(session).where(eq(session.userId, input.userId));
       const leave = await closeLeaverLeave(tx, input.userId, actor);
       outbox = leave.outbox;
@@ -802,6 +804,26 @@ export async function deactivateStaff(actor: Viewer, rawInput: unknown, requestH
   await drainAfterCommit(outbox);
   const warning = await setBan(input.userId, { reason: input.reason }, requestHeaders);
   return { version, warning, closedLeave };
+}
+
+/**
+ * While email is off, "Forgot password?" cannot reach anyone, so HR passes on the link instead. The password
+ * stays as it is until the person uses it. HR admins can do this for each other, as they can already change
+ * anyone's access; for themselves there is "Change password", which asks for the current one. Never logged.
+ */
+export async function passwordLink(actor: Viewer, staffId: string): Promise<string> {
+  requireHr(actor);
+  if (!emailIsOff()) throw new DomainError("INVALID", "Email is set up. They can use \"Forgot password?\" on the sign-in page.");
+  if (actor.userId === staffId) throw new DomainError("INVALID", "Change your own password from your account.");
+  return withTransaction(async (tx) => {
+    const person = await lockPerson(tx, staffId);
+    if (!person) throw new DomainError("NOT_FOUND", "Not found");
+    const [credential] = await tx.select({ id: account.id }).from(account).where(and(eq(account.userId, staffId), eq(account.providerId, "credential"))).limit(1);
+    if (person.status !== "active" || !credential) throw new DomainError("INVALID", `${person.name} has no password to reset`);
+    const token = await createResetToken(tx, staffId);
+    await writeAudit(tx, { actorId: actor.userId, action: "staff.password_link_made", entityType: "staff", entityId: staffId });
+    return appLink("/reset-password", { token });
+  });
 }
 
 export async function reactivateStaff(actor: Viewer, rawInput: unknown, requestHeaders?: Headers): Promise<AccessResult & { invited: boolean }> {

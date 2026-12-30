@@ -51,14 +51,14 @@ export default async function EmailAdminPage() {
       <div className="flex flex-col gap-4">
         {off ? (
           <p role="status" className="rounded-lg bg-status-pending-bg px-4 py-3 text-sm text-status-pending-fg">
-            Email is not set up, so nobody gets invitations, messages about leave, reminders or links to reset a password. Emails from this time are not sent later either. You can copy an invitation link from a person&apos;s page.
+            Email is not set up, so nobody gets invitations, messages about leave, reminders or links to reset a password. Emails from this time are not sent later either. You can copy an invitation link or a password link from a person&apos;s page.
           </p>
         ) : null}
         <SummaryNumbers label="Emails by status" items={(Object.keys(LABELS) as Array<keyof typeof LABELS>).map((status) => ({ label: LABELS[status], value: counts[status], attention: status === "failed" ? "warning" : status === "dead" ? "critical" : undefined }))} />
         {rows.length === 0 && off ? null : rows.length === 0 ? (
           <EmptyState icon={MailCheck} title="Nothing needs attention" description="Every email has been sent or is on its way." />
         ) : (
-          <DataTable columns={columns} rows={rows} rowKey={(row) => row.id} path="/admin/email" params={{}} caption="Failed and undelivered emails" />
+          <DataTable columns={off ? columns.filter((column) => column.key !== "next" && column.key !== "retry") : columns} rows={rows} rowKey={(row) => row.id} path="/admin/email" params={{}} caption="Failed and undelivered emails" />
         )}
       </div>
     </>

@@ -11,6 +11,7 @@ import {
   deleteDepartment,
   invitationLink,
   invitationResult,
+  passwordLink,
   inviteStaff,
   reactivateStaff,
   renameDepartment,
@@ -37,6 +38,8 @@ export const resendInviteAction = authorizedAction(policies.manageStaff, staffId
 });
 
 export const invitationLinkAction = authorizedAction(policies.manageStaff, staffIdSchema, async (viewer, { userId }) => ({ link: await invitationLink(viewer, userId) }));
+
+export const passwordLinkAction = authorizedAction(policies.manageStaff, staffIdSchema, async (viewer, { userId }) => ({ link: await passwordLink(viewer, userId) }));
 
 export const revokeInviteAction = authorizedAction(policies.manageStaff, staffIdSchema, async (viewer, { userId }) => {
   await revokeInvite(viewer, userId);

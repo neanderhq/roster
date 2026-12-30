@@ -4,6 +4,7 @@ import { PersonAvatar } from "@/components/app/person-avatar";
 import { PersonStatusBadge } from "@/components/app/person-status-badge";
 import { loadDirectoryProfile } from "@/features/directory/queries";
 import { formatDate, formatWeekdays } from "@/lib/dates/format";
+import { emailIsOff } from "@/lib/email/state";
 import type { Viewer } from "@/lib/authz/viewer";
 import { authorizePage } from "@/lib/authz/page";
 import { policies } from "@/lib/authz/policies";
@@ -26,7 +27,7 @@ export async function loadProfile(viewer: Viewer, personId: string) {
   const { person, showLeave } = profile;
   const { today, year, timezone } = await leavePageData();
   const [balance, recent] = showLeave ? await Promise.all([loadBalance(person.id, year, today), recentLeave(person.id)]) : [null, []];
-  const staff = policies.manageStaff.check(viewer) ? await forHr(person.id) : null;
+  const staff = policies.manageStaff.check(viewer) ? await forHr(viewer, person.id) : null;
   return { ...profile, timezone, balance, recent, staff };
 }
 /** What a person's page and drawer are called in the browser tab. */
@@ -110,6 +111,7 @@ export function ProfileBody({ profile: { person, reports, showLeave, timezone, b
               name={person.name}
               version={staff.member.version}
               deactivated={person.status === "deactivated"}
+              canReset={staff.canReset}
               openLeave={staff.openLeave}
               reports={reports}
               managers={staff.managers}
@@ -123,7 +125,7 @@ export function ProfileBody({ profile: { person, reports, showLeave, timezone, b
 }
 
 /** What only HR sees and changes. Asked for after the policy check, never for anyone else. */
-async function forHr(personId: string) {
+async function forHr(viewer: Viewer, personId: string) {
   const [member, options, managers, invitation, activity, openLeave] = await Promise.all([
     loadStaffMember(personId),
     loadInviteOptions(),
@@ -132,7 +134,7 @@ async function forHr(personId: string) {
     loadStaffActivity(personId),
     loadOpenLeave(personId),
   ]);
-  return member ? { member, options, managers, invitation, activity, openLeave } : null;
+  return member ? { member, canReset: emailIsOff() && member.status === "active" && personId !== viewer.userId, options, managers, invitation, activity, openLeave } : null;
 }
 
 function describe(value: unknown): string {

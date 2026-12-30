@@ -14,7 +14,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
 import { ConfirmDialog } from "@/components/app/confirm-dialog";
 import { useActionResult } from "@/components/app/use-action-result";
-import { deactivateStaffAction, reactivateStaffAction } from "@/features/staff/actions";
+import { CopyLink } from "@/components/app/copy-link";
+import { deactivateStaffAction, passwordLinkAction, reactivateStaffAction } from "@/features/staff/actions";
 import { formatDates } from "@/components/balance-breakdown";
 import type { OpenLeaveRow } from "@/features/leave/leaver";
 import { KIND_LABELS } from "@/lib/leave-kinds";
@@ -25,6 +26,7 @@ export function AccessPanel({
   name,
   version,
   deactivated,
+  canReset,
   openLeave,
   reports,
   managers,
@@ -34,6 +36,8 @@ export function AccessPanel({
   name: string;
   version: number;
   deactivated: boolean;
+  /** Email is off and they have a password, so HR passes on the link to choose a new one. */
+  canReset: boolean;
   /** Waiting and planned leave, which deactivating closes, and leave that has begun, which stays. */
   openLeave: OpenLeaveRow[];
   reports: Option[];
@@ -79,6 +83,7 @@ export function AccessPanel({
   return (
     <Panel title="Access">
       <PanelBody className="flex flex-col gap-4">
+        {canReset ? <ResetPassword userId={userId} name={name} /> : null}
         <p className="text-sm text-muted-foreground">Deactivating blocks sign-in at once and closes leave that has not started. Balances and history stay.</p>
         <div>
           <Dialog open={open} onOpenChange={setOpen}>
@@ -149,6 +154,34 @@ export function AccessPanel({
         </div>
       </PanelBody>
     </Panel>
+  );
+}
+
+/** HR never sees or types the password: they pass on a link, as the email would. */
+function ResetPassword({ userId, name }: { userId: string; name: string }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <p className="text-sm text-muted-foreground">Email is not set up, so &quot;Forgot password?&quot; cannot help {name}. You can give them a link to choose a new password.</p>
+      <div>
+        <Dialog open={open} onOpenChange={setOpen}>
+          <DialogTrigger asChild>
+            <Button variant="outline">Reset password</Button>
+          </DialogTrigger>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Reset {name}&apos;s password?</DialogTitle>
+              <DialogDescription>Copy the link and send it to {name} yourself. It works once, for 1 hour, and stops any link you copied before. Whoever has it can sign in as {name}.</DialogDescription>
+            </DialogHeader>
+            <p className="text-sm text-muted-foreground">Their password stays the same until they choose a new one. Then they are signed out everywhere.</p>
+            <DialogFooter>
+              <Button variant="outline" onClick={() => setOpen(false)}>Cancel</Button>
+              <CopyLink get={() => passwordLinkAction({ userId })} name={name} field="Password link" main onCopied={() => setOpen(false)} />
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+      </div>
+    </>
   );
 }
 
