@@ -45,7 +45,7 @@ export function SettingsArea({ groups, at, children }: { groups: NavSection[]; a
           ref={nav}
           aria-label="Settings"
           data-slide-track=""
-          className="flex gap-0.5 max-[1100px]:-mx-4 max-[1100px]:overflow-x-auto max-[1100px]:px-4 max-[1100px]:pb-1 min-[1101px]:flex-col min-[1101px]:gap-5"
+          className="flex gap-0.5 max-[1100px]:-mx-4 max-[1100px]:-my-1 max-[1100px]:overflow-x-auto max-[1100px]:overflow-y-hidden max-[1100px]:px-4 max-[1100px]:py-1 max-[1100px]:[scrollbar-width:none] min-[1101px]:flex-col min-[1101px]:gap-5"
         >
           <SlideMark className="rounded-lg bg-(--nav-active)" />
           {groups.map((group) => (

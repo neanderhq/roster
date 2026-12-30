@@ -282,7 +282,7 @@ test("the directory keeps its views, filters and search in the same places on bo
       await page.goto(path);
       await settled(page);
       const box = async (one: ReturnType<Page["locator"]>) => (await one.boundingBox())!;
-      const views = await box(page.getByRole("navigation", { name: "Directory view" }));
+      const views = await box(page.getByRole("navigation", { name: "Directory view" }).locator("[data-slide-track]"));
       const department = await box(page.getByRole("combobox", { name: /^Department/ }));
       const search = await box(page.getByLabel("Search directory"));
       if (width >= 768) expect(department.y).toBe(views.y);
@@ -292,6 +292,22 @@ test("the directory keeps its views, filters and search in the same places on bo
     }
     expect(places[1], `at ${width}`).toEqual(places[0]);
     await noOverflow(page);
+  }
+});
+
+test("rows of tabs never scroll up and down and show no scroll bar", async ({ page }) => {
+  await signIn(page, "hugo@roster.test");
+  for (const width of [390, 768, 1440]) {
+    await page.setViewportSize({ width, height: 850 });
+    for (const path of ["/directory", "/approvals", "/leave", "/calendar", "/admin/audit"]) {
+      await page.goto(path);
+      await settled(page);
+      const wrong = await page.locator("main nav").evaluateAll((rows) => rows
+        .filter((row) => getComputedStyle(row).overflowX !== "visible")
+        .filter((row) => row.scrollHeight > row.clientHeight || getComputedStyle(row).overflowY !== "hidden" || getComputedStyle(row).scrollbarWidth !== "none")
+        .map((row) => row.getAttribute("aria-label")));
+      expect(wrong, `${path} at ${width}`).toEqual([]);
+    }
   }
 });
 

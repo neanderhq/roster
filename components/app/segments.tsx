@@ -6,13 +6,13 @@ import { SlideMark } from "@/components/house/motion";
 
 export type Segment = { href: string; label: string; count?: number; current: boolean };
 
-/** One choice out of a few views, each with its own address. The highlight glides to the chosen one. */
+/** One choice out of a few views, each with its own address. The highlight glides to the chosen one. Too narrow, it scrolls sideways without a bar; the edge of 4 px is room for the focus ring. */
 export function Segments({ label, items }: { label: string; items: Segment[] }) {
   const { target, openTab } = useView();
   const next = target?.kind === "tab" && items.some((item) => item.href === target.href) ? target.href : null;
   return (
-    <nav aria-label={label} className="min-w-0 max-w-full overflow-x-auto">
-      <div data-slide-track="" className="inline-flex h-9 w-fit items-center rounded-lg bg-muted p-0.5 max-md:h-12">
+    <nav aria-label={label} className="-m-1 min-w-0 max-w-[calc(100%+8px)] overflow-x-auto overflow-y-hidden p-1 [scrollbar-width:none]">
+      <div data-slide-track="" className="flex h-9 w-fit items-center rounded-lg bg-muted p-0.5 max-md:h-12">
         <SlideMark className="rounded-md bg-(--segment-active) shadow-sm" />
         {items.map((item) => (
           <Link
