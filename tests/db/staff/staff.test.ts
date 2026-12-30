@@ -220,7 +220,7 @@ describe("departments", () => {
     await setDepartmentArchived(hana, { id, archived: true });
     expect((await sql(`SELECT 1 FROM staff WHERE department_id = $1`, [id])).rows).toHaveLength(1);
     expect((await departmentFilters()).at(-1)).toEqual({ id, name: "Old Office (archived)" });
-    const actions = (await sql(`SELECT action FROM audit_events WHERE entity_id = $1 ORDER BY id`, [id])).rows.map((row) => row.action);
+    const actions = (await sql(`SELECT action FROM audit_log WHERE entity_id = $1 ORDER BY id`, [id])).rows.map((row) => row.action);
     expect(actions).toEqual(["department.created", "department.archived", "department.restored", "department.archived"]);
   });
 

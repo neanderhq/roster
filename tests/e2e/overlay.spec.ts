@@ -148,6 +148,7 @@ for (const kind of ["mouse", "touch"] as const) {
       // With the person's menu open, the first press closes only that one.
       await menu.getByRole("button", { name: /^User menu for/ }).click();
       await expect(page.getByRole("menuitem", { name: "Sign out" })).toBeVisible();
+      await page.waitForTimeout(400);
       await outside(page, 384, 500);
       await expect(page.getByRole("menuitem", { name: "Sign out" })).toBeHidden();
       await expect(menu).toBeVisible();

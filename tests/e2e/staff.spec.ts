@@ -75,7 +75,7 @@ test("HR renames and deletes a department from its menu", async ({ page }) => {
   await page.goto("/admin/departments");
   await page.getByLabel("New department").fill("Field work");
   await page.getByRole("button", { name: "Add department" }).click();
-  const list = page.getByRole("list", { name: "Departments" });
+  const list = page.getByRole("list", { name: "Departments", exact: true });
   await list.getByRole("button", { name: "Actions for Field work" }).click();
   await page.getByRole("menuitem", { name: "Rename" }).click();
   const dialog = page.getByRole("dialog", { name: "Rename department" });
