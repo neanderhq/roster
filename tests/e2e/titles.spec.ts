@@ -51,6 +51,47 @@ test("the tab follows the menu, drawers, Back and Forward", async ({ page }) => 
   await titled(page, "Directory");
 });
 
+test("the loading logo leaves when its page arrives at the same moment", async ({ page }) => {
+  // The wait before the logo ends exactly when the page has arrived: run it at the moment it is called off.
+  await page.addInitScript(() => {
+    const waits = new Map<unknown, () => void>();
+    const [set, clear] = [window.setTimeout.bind(window), window.clearTimeout.bind(window)];
+    window.setTimeout = ((run: () => void, ms?: number, ...rest: unknown[]) => {
+      const id = set(run, ms, ...rest);
+      if (ms === 120) waits.set(id, run);
+      return id;
+    }) as typeof window.setTimeout;
+    window.clearTimeout = ((id?: number) => {
+      const run = waits.get(id);
+      waits.delete(id);
+      clear(id);
+      run?.();
+    }) as typeof window.clearTimeout;
+  });
+  await signIn(page, "hana@roster.test");
+  const menu = page.getByRole("navigation", { name: "Main navigation" });
+  for (const [link, title] of [["Directory", "Directory"], ["Dashboard", "Dashboard"], ["Directory", "Directory"]] as const) {
+    await menu.getByRole("link", { name: link }).click();
+    await titled(page, title);
+    await expect(page.getByRole("main").getByRole("heading", { level: 1 })).toBeVisible();
+    await expect(page.getByText(/^Loading /)).toHaveCount(0);
+  }
+});
+
+test("clicking the page you are on calls off a slow one", async ({ page }) => {
+  await signIn(page, "hana@roster.test");
+  const menu = page.getByRole("navigation", { name: "Main navigation" });
+  await page.route(/\/approvals\?/, async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 3000));
+    await route.continue().catch(() => undefined);
+  });
+  await menu.getByRole("link", { name: "Approvals" }).click();
+  await expect(page.getByText("Loading Approvals")).toBeAttached();
+  await menu.getByRole("link", { name: "Dashboard" }).click();
+  await expect(page.getByText("Loading Approvals")).toHaveCount(0);
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Hello");
+});
+
 test("a request names itself only to people who may see it", async ({ browser }) => {
   const open = async (email: string) => {
     const page = await (await browser.newContext()).newPage();

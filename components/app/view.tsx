@@ -43,19 +43,21 @@ export function ViewProvider({ children }: { children: ReactNode }) {
   const [target, setTarget] = useOptimistic<Target | null>(null);
 
   const [clicked, leaveFor] = useState<string | null>(null);
-  const [coming, setComing] = useState<string | null>(null);
-  const [seen, setSeen] = useState(pathname);
-  if (seen !== pathname) {
-    setSeen(pathname);
+  const [seen, setSeen] = useState({ pathname, visit: 0 });
+  if (seen.pathname !== pathname) {
+    setSeen({ pathname, visit: seen.visit + 1 });
     leaveFor(null);
-    setComing(null);
   }
   // Pages loaded ahead show at once. Otherwise the shape of the next page replaces the old one, never the old data under a new title.
+  // The wait belongs to one click on one visit: a timer that ends just as the page arrives must not bring the logo back.
+  const { visit } = seen;
+  const [late, setLate] = useState<{ href: string; visit: number } | null>(null);
+  const coming = clicked && clicked !== pathname && late?.href === clicked && late.visit === visit ? clicked : null;
   useEffect(() => {
     if (!clicked || clicked === pathname) return;
-    const timer = setTimeout(() => setComing(clicked), 120);
+    const timer = setTimeout(() => setLate({ href: clicked, visit }), 120);
     return () => clearTimeout(timer);
-  }, [clicked, pathname]);
+  }, [clicked, pathname, visit]);
 
   const view = useMemo<View>(() => {
     const shown = target && target.href.split("?")[0] === pathname ? (target.href.split("?")[1] ?? "") : search;
