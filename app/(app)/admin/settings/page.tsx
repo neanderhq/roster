@@ -7,7 +7,7 @@ import { authorizePage } from "@/lib/authz/page";
 import { policies } from "@/lib/authz/policies";
 import { SettingsForm } from "./settings-form";
 
-export const metadata = { title: "Settings" };
+export const metadata = { title: "General" };
 
 export default async function SettingsPage() {
   await authorizePage(policies.manageLeaveSettings);
@@ -16,7 +16,7 @@ export default async function SettingsPage() {
   const reach = await defaultReach(year);
   return (
     <>
-      <PageHeader title="Settings" description="Logo, company name, time zone, default allowance and the fallback approver." />
+      <PageHeader title="General" description="Logo, company name, time zone, default allowance and the fallback approver." />
       {settings.fallbackApproverId && !approvers.some((approver) => approver.id === settings.fallbackApproverId) ? (
         <p role="alert" className="mb-4 rounded-lg bg-status-pending-bg p-3 text-sm text-status-pending-fg">
           The current fallback approver is no longer an active HR admin. Choose another one below.

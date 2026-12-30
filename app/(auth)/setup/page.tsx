@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { publisherSetupAvailable } from "@/lib/auth/publisher-admin";
 import { SetupForm } from "./setup-form";
 
-export const metadata = { title: "Set up Neander Employee Directory & Leave", referrer: "no-referrer" } as const;
+export const metadata = { title: "Set up", referrer: "no-referrer" } as const;
 export const dynamic = "force-dynamic";
 
 export default async function SetupPage() {

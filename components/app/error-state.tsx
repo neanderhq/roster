@@ -1,7 +1,22 @@
 "use client";
 
+import { useEffect } from "react";
 import { TriangleAlert } from "lucide-react";
+import { PRODUCT_NAME } from "@/components/app/brand";
 import { Button } from "@/components/ui/button";
+
+/** Names a failed page in the browser tab, for as long as it is shown. */
+export function useErrorTitle() {
+  useEffect(() => {
+    const before = document.title;
+    const failed = `Something went wrong · ${PRODUCT_NAME}`;
+    document.title = failed;
+    // After a move to another page the tab already has that page's title.
+    return () => {
+      if (document.title === failed) document.title = before;
+    };
+  }, []);
+}
 
 export function ErrorState({
   title = "Something went wrong",

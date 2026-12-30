@@ -2,6 +2,8 @@ import Link from "next/link";
 import { FileQuestion } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
+export const metadata = { title: "Page not found" };
+
 /** The one page for a missing record and for every permission failure, so neither is distinguishable. */
 export default function NotFound() {
   return (

@@ -11,7 +11,7 @@ import { policies } from "@/lib/authz/policies";
 import { formatInstant } from "@/lib/dates/format";
 import { RetryAll, RetryNow } from "./retry-buttons";
 
-export const metadata = { title: "Email delivery" };
+export const metadata = { title: "Email" };
 export const dynamic = "force-dynamic";
 
 const LABELS = { pending: "Pending", sending: "Sending", sent: "Sent", failed: "Failed", dead: "Not delivered" } as const;
@@ -42,7 +42,7 @@ export default async function EmailAdminPage() {
   return (
     <>
       <PageHeader
-        title="Email delivery"
+        title="Email"
         description="Emails that fail are tried again automatically. The ones not delivered need you."
         action={<RetryAll count={rows.filter((row) => row.status === "failed" && row.retryable).length} />}
       />

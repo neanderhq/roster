@@ -5,6 +5,7 @@ import { PersonStatusBadge } from "@/components/app/person-status-badge";
 import { loadDirectoryProfile } from "@/features/directory/queries";
 import { formatDate, formatWeekdays } from "@/lib/dates/format";
 import type { Viewer } from "@/lib/authz/viewer";
+import { authorizePage } from "@/lib/authz/page";
 import { policies } from "@/lib/authz/policies";
 import { loadBalance } from "@/features/balances/queries";
 import { leavePageData } from "@/features/leave/page-data";
@@ -27,6 +28,12 @@ export async function loadProfile(viewer: Viewer, personId: string) {
   const [balance, recent] = showLeave ? await Promise.all([loadBalance(person.id, year, today), recentLeave(person.id)]) : [null, []];
   const staff = policies.manageStaff.check(viewer) ? await forHr(person.id) : null;
   return { ...profile, timezone, balance, recent, staff };
+}
+/** What a person's page and drawer are called in the browser tab. */
+export async function profileMetadata({ params }: { params: Promise<{ personId: string }> }) {
+  const viewer = await authorizePage(policies.viewDirectory);
+  const profile = await loadDirectoryProfile(viewer, (await params).personId);
+  return { title: profile?.person.name ?? "Page not found" };
 }
 export type Profile = NonNullable<Awaited<ReturnType<typeof loadProfile>>>;
 

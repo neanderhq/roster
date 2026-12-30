@@ -16,7 +16,8 @@ import project from "../project.json";
 const inter = localFont({ src: "./fonts/InterVariable.woff2", weight: "100 900", display: "swap", declarations: [{ prop: "font-family", value: "Inter" }] });
 
 export const metadata = {
-  title: project.name,
+  // The browser tab: "Page title · App name". Every page names itself; tests/unit/titles.test.ts checks that.
+  title: { template: `%s · ${project.name}`, default: project.name },
   // The mark from the side panel. /favicon.ico is there too, for browsers that ask without reading this.
   icons: {
     icon: [

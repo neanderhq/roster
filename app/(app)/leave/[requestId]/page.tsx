@@ -5,13 +5,16 @@ import { RecordName } from "@/components/app/record-name";
 import { StatusBadge } from "@/components/status-badge";
 import { leavePageData } from "@/features/leave/page-data";
 import { loadLeaveDetail } from "@/features/leave/queries";
+import { requestTitle } from "@/features/leave/title";
 import { authorizePage } from "@/lib/authz/page";
 import { policies } from "@/lib/authz/policies";
 import { KIND_LABELS } from "@/lib/leave-kinds";
 import { formatLeave } from "@/lib/dates/format";
 import { plural, RequestActivity, requestButtons, RequestSummary } from "./request-detail";
 
-export const metadata = { title: "Leave request" };
+export async function generateMetadata({ params }: { params: Promise<{ requestId: string }> }) {
+  return { title: (await requestTitle((await params).requestId)) ?? "Page not found" };
+}
 
 export default async function LeaveDetailPage({ params }: { params: Promise<{ requestId: string }> }) {
   const viewer = await authorizePage(policies.submitOwnLeave);

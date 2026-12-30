@@ -7,6 +7,7 @@ import { loadAttention } from "@/features/email-admin/queries";
 import { loadOwnRequests, loadOwnTeam, pendingInvitations } from "@/features/home/queries";
 import { leavePageData } from "@/features/leave/page-data";
 import { loadLeaveDetail, loadLeaveSummary, teamAbsences } from "@/features/leave/queries";
+import { titleWithRequest } from "@/features/leave/title";
 import { requireUser } from "@/lib/authz/viewer";
 import { addDays } from "@/lib/dates/iso";
 import { weekOf } from "@/lib/dates/format";
@@ -15,7 +16,7 @@ import { RequestPeek } from "../leave/[requestId]/request-peek";
 import { WaitingRequest } from "./needs-you";
 import { count, LeaveBalance, NextHoliday, NextLeave, PendingInvitations, Quiet, SHOWN, WhosAway, Widget, YourLeave, YourRequests, YourTeam } from "./widgets";
 
-export const metadata = { title: "Dashboard" };
+export const generateMetadata = titleWithRequest("Dashboard");
 
 /** Everyone sees their leave, who is away and the next holiday. People who approve have that work first. */
 export default async function Dashboard({ searchParams }: { searchParams: Promise<SearchParams> }) {

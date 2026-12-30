@@ -7,6 +7,8 @@ import { policies } from "@/lib/authz/policies";
 import { editProps, loadProfile, ProfileBody, profileStatus } from "../../../directory/[personId]/profile";
 import { ProfilePeek } from "../../../directory/[personId]/profile-drawer";
 
+export { profileMetadata as generateMetadata } from "../../../directory/[personId]/profile";
+
 /** A person opened from inside the app: the same profile as its page, over the page it was opened from. */
 export default async function ProfileInDrawer({ params }: { params: Promise<{ personId: string }> }) {
   const viewer = await authorizePage(policies.viewDirectory);

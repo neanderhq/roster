@@ -9,7 +9,7 @@ import { policies } from "@/lib/authz/policies";
 import { EditPerson } from "./edit-person";
 import { editProps, loadProfile, ProfileBody, profileStatus } from "./profile";
 
-export const metadata = { title: "Directory profile" };
+export { profileMetadata as generateMetadata } from "./profile";
 
 export default async function DirectoryPersonPage({ params }: { params: Promise<{ personId: string }> }) {
   const viewer = await authorizePage(policies.viewDirectory);

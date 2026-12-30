@@ -12,6 +12,7 @@ import { firstDay, isRange, RANGE_COOKIE, rangeDays, RANGES, rangeTitle, remembe
 import { timeline } from "@/features/calendar/queries";
 import { leavePageData } from "@/features/leave/page-data";
 import { loadLeaveDetail } from "@/features/leave/queries";
+import { titleWithRequest } from "@/features/leave/title";
 import { authorizePage } from "@/lib/authz/page";
 import { policies } from "@/lib/authz/policies";
 import { db } from "@/lib/db/client";
@@ -22,7 +23,7 @@ import { RequestPeek } from "../leave/[requestId]/request-peek";
 import { AwayOnly, RememberRange, Steps } from "./controls";
 import { Timeline } from "./timeline";
 
-export const metadata = { title: "Calendar" };
+export const generateMetadata = titleWithRequest("Calendar");
 
 /*
  * One row above the table when everything fits: days, search, range. The title then stands on the table.
