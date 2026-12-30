@@ -36,7 +36,9 @@ test("HR uploads, replaces and removes the logo, and everyone sees it", async ({
   const group = page.getByRole("group", { name: "Logo" });
   const choose = (name: string, mimeType: string, buffer: Buffer) => group.getByLabel("Logo file").setInputFiles({ name, mimeType, buffer });
 
-  await choose("logo.png", "image/png", Buffer.from("this is not a picture"));
+  // Without a logo the letter itself asks for the file.
+  const [chooser] = await Promise.all([page.waitForEvent("filechooser"), group.getByRole("button", { name: "Add logo" }).click()]);
+  await chooser.setFiles({ name: "logo.png", mimeType: "image/png", buffer: Buffer.from("this is not a picture") });
   await expect(group.getByRole("alert")).toHaveText("This file can't be opened as a picture. Choose a PNG, JPG or WebP file.");
   await expect(group.getByRole("button", { name: "Save logo" })).toHaveCount(0);
   await expect(group.getByRole("img")).toHaveCount(0);
@@ -51,7 +53,7 @@ test("HR uploads, replaces and removes the logo, and everyone sees it", async ({
   // So is one whose name says something else than its content.
   await choose("logo.jpg", "image/jpeg", await drawn(page, "image/webp", 300));
   await group.getByRole("button", { name: "Save logo" }).click();
-  await expect(group.getByRole("button", { name: "Replace" })).toBeFocused();
+  await expect(group.getByRole("button", { name: "Change logo" })).toBeFocused();
   const inPanel = page.locator("[data-app-sidebar] img[src^='/api/logo']").first();
   await expect(inPanel).toBeVisible();
   await expect.poll(() => inPanel.evaluate((image: HTMLImageElement) => [image.naturalWidth, image.naturalHeight])).toEqual([300, 150]);
@@ -61,9 +63,17 @@ test("HR uploads, replaces and removes the logo, and everyone sees it", async ({
   await expect(visitor.locator("[data-ui='auth-brand'] img")).toBeVisible();
   await visitor.context().close();
 
-  await group.getByRole("button", { name: "Remove" }).click();
+  await page.keyboard.press("Enter");
+  const [other] = await Promise.all([page.waitForEvent("filechooser"), page.getByRole("menuitem", { name: "Choose another" }).click()]);
+  await other.setFiles({ name: "logo.png", mimeType: "image/png", buffer: await drawn(page, "image/png", 200) });
+  await group.getByRole("button", { name: "Cancel" }).click();
+  await expect(group.getByRole("button", { name: "Change logo" })).toBeFocused();
+  await expect(inPanel).toBeVisible();
+  await group.getByRole("button", { name: "Change logo" }).click();
+  await page.getByRole("menuitem", { name: "Remove logo" }).click();
   await expect(page.getByText("Logo removed")).toBeVisible();
   await expect(inPanel).toHaveCount(0);
+  await expect(group.getByRole("button", { name: "Add logo" })).toBeFocused();
 });
 
 test("HR downloads the balances of the people they choose", async ({ page }) => {

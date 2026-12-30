@@ -4,8 +4,10 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { PendingLabel } from "@/components/house/motion";
 import { SettingRow } from "@/components/house/setting-row";
+import { PictureButton } from "@/components/app/picture-button";
 import { useActionResult } from "@/components/app/use-action-result";
 import { Button } from "@/components/ui/button";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { removeLogoAction, saveLogoAction } from "@/features/settings/actions";
 import { LOGO_BYTES, LOGO_SIDE } from "@/features/settings/logo";
 import { reach } from "@/lib/reach";
@@ -61,7 +63,7 @@ export function LogoField({ name, logo }: { name: string; logo: string | null })
   const input = useRef<HTMLInputElement>(null);
   const choose = useRef<HTMLButtonElement>(null);
   const save = useRef<HTMLButtonElement>(null);
-  /** The buttons trade places, so the focus moves on once the next one is there. */
+  /** The controls trade places, so the focus moves on once the next one is there. */
   const next = useRef<typeof choose | null>(null);
   /** The new logo as a data address, until it is saved. */
   const [picked, setPicked] = useState<string | null>(null);
@@ -105,41 +107,51 @@ export function LogoField({ name, logo }: { name: string; logo: string | null })
     router.refresh();
   }
 
+  const menu = current !== null && picked === null;
+  const button = (
+    <PictureButton
+      ref={choose}
+      label={current ? "Change logo" : "Add logo"}
+      tip={current ? "Change logo" : "Add logo"}
+      busy={busy !== null}
+      className="rounded-lg"
+      onClick={menu ? undefined : () => input.current?.click()}
+    >
+      <span className="grid size-14 place-items-center overflow-hidden rounded-[inherit] border border-(--edge) bg-muted text-lg font-semibold">
+        {shown ? (
+          // eslint-disable-next-line @next/next/no-img-element -- served by this app, already at its size
+          <img src={shown} alt={picked ? "Preview of the new logo" : "Current logo"} className="size-full bg-white object-contain" />
+        ) : (
+          <span aria-hidden="true">{(name.trim()[0] ?? "").toUpperCase()}</span>
+        )}
+      </span>
+    </PictureButton>
+  );
+
   return (
-    <SettingRow id="logo" label="Logo" help="Shown at the top of the side panel and on the sign-in page. A square picture works best." error={error ?? undefined}>
+    <SettingRow id="logo" label="Logo" help="Shown at the top of the side panel and on the sign-in page. A square PNG, JPG or WebP up to 20 MB works best." error={error ?? undefined}>
       <div className="flex flex-wrap items-center justify-end gap-x-4 gap-y-3 max-md:justify-start">
-        <span className="grid size-14 flex-none place-items-center overflow-hidden rounded-lg border border-(--edge) bg-muted text-lg font-semibold">
-          {shown ? (
-            // eslint-disable-next-line @next/next/no-img-element -- served by this app, already at its size
-            <img src={shown} alt={picked ? "Preview of the new logo" : "Current logo"} className="size-full bg-white object-contain" />
-          ) : (
-            <span aria-hidden="true">{(name.trim()[0] ?? "").toUpperCase()}</span>
-          )}
-        </span>
-        <div className="flex flex-wrap gap-2">
-          {picked ? (
-            <>
-              <Button ref={save} type="button" disabled={busy !== null} onClick={() => void run("save")}>
-                <PendingLabel busy={busy === "save"} label="Save logo" pending="Saving…" />
-              </Button>
-              <Button type="button" variant="outline" disabled={busy !== null} onClick={() => {
-                next.current = choose;
-                setPicked(null);
-              }}>Cancel</Button>
-            </>
-          ) : (
-            <>
-              <Button ref={choose} type="button" variant="outline" disabled={busy !== null} onClick={() => input.current?.click()}>
-                <PendingLabel busy={busy === "open"} label={current ? "Replace" : "Upload logo"} pending="Opening…" />
-              </Button>
-              {current ? (
-                <Button type="button" variant="ghost" disabled={busy !== null} onClick={() => void run("remove")}>
-                  <PendingLabel busy={busy === "remove"} label="Remove" pending="Removing…" />
-                </Button>
-              ) : null}
-            </>
-          )}
-        </div>
+        {menu ? (
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild disabled={busy !== null}>{button}</DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem onSelect={() => input.current?.click()}>Choose another</DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => void run("remove")}>Remove logo</DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        ) : button}
+        {/* Left of the picture where the row ends at the right, so the picture keeps its place. */}
+        {picked ? (
+          <div className="flex flex-wrap gap-2 md:order-first">
+            <Button type="button" variant="outline" disabled={busy !== null} onClick={() => {
+              next.current = choose;
+              setPicked(null);
+            }}>Cancel</Button>
+            <Button ref={save} type="button" disabled={busy !== null} onClick={() => void run("save")}>
+              <PendingLabel busy={busy === "save"} label="Save logo" pending="Saving…" />
+            </Button>
+          </div>
+        ) : null}
         <input
           ref={input}
           type="file"

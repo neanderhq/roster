@@ -119,12 +119,22 @@ test("a person opened from a leave request takes its place, and Back brings the 
 test("someone adds, replaces and removes their own picture, and only people who are signed in see it", async ({ page, browser }) => {
   await signIn(page, "ben@roster.test");
   await page.goto("/account");
-  await page.getByRole("button", { name: "Add picture of Ben Carter" }).click();
+  const add = page.getByRole("button", { name: "Add picture of Ben Carter" });
   const box = page.getByRole("dialog", { name: "Profile picture" });
-  const choose = (name: string, mimeType: string, buffer: Buffer) => box.getByLabel("Picture file").setInputFiles({ name, mimeType, buffer });
+  /** The picture itself asks for the file, by mouse and by keyboard. */
+  const start = async (name: string, mimeType: string, buffer: Buffer, press = () => add.click()) => {
+    const [chooser] = await Promise.all([page.waitForEvent("filechooser"), press()]);
+    await chooser.setFiles({ name, mimeType, buffer });
+  };
+  const choose = (name: string, mimeType: string, buffer: Buffer) => box.getByLabel("Picture file", { exact: true }).setInputFiles({ name, mimeType, buffer });
 
-  await choose("me.png", "image/png", Buffer.from("this is not a picture"));
+  // A chooser that is closed again changes nothing.
+  await Promise.all([page.waitForEvent("filechooser"), add.click()]);
+  await expect(box).toHaveCount(0);
+  await add.focus();
+  await start("me.png", "image/png", Buffer.from("this is not a picture"), () => page.keyboard.press("Space"));
   await expect(box.getByRole("alert")).toHaveText("This file can't be opened as a picture. Choose a PNG, JPG or WebP file.");
+  await expect(box.getByRole("button", { name: "Choose another" })).toBeFocused();
   await choose("me.png", "image/png", Buffer.alloc(21 * 1024 * 1024));
   await expect(box.getByRole("alert")).toHaveText("This file is larger than 20 MB. Choose a smaller picture.");
 
@@ -133,9 +143,10 @@ test("someone adds, replaces and removes their own picture, and only people who 
   await noAxeViolations(page);
   // Nothing saved yet: removing only drops the chosen file, and another can be chosen without cancelling.
   await box.getByRole("button", { name: "Remove picture" }).click();
-  await expect(box.getByRole("button", { name: "Upload picture" })).toBeFocused();
-  await expect(box.getByRole("button", { name: "Remove picture" })).toHaveCount(0);
-  await choose("me.webp", "image/webp", await drawn(page, "image/webp", 1600, 600));
+  await expect(box).toBeHidden();
+  await expect(add).toBeFocused();
+  await start("me.webp", "image/webp", await drawn(page, "image/webp", 1600, 600), () => page.keyboard.press("Enter"));
+  await expect(box.getByRole("img", { name: /^New picture of Ben Carter/ })).toBeFocused();
   await expect(box.getByRole("button", { name: "Choose another" })).toBeEnabled();
   await choose("me.png", "image/png", Buffer.from("this is not a picture"));
   await expect(box.getByRole("alert")).toBeVisible();
@@ -145,6 +156,7 @@ test("someone adds, replaces and removes their own picture, and only people who 
   await box.getByRole("button", { name: "Save picture" }).click();
   await expect(page.getByText("Picture saved")).toBeVisible();
   await expect(box).toBeHidden();
+  await expect(page.getByRole("button", { name: "Change picture of Ben Carter" })).toBeFocused();
 
   const small = page.locator("[data-app-sidebar] img[src^='/api/avatar/seed-ben']").first();
   await expect(small).toBeVisible();
@@ -173,10 +185,46 @@ test("someone adds, replaces and removes their own picture, and only people who 
   // Cancel keeps the saved picture; removing in the second step takes that one away too.
   await choose("me.png", "image/png", await drawn(page, "image/png", 400, 400));
   await box.getByRole("button", { name: "Cancel" }).click();
-  await expect(box.getByRole("button", { name: "Replace" })).toBeFocused();
+  await expect(box.getByRole("button", { name: "Choose another" })).toBeFocused();
   await expect(small).toBeVisible();
   await choose("me.png", "image/png", await drawn(page, "image/png", 400, 400));
   await box.getByRole("button", { name: "Remove picture" }).click();
   await expect(page.getByText("Picture removed")).toBeVisible();
   await expect(small).toHaveCount(0);
+  await expect(add).toBeFocused();
+});
+
+test("the picture shows a camera under the mouse and the keyboard, and always on a touch screen", async ({ page, browser }) => {
+  await signIn(page, "ben@roster.test");
+  const own = page.getByRole("button", { name: /picture of Ben Carter$/ });
+  const layer = own.locator("[data-picture-layer]");
+  for (const scheme of ["light", "dark"] as const) {
+    await page.emulateMedia({ colorScheme: scheme });
+    await page.goto("/settings/profile");
+    await settled(page);
+    await page.mouse.move(5, 5);
+    await expect(layer).toHaveCSS("opacity", "0");
+    await expect(own.locator("[data-picture-badge]")).toBeHidden();
+    const rest = await own.boundingBox();
+    await own.hover();
+    await expect(layer).toHaveCSS("opacity", "1");
+    expect(await own.boundingBox()).toEqual(rest);
+    await noAxeViolations(page);
+    await page.mouse.move(5, 5);
+    await expect(layer).toHaveCSS("opacity", "0");
+    await page.keyboard.press("Tab");
+    await own.focus();
+    await expect(layer).toHaveCSS("opacity", "1");
+  }
+
+  const phone = await (await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })).newPage();
+  await signIn(phone, "ben@roster.test");
+  await phone.goto("/settings/profile");
+  const touch = phone.getByRole("button", { name: /picture of Ben Carter$/ });
+  await expect(touch.locator("[data-picture-badge]")).toBeVisible();
+  const box = (await touch.boundingBox())!;
+  expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
+  await noOverflow(phone);
+  await noAxeViolations(phone);
+  await phone.context().close();
 });

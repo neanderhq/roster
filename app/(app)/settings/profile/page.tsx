@@ -13,7 +13,7 @@ export default async function ProfilePage() {
     <>
       <SectionHeader title="Profile" description={isHr ? "Your name, email and role are on your page in the Directory." : "HR looks after your name, email and role."} />
       <SettingRows>
-        <SettingRow id="picture" label="Picture" help="Everyone who is signed in can see it.">
+        <SettingRow id="picture" label="Picture" help="Everyone who is signed in can see it. PNG, JPG or WebP, up to 20 MB.">
           <ProfilePicture id={viewer.userId} name={viewer.name} side={56} mayChange />
         </SettingRow>
         <SettingRow id="name" label="Name">{viewer.name}</SettingRow>

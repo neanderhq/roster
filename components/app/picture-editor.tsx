@@ -2,12 +2,13 @@
 
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { useRouter } from "next/navigation";
-import { Camera, ZoomIn, ZoomOut } from "lucide-react";
+import { ZoomIn, ZoomOut } from "lucide-react";
 import { PersonAvatar, usePicture } from "@/components/app/person-avatar";
+import { PictureButton } from "@/components/app/picture-button";
 import { useActionResult } from "@/components/app/use-action-result";
 import { PendingLabel } from "@/components/house/motion";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { removePictureAction, savePictureAction } from "@/features/pictures/actions";
 import { PICTURE_BYTES, PICTURE_SIDE, pictureKind } from "@/features/pictures/picture";
 import { reach } from "@/lib/reach";
@@ -59,40 +60,82 @@ function encode(canvas: HTMLCanvasElement): string | null {
   return null;
 }
 
-/** The large picture of a person. For themself and HR it opens the window that changes it. */
+const ACCEPT = "image/png,image/jpeg,image/webp";
+
+/**
+ * The large picture of a person. For themself and HR it is the button that changes it: without a picture it
+ * asks for a file at once, with one it opens the window. What was chosen is always placed in the window.
+ */
 export function ProfilePicture({ id, name, side = 64, mayChange }: { id: string; name: string; side?: number; mayChange: boolean }) {
-  const [open, setOpen] = useState(false);
   const has = usePicture(id) !== undefined;
+  const button = useRef<HTMLButtonElement>(null);
+  const input = useRef<HTMLInputElement>(null);
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  /** What the window starts with: the chosen picture, or why the file could not be used. */
+  const [first, setFirst] = useState<HTMLImageElement | string | null>(null);
   if (!mayChange) return <PersonAvatar id={id} name={name} side={side} />;
-  const label = `${has ? "Change" : "Add"} picture of ${name}`;
+
+  async function choose(file: File | undefined) {
+    if (!file) return;
+    setBusy(true);
+    setFirst(await read(file));
+    setBusy(false);
+    setOpen(true);
+  }
+
+  const tip = has ? "Change picture" : "Add picture";
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>
-        <button type="button" title={has ? "Change picture" : "Add a picture"} className="relative flex-none rounded-full outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
-          <span className="sr-only">{label}</span>
-          <PersonAvatar id={id} name={name} side={side} />
-          <span aria-hidden="true" className="absolute -right-1 -bottom-1 grid size-6 place-items-center rounded-full border border-(--edge) bg-background text-muted-foreground">
-            <Camera className="size-3.5" />
-          </span>
-        </button>
-      </DialogTrigger>
-      {/* Typing into the page behind is not meant by choosing a file here. */}
-      <DialogContent
-        className="sm:max-w-md"
-        onInput={(event) => event.stopPropagation()}
-        // Not on "Remove picture", which comes first in the row.
-        onOpenAutoFocus={(event) => {
-          event.preventDefault();
-          (event.currentTarget as HTMLElement).querySelector<HTMLElement>("[data-pick]")?.focus();
+    // Typing into the page behind is not meant by choosing a file here.
+    <span className="contents" onInput={(event) => event.stopPropagation()}>
+      <PictureButton
+        ref={button}
+        label={`${tip} of ${name}`}
+        tip={tip}
+        busy={busy}
+        aria-haspopup={has ? "dialog" : undefined}
+        className="rounded-full"
+        onClick={() => {
+          if (!has) return input.current?.click();
+          setFirst(null);
+          setOpen(true);
         }}
       >
-        <PictureForm id={id} name={name} onDone={() => setOpen(false)} />
-      </DialogContent>
-    </Dialog>
+        <PersonAvatar id={id} name={name} side={side} />
+      </PictureButton>
+      <input
+        ref={input}
+        type="file"
+        accept={ACCEPT}
+        aria-label={`Picture file for ${name}`}
+        tabIndex={-1}
+        className="sr-only"
+        onChange={(event) => {
+          void choose(event.target.files?.[0]);
+          event.target.value = "";
+        }}
+      />
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent
+          className="sm:max-w-md"
+          onOpenAutoFocus={(event) => {
+            event.preventDefault();
+            // The picture that can be moved, otherwise not "Remove picture", which comes first in the row.
+            (event.currentTarget as HTMLElement).querySelector<HTMLElement>("canvas, [data-pick]")?.focus();
+          }}
+          onCloseAutoFocus={(event) => {
+            event.preventDefault();
+            button.current?.focus();
+          }}
+        >
+          <PictureForm id={id} name={name} first={first} onDone={() => setOpen(false)} />
+        </DialogContent>
+      </Dialog>
+    </span>
   );
 }
 
-function PictureForm({ id, name, onDone }: { id: string; name: string; onDone: () => void }) {
+function PictureForm({ id, name, first, onDone }: { id: string; name: string; first: HTMLImageElement | string | null; onDone: () => void }) {
   const router = useRouter();
   const report = useActionResult();
   const current = usePicture(id);
@@ -100,9 +143,9 @@ function PictureForm({ id, name, onDone }: { id: string; name: string; onDone: (
   const pick = useRef<HTMLButtonElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const grip = useRef<{ x: number; y: number; place: Place } | null>(null);
-  const [picked, setPicked] = useState<HTMLImageElement | null>(null);
-  const [place, setPlace] = useState<Place>({ zoom: 1, x: 0, y: 0 });
-  const [error, setError] = useState<string | null>(null);
+  const [picked, setPicked] = useState(typeof first === "string" ? null : first);
+  const [place, setPlace] = useState<Place>(() => (picked ? centred(picked) : { zoom: 1, x: 0, y: 0 }));
+  const [error, setError] = useState(typeof first === "string" ? first : null);
   const [busy, setBusy] = useState<"open" | "save" | "remove" | null>(null);
 
   useEffect(() => {
@@ -121,8 +164,9 @@ function PictureForm({ id, name, onDone }: { id: string; name: string; onDone: (
     before.current = picked;
   }, [picked]);
 
-  /** Back to the first step, with the saved picture if there is one. */
+  /** Back to the saved picture. Without one there is nothing to go back to. */
   function dropPicked() {
+    if (!current) return onDone();
     setPicked(null);
     setError(null);
   }
@@ -216,7 +260,7 @@ function PictureForm({ id, name, onDone }: { id: string; name: string; onDone: (
       <input
         ref={input}
         type="file"
-        accept="image/png,image/jpeg,image/webp"
+        accept={ACCEPT}
         aria-label="Picture file"
         tabIndex={-1}
         className="sr-only"
@@ -238,7 +282,7 @@ function PictureForm({ id, name, onDone }: { id: string; name: string; onDone: (
             <Button type="button" disabled={busy !== null} onClick={() => void run("save")}><PendingLabel busy={busy === "save"} label="Save picture" pending="Saving…" /></Button>
           </>
         ) : (
-          <Button ref={pick} data-pick="" type="button" disabled={busy !== null} onClick={() => input.current?.click()}><PendingLabel busy={busy === "open"} label={current ? "Replace" : "Upload picture"} pending="Opening…" /></Button>
+          <Button ref={pick} data-pick="" type="button" disabled={busy !== null} onClick={() => input.current?.click()}><PendingLabel busy={busy === "open"} label="Choose another" pending="Opening…" /></Button>
         )}
       </DialogFooter>
     </>
