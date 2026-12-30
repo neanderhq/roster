@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { closeUnlessWorking, dismissal } from "@/lib/dismiss"
+import { closeUnlessWorking, useDismissal } from "@/lib/dismiss"
 import { cn } from "@/lib/utils"
 import { XIcon } from "lucide-react"
 import { Dialog as SheetPrimitive } from "radix-ui"
@@ -20,7 +20,8 @@ function SheetClose({ ...props }: React.ComponentProps<typeof SheetPrimitive.Clo
   return <SheetPrimitive.Close data-slot="sheet-close" {...props} />
 }
 
-function SheetContent({ className, children, onInteractOutside, onEscapeKeyDown, ...props }: React.ComponentProps<typeof SheetPrimitive.Content>) {
+function SheetContent({ className, children, onInteractOutside, onEscapeKeyDown, onOpenAutoFocus, onCloseAutoFocus, ...props }: React.ComponentProps<typeof SheetPrimitive.Content>) {
+  const dismissal = useDismissal({ onInteractOutside, onEscapeKeyDown, onOpenAutoFocus, onCloseAutoFocus })
   return (
     <SheetPrimitive.Portal>
       <SheetPrimitive.Overlay data-slot="sheet-overlay" data-motion="overlay" className="fixed inset-0 z-50 bg-black/50" />
@@ -29,7 +30,7 @@ function SheetContent({ className, children, onInteractOutside, onEscapeKeyDown,
         data-drawer=""
         data-motion="drawer"
         className={cn("fixed z-50 bg-popover shadow-lg outline-none sm:w-[min(calc(100vw-24px),560px)]!", className)}
-        {...dismissal({ onInteractOutside, onEscapeKeyDown })}
+        {...dismissal}
         {...props}
       >
         {children}

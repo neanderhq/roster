@@ -1,4 +1,4 @@
-import type { ComponentProps } from "react";
+import { useRef, type ComponentProps } from "react";
 import type { Dialog } from "radix-ui";
 
 type Content = ComponentProps<typeof Dialog.Content>;
@@ -11,9 +11,22 @@ const listOpen = () => document.querySelector("[data-radix-popper-content-wrappe
 /**
  * How every drawer and window answers a press on the page behind it: it closes as with its Close button.
  * It stays while it is working, when only a list inside it was open, and when a message in the corner was pressed.
+ * Closed, the focus goes back to what opened it, also when that was a link and not a trigger.
  */
-export function dismissal({ onInteractOutside, onEscapeKeyDown }: Pick<Content, "onInteractOutside" | "onEscapeKeyDown">) {
+export function useDismissal({ onInteractOutside, onEscapeKeyDown, onOpenAutoFocus, onCloseAutoFocus }: Pick<Content, "onInteractOutside" | "onEscapeKeyDown" | "onOpenAutoFocus" | "onCloseAutoFocus">) {
+  const opener = useRef<Element | null>(null);
   return {
+    onOpenAutoFocus(event) {
+      opener.current = document.activeElement;
+      onOpenAutoFocus?.(event);
+    },
+    onCloseAutoFocus(event) {
+      onCloseAutoFocus?.(event);
+      const from = opener.current;
+      if (event.defaultPrevented || !(from instanceof HTMLElement) || !from.isConnected || from === document.body) return;
+      event.preventDefault();
+      from.focus({ preventScroll: true });
+    },
     onInteractOutside(event) {
       onInteractOutside?.(event);
       const { target } = event.detail.originalEvent;

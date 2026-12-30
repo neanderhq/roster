@@ -61,6 +61,7 @@ for (const kind of ["mouse", "touch"] as const) {
       await outside(page);
       await expect(page.getByRole("dialog")).toHaveCount(0);
       await expect(page).toHaveURL(/\/$/);
+      await expect(page.locator('main a[href*="request="]').first()).toBeFocused();
     });
 
     test("something typed is asked about first, and the question stays", async ({ page }) => {

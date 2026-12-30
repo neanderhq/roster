@@ -76,10 +76,10 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
             <Steps previous={at(range, shiftRange(range, days[0]!, -1))} today={at(range, firstDay(range, today))} next={at(range, shiftRange(range, days[0]!, 1))} unit={unit} />
             <h2 className="text-base font-semibold whitespace-nowrap tabular-nums" aria-live="polite">{title}</h2>
           </div>
-          <div className="min-w-0 [grid-area:range]">
+          <div className="min-w-0 [grid-area:range] @min-[560px]:justify-self-end">
             <Segments label="Days to show" items={RANGES.map((item) => ({ href: at(item.id, switchRange(item.id, days, today)), label: item.label, current: item.id === range }))} />
           </div>
-          <h2 className="min-w-0 truncate text-base font-semibold [grid-area:title]" aria-live="polite">{heading}</h2>
+          <h2 className="min-w-0 text-base font-semibold break-words [grid-area:title]" aria-live="polite">{heading}</h2>
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2 [grid-area:find]">
             {isHr ? <FilterSelect param="dept" label="Department" options={choices("All departments", departmentOptions)} /> : null}
             <SearchInput label="Search people" placeholder="Search by name" className="@min-[560px]:w-52" />

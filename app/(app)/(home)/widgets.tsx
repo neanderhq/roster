@@ -25,7 +25,7 @@ const wholeRow = "truncate font-medium after:absolute after:inset-0";
 /** One card of the dashboard. `total` stands beside its title. */
 export function Widget({ id, title, total, more, className, children }: { id: string; title: string; total?: number; more?: { href: string; label: string }; className?: string; children: ReactNode }) {
   return (
-    <section data-panel="" aria-labelledby={id} className={cn("flex min-w-0 flex-col", className)}>
+    <section data-panel="" aria-labelledby={id} className={cn("flex min-w-0 flex-col [&>[data-panel-head]]:flex-nowrap! [&>[data-panel-head]>:first-child]:basis-auto!", className)}>
       <PanelHeading
         id={id}
         title={
@@ -41,7 +41,7 @@ export function Widget({ id, title, total, more, className, children }: { id: st
     </section>
   );
 }
-const Body = ({ children }: { children: ReactNode }) => <div className="flex flex-1 flex-col border-t border-(--edge) px-6 py-5 text-sm max-sm:px-4">{children}</div>;
+const Body = ({ children }: { children: ReactNode }) => <div className="@container flex flex-1 flex-col border-t border-(--edge) px-6 py-5 text-sm">{children}</div>;
 export const Quiet = ({ children }: { children: ReactNode }) => <p className="text-sm text-muted-foreground">{children}</p>;
 
 /** Days left as a number and as a bar. Pressing the number shows how it is worked out. */
@@ -66,7 +66,7 @@ function Balance({ balance, small = false }: { balance: BalanceView; small?: boo
           <div aria-hidden="true" className={cn("mt-2 flex gap-0.5 overflow-hidden rounded-full", small ? "h-1.5" : "h-2.5")}>
             {parts.map((part) => <span key={part.label} className={part.look} style={{ flex: `${part.days} 1 0` }} />)}
           </div>
-          {small ? null : (
+          {parts.length > 1 ? (
             <ul className="mt-2.5 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
               {parts.map((part) => (
                 <li key={part.label} className="flex items-center gap-1.5">
@@ -75,7 +75,7 @@ function Balance({ balance, small = false }: { balance: BalanceView; small?: boo
                 </li>
               ))}
             </ul>
-          )}
+          ) : null}
         </>
       ) : null}
     </div>
@@ -232,7 +232,7 @@ export function YourTeam({ people, lead, className }: { people: Teammate[]; lead
     <Widget id="your-team" title="Your team" more={people.length > SHOWN && lead ? { href: `/directory?manager=${encodeURIComponent(lead)}`, label: "View all" } : undefined} className={className}>
       <Body>
         {people.length === 0 ? <Quiet>Your manager and teammates appear here.</Quiet> : (
-          <ul>
+          <ul className="gap-x-10 @min-[560px]:grid @min-[560px]:grid-cols-2">
             {people.slice(0, SHOWN).map((person) => (
               <li key={person.id} className={row}>
                 <PersonAvatar id={person.id} name={person.name} size="small" />
@@ -252,7 +252,7 @@ export function YourTeam({ people, lead, className }: { people: Teammate[]; lead
 export function PendingInvitations({ rows, total, timezone, className }: { rows: PendingInvitation[]; total: number; timezone: string; className?: string }) {
   return (
     <Widget id="pending-invitations" title="Pending invitations" total={total} more={total > SHOWN ? { href: "/directory?status=invited", label: "View all" } : undefined} className={className}>
-      <ul data-panel-list="" className="max-sm:[&>li]:px-4">
+      <ul data-panel-list="">
         {rows.map((person) => (
           <li key={person.id}>
             <PersonAvatar id={person.id} name={person.name} size="small" />

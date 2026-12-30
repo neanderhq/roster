@@ -68,7 +68,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
           <div className="contents @min-[860px]:flex @min-[860px]:min-w-0 @min-[860px]:flex-col @min-[860px]:gap-6">
             <Widget id="approve-leave" title="Approve leave" total={waiting.total} more={waiting.total > SHOWN ? { href: "/approvals", label: "View all" } : undefined} className="order-1">
               {waiting.total === 0 ? (
-                <div className="border-t border-(--edge) px-6 py-5 max-sm:px-4"><Quiet>Nothing to approve</Quiet></div>
+                <div className="border-t border-(--edge) px-6 py-5"><Quiet>Nothing to approve</Quiet></div>
               ) : (
                 <ul className="border-t border-(--edge)">
                   {waiting.rows.map((row) => <WaitingRequest key={`${row.id}-${row.version}`} row={row} />)}

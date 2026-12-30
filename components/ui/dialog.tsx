@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { closeUnlessWorking, dismissal } from "@/lib/dismiss"
+import { closeUnlessWorking, useDismissal } from "@/lib/dismiss"
 import { cn } from "@/lib/utils"
 import { XIcon } from "lucide-react"
 import { Dialog as DialogPrimitive } from "radix-ui"
@@ -55,10 +55,13 @@ function DialogContent({
   showCloseButton = true,
   onInteractOutside,
   onEscapeKeyDown,
+  onOpenAutoFocus,
+  onCloseAutoFocus,
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Content> & {
   showCloseButton?: boolean
 }) {
+  const dismissal = useDismissal({ onInteractOutside, onEscapeKeyDown, onOpenAutoFocus, onCloseAutoFocus })
   return (
     <DialogPortal data-slot="dialog-portal">
       <DialogOverlay />
@@ -69,7 +72,7 @@ function DialogContent({
           "fixed inset-0 z-50 m-auto grid h-fit max-h-[calc(100dvh-2rem)] w-full max-w-[calc(100%-2rem)] overflow-y-auto gap-4 border bg-popover p-6 shadow-lg outline-none sm:max-w-lg",
           className
         )}
-        {...dismissal({ onInteractOutside, onEscapeKeyDown })}
+        {...dismissal}
         {...props}
       >
         {children}
