@@ -77,7 +77,15 @@ export function ProfilePicture({ id, name, side = 64, mayChange }: { id: string;
         </button>
       </DialogTrigger>
       {/* Typing into the page behind is not meant by choosing a file here. */}
-      <DialogContent className="sm:max-w-sm" onInput={(event) => event.stopPropagation()}>
+      <DialogContent
+        className="sm:max-w-md"
+        onInput={(event) => event.stopPropagation()}
+        // Not on "Remove picture", which comes first in the row.
+        onOpenAutoFocus={(event) => {
+          event.preventDefault();
+          (event.currentTarget as HTMLElement).querySelector<HTMLElement>("[data-pick]")?.focus();
+        }}
+      >
         <PictureForm id={id} name={name} onDone={() => setOpen(false)} />
       </DialogContent>
     </Dialog>
@@ -89,6 +97,7 @@ function PictureForm({ id, name, onDone }: { id: string; name: string; onDone: (
   const report = useActionResult();
   const current = usePicture(id);
   const input = useRef<HTMLInputElement>(null);
+  const pick = useRef<HTMLButtonElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const grip = useRef<{ x: number; y: number; place: Place } | null>(null);
   const [picked, setPicked] = useState<HTMLImageElement | null>(null);
@@ -105,9 +114,18 @@ function PictureForm({ id, name, onDone }: { id: string; name: string; onDone: (
     pen.drawImage(picked, place.x, place.y, ...sizeOf(picked, place.zoom));
   }, [picked, place]);
   // The buttons trade places, so the focus goes to the picture that can now be moved.
+  const before = useRef(picked);
   useEffect(() => {
     if (picked) canvas.current?.focus();
+    else if (before.current) pick.current?.focus();
+    before.current = picked;
   }, [picked]);
+
+  /** Back to the first step, with the saved picture if there is one. */
+  function dropPicked() {
+    setPicked(null);
+    setError(null);
+  }
 
   async function open(file: File | undefined) {
     if (!file) return;
@@ -184,9 +202,10 @@ function PictureForm({ id, name, onDone }: { id: string; name: string; onDone: (
               onPointerUp={() => (grip.current = null)}
               onPointerCancel={() => (grip.current = null)}
             />
-            <div className="flex gap-2">
+            <div className="flex flex-wrap justify-center gap-2">
               <Button type="button" variant="outline" size="icon" aria-label="Smaller" title="Smaller" disabled={place.zoom <= 1} onClick={() => zoomBy(-0.25)}><ZoomOut aria-hidden="true" /></Button>
               <Button type="button" variant="outline" size="icon" aria-label="Larger" title="Larger" disabled={place.zoom >= LARGEST_ZOOM} onClick={() => zoomBy(0.25)}><ZoomIn aria-hidden="true" /></Button>
+              <Button type="button" variant="outline" disabled={busy !== null} onClick={() => input.current?.click()}><PendingLabel busy={busy === "open"} label="Choose another" pending="Opening…" /></Button>
             </div>
           </>
         ) : (
@@ -207,16 +226,19 @@ function PictureForm({ id, name, onDone }: { id: string; name: string; onDone: (
         }}
       />
       <DialogFooter>
+        {/* Always the same: afterwards there is no picture. One that was only chosen is dropped, a saved one is removed. */}
+        {picked || current ? (
+          <Button type="button" variant="ghost" className="text-muted-foreground sm:mr-auto sm:-ml-3" disabled={busy !== null} onClick={() => (current ? void run("remove") : dropPicked())}>
+            <PendingLabel busy={busy === "remove"} label="Remove picture" pending="Removing…" />
+          </Button>
+        ) : null}
         {picked ? (
           <>
-            <Button type="button" variant="outline" disabled={busy !== null} onClick={() => { setPicked(null); setError(null); }}>Cancel</Button>
+            <Button type="button" variant="outline" disabled={busy !== null} onClick={dropPicked}>Cancel</Button>
             <Button type="button" disabled={busy !== null} onClick={() => void run("save")}><PendingLabel busy={busy === "save"} label="Save picture" pending="Saving…" /></Button>
           </>
         ) : (
-          <>
-            {current ? <Button type="button" variant="ghost" disabled={busy !== null} onClick={() => void run("remove")}><PendingLabel busy={busy === "remove"} label="Remove" pending="Removing…" /></Button> : null}
-            <Button type="button" disabled={busy !== null} onClick={() => input.current?.click()}><PendingLabel busy={busy === "open"} label={current ? "Replace" : "Upload picture"} pending="Opening…" /></Button>
-          </>
+          <Button ref={pick} data-pick="" type="button" disabled={busy !== null} onClick={() => input.current?.click()}><PendingLabel busy={busy === "open"} label={current ? "Replace" : "Upload picture"} pending="Opening…" /></Button>
         )}
       </DialogFooter>
     </>

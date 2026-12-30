@@ -131,6 +131,15 @@ test("someone adds, replaces and removes their own picture, and only people who 
   await choose("me.webp", "image/webp", await drawn(page, "image/webp", 1600, 600));
   await expect(box.getByRole("img", { name: /^New picture of Ben Carter/ })).toBeFocused();
   await noAxeViolations(page);
+  // Nothing saved yet: removing only drops the chosen file, and another can be chosen without cancelling.
+  await box.getByRole("button", { name: "Remove picture" }).click();
+  await expect(box.getByRole("button", { name: "Upload picture" })).toBeFocused();
+  await expect(box.getByRole("button", { name: "Remove picture" })).toHaveCount(0);
+  await choose("me.webp", "image/webp", await drawn(page, "image/webp", 1600, 600));
+  await expect(box.getByRole("button", { name: "Choose another" })).toBeEnabled();
+  await choose("me.png", "image/png", Buffer.from("this is not a picture"));
+  await expect(box.getByRole("alert")).toBeVisible();
+  await expect(box.getByRole("img", { name: /^New picture of Ben Carter/ })).toBeVisible();
   await page.keyboard.press("+");
   await expect(box.getByRole("button", { name: "Smaller" })).toBeEnabled();
   await box.getByRole("button", { name: "Save picture" }).click();
@@ -161,7 +170,13 @@ test("someone adds, replaces and removes their own picture, and only people who 
   await expect(box).toBeHidden();
   await expect(small).not.toHaveAttribute("src", address);
   await page.getByRole("button", { name: "Change picture of Ben Carter" }).click();
-  await box.getByRole("button", { name: "Remove" }).click();
+  // Cancel keeps the saved picture; removing in the second step takes that one away too.
+  await choose("me.png", "image/png", await drawn(page, "image/png", 400, 400));
+  await box.getByRole("button", { name: "Cancel" }).click();
+  await expect(box.getByRole("button", { name: "Replace" })).toBeFocused();
+  await expect(small).toBeVisible();
+  await choose("me.png", "image/png", await drawn(page, "image/png", 400, 400));
+  await box.getByRole("button", { name: "Remove picture" }).click();
   await expect(page.getByText("Picture removed")).toBeVisible();
   await expect(small).toHaveCount(0);
 });
